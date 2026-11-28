@@ -104,9 +104,9 @@ def committed_text(rel):
 
 
 def committed_reports():
-    """JSON fixtures from git; ignored generated caches are not fixtures."""
+    """JSON fixtures committed at HEAD; staged generated caches are not fixtures."""
     try:
-        proc = subprocess.run(["git", "ls-files", "examples/reports"],
+        proc = subprocess.run(["git", "ls-tree", "-r", "--name-only", "HEAD", "examples/reports"],
                               cwd=ROOT, capture_output=True, text=True)
         prefix = "examples/reports/"
         if proc.returncode == 0:
