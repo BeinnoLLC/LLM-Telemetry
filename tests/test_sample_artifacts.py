@@ -25,6 +25,7 @@ and must match exactly.
 Needs no network and no real agent home.
 """
 import os
+import json
 import re
 import shutil
 import subprocess
@@ -48,11 +49,18 @@ def chk(cond, label, extra=""):
 
 GENERATED = re.compile(r"Generated \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}")
 PAYLOAD_TS = re.compile(r'"generated": ?"?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})"?')
+CONFIG_PATH = None  # set by build() to the isolated sample config
 
 
 def normalise(text):
     """The one place that forgives a build-time field. Keep it that small."""
-    return PAYLOAD_TS.sub(r'"generated":"<timestamp>"', GENERATED.sub("Generated <timestamp>", text))
+    text = PAYLOAD_TS.sub(r'"generated":"<timestamp>"', GENERATED.sub("Generated <timestamp>", text))
+    if CONFIG_PATH:
+        home = os.path.expanduser("~")
+        shown = "~" + CONFIG_PATH[len(home):] if CONFIG_PATH.startswith(home) else CONFIG_PATH
+        text = text.replace(CONFIG_PATH, "examples/sample-config.json")
+        text = text.replace(shown, "examples/sample-config.json")
+    return text
 
 
 def width_and_offset(a, b):
@@ -66,9 +74,14 @@ def width_and_offset(a, b):
 
 
 def build(name, module, out_dir):
+    global CONFIG_PATH
+    cfg = os.path.join(out_dir, "sample-config.json")
+    with open(cfg, "w", encoding="utf-8") as fh:
+        json.dump({"reports_dir": out_dir, "profiles": []}, fh)
+    CONFIG_PATH = cfg
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "src"),
                LLM_TELEMETRY_NO_COLLECT="1",
-               LLM_TELEMETRY_CONFIG="examples/sample-config.json",
+               LLM_TELEMETRY_CONFIG=cfg,
                LLM_TELEMETRY_AGENT_HOME="examples/agent-home",
                LLM_TELEMETRY_CATALOG=os.path.join(out_dir, "sample-catalog.json"),
                PYTHONDONTWRITEBYTECODE="1")
@@ -90,16 +103,30 @@ def committed_text(rel):
     return open(os.path.join(ROOT, rel), encoding="utf-8").read()
 
 
+def committed_reports():
+    """JSON fixtures from git; ignored generated caches are not fixtures."""
+    try:
+        proc = subprocess.run(["git", "ls-files", "examples/reports"],
+                              cwd=ROOT, capture_output=True, text=True)
+        prefix = "examples/reports/"
+        if proc.returncode == 0:
+            return [p[len(prefix):] for p in proc.stdout.splitlines()
+                    if p.startswith(prefix) and p.endswith(".json")
+                    and "/" not in p[len(prefix):]]
+    except OSError:
+        pass
+    return [n for n in os.listdir(REPORTS) if n.endswith(".json")]
+
+
 targets = [
     ("dashboard.html", "llm_telemetry.build_dashboard"),
 ]
 
 tmp = tempfile.mkdtemp(prefix="sample-artifacts-")
 try:
-    for name in os.listdir(REPORTS):
-        if name.endswith(".json"):
-            with open(os.path.join(tmp, name), "w", encoding="utf-8") as fh:
-                fh.write(committed_text(os.path.join("examples", "reports", name)))
+    for name in committed_reports():
+        with open(os.path.join(tmp, name), "w", encoding="utf-8") as fh:
+            fh.write(committed_text(os.path.join("examples", "reports", name)))
 
     for name, module in targets:
         proc, cmd = build(name, module, tmp)
