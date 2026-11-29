@@ -206,18 +206,17 @@ Resolved and verified current (do not re-open):
 
 ## 11. Lint result (`npx -y @google/design.md lint DESIGN.md`)
 
-Summary from the committed run: **20 errors, 143 warnings, 1 info**. Exit code 0.
+Summary from the committed run: **0 errors, 158 warnings, 1 info**. Exit code 0.
 
-- 20 errors, all the same class: the linter’s front-matter schema accepts only literal
-  colors/dimensions, while the spec faithfully records the CSS expressions used in
-  `tokens.css` — 15 `var()`/`color-mix()` dark jar tokens, 4 `clamp()` type steps and
-  `--r-full: 50%`. They are format limitations, not malformed front matter or a claim that
-  the CSS is invalid. No error points at prose or at a wrong token value.
-- 143 warnings: 140 `orphaned-tokens` (front-matter tokens not referenced by a front-matter
-  component — the app consumes them from CSS/JS), 2 contrast false positives where the
-  linter flattens alpha backgrounds (`nav-item-active` `#1f62c91a`, `badge` `#1a201c1f`),
-  and 1 `missing-primary` (the palette names `accent`; `accent` is the product primary).
-- 1 info: 155 colors, 12 type scales, 6 radius levels, 10 spacing tokens, 47 components.
+- 0 errors. The former 20 were fixed by resolving the 15 dark jar tokens to their
+  computed literals in the token map and moving the four fluid `clamp()` type steps plus
+  `--r-full: 50%` to the prose type/radius tables, which accept fixed dimensions.
+- 158 warnings: 155 `orphaned-tokens` (140 original + the 15 now-literal dark jar tokens,
+  which CSS consumes but no front-matter component references), 2 contrast warnings where
+  the linter does not composite alpha backgrounds (`nav-item-active` `#1f62c91a`, `badge`
+  `#1a201c1f`), and 1 `missing-primary` (the palette names `accent`; `accent` is the
+  product primary).
+- 1 info: 170 colours, 8 typography scales, 5 rounding levels, 10 spacing tokens, 47 components.
 
 ## 12. Key screens (sample data, 1440×900)
 

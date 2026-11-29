@@ -133,23 +133,23 @@ colors:
   state-hover-dark: "rgba(255,255,255,.06)"
   state-pressed-dark: "rgba(255,255,255,.10)"
   state-focus-dark: "rgba(136,170,255,.40)"
-  # jar material, dark (tokens.css:408-431, LLMTELEMET-317): the exact expressions the dark jar
-  # painted before tokenising (--tint = white, --shade = black); marbles map to --kind-* / --qk-wait.
-  jar-glass-dark: "color-mix(in srgb,var(--tint) 7%,var(--card))"
-  jar-edge-dark: "var(--w30)"
-  jar-ink-dark: "var(--tint)"
-  jar-label-dark: "var(--fg)"
-  jar-label-soft-dark: "var(--muted)"
-  jar-lid-top-dark: "color-mix(in srgb,var(--bg) 40%,var(--tint) 22%)"
-  jar-lid-bot-dark: "color-mix(in srgb,var(--bg) 70%,var(--shade))"
-  jar-shadow-dark: "var(--s60)"
-  jar-glow-dark: "var(--muted)"
-  jar-ring-dark: "var(--z-warn)"
-  jar-hermes-dark: "var(--kind-hermes)"
-  jar-pi-dark: "var(--kind-pi)"
-  jar-claude-dark: "var(--kind-claude)"
-  jar-codex-dark: "var(--kind-codex)"
-  jar-wait-dark: "var(--qk-wait)"
+  # jar material, dark (tokens.css:408-431, LLMTELEMET-317): computed literals for the dark
+  # theme (--tint = white, --shade = black); marbles use the computed --kind-* / --qk-wait values.
+  jar-glass-dark: "#202228"             # color-mix(in srgb,var(--tint) 7%,var(--card))
+  jar-edge-dark: "rgba(255,255,255,.3)" # var(--w30)
+  jar-ink-dark: "#ffffff"               # var(--tint)
+  jar-label-dark: "#f5f5f5"             # var(--fg)
+  jar-label-soft-dark: "#8a8f9a"        # var(--muted)
+  jar-lid-top-dark: "rgba(94,94,97,.62)" # color-mix(in srgb,var(--bg) 40%,var(--tint) 22%)
+  jar-lid-bot-dark: "#040407"           # color-mix(in srgb,var(--bg) 70%,var(--shade))
+  jar-shadow-dark: "rgba(0,0,0,.6)"     # var(--s60)
+  jar-glow-dark: "#8a8f9a"              # var(--muted)
+  jar-ring-dark: "#c2a15c"              # var(--z-warn)
+  jar-hermes-dark: "#4ba7d2"            # var(--kind-hermes) = hsl(199 60% 56%)
+  jar-pi-dark: "#9b71d6"                # var(--kind-pi) = hsl(265 55% 64%)
+  jar-claude-dark: "#e07c52"            # var(--kind-claude) = hsl(18 70% 60%)
+  jar-codex-dark: "#47c289"             # var(--kind-codex) = hsl(152 50% 52%)
+  jar-wait-dark: "#8f9cae"              # var(--qk-wait) = hsl(215 16% 62%)
   # fleet-bar surfaces resolve per theme through var(): dark resolves to the values below.
   fb-surface-dark: "#181a21"             # --fb-surface = color-mix(in srgb,var(--fg) 4%,var(--card)) at dark values
   fb-raise-dark: "#24262c"               # --fb-raise   = color-mix(in srgb,var(--fg) 9%,var(--card)) at dark values
@@ -203,15 +203,8 @@ typography:
   fs-sm:                                 # --fs-sm (dashboard.css:12) — body text floor (LST-261)
     fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
     fontSize: 14px
-  fs-md:                                 # --fs-md (dashboard.css:13) — fluid
-    fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
-    fontSize: "clamp(14px,.75vw + 10.3px,15px)"
-  fs-lg:                                 # --fs-lg (dashboard.css:14) — fluid
-    fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
-    fontSize: "clamp(15px,1.1vw + 11px,18px)"
-  fs-xl:                                 # --fs-xl (dashboard.css:15) — fluid display, currently 0 uses
-    fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
-    fontSize: "clamp(17px,1.8vw + 11px,24px)"
+  # fs-md / fs-lg / fs-xl are fluid clamp() steps; they live in the prose type table below
+  # (Type scale) because the token map accepts literal sizes only. --fs-2xl is fixed and stays here.
   fs-2xl:                                # --fs-2xl (dashboard.css:16) — fixed display step, 3 uses
     fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
     fontSize: 28px
@@ -231,11 +224,7 @@ typography:
     fontSize: 13px
     fontWeight: 400
     lineHeight: 18px
-  kpi:                                   # .kpi (dashboard.css:224) — big inline KPI
-    fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
-    fontSize: "clamp(18px,2vw,26px)"
-    fontWeight: 600
-    letterSpacing: "-0.02em"
+  # .kpi's fluid clamp(18px,2vw,26px) is documented in the prose Type scale table.
   lbl:                                   # .lbl (dashboard.css:232) — caps micro-label
     fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
     fontSize: 13px
@@ -262,7 +251,7 @@ rounded:
   radius-lg: 12px                       # --r-lg (4 uses)
   radius-ctl: 10px                      # --radius-ctl  THE control/card radius (72 uses)
   radius-pill: 999px                    # --r-pill (24 uses, LST-321)
-  radius-full: 50%                      # --r-full (10 uses, LST-321)
+  # --r-full:50% is a circle, not a fixed length; it lives in the prose radius table.
 components:
   # One canonical mapping per repeated component (full spec in the Components prose).
   # Variants are sibling keys. Values reference tokens only. States live in the prose.
@@ -455,6 +444,10 @@ Who uses it: Hazem and the Beinno ops flow, often on an always-on screen across 
 room — so numbers must read at a glance and colour is reserved for state, not
 decoration. Tone: calm Grafana-ops density. A dense monitoring board, not a marketing
 page (dashboard.css:33-38).
+
+Shared Beinno basics (logo use, promo videos in English and Egyptian Arabic) apply as written
+in the `beinno-design-system` skill. This app ships an inline `◈`/SVG brandmark and the
+wordmark “LLM Telemetry” in `dashboard.html:16,23-25`; there is no external logo asset.
 
 Stack: plain CSS + vanilla ES modules (no Tailwind/shadcn/MUI at runtime),
 inlined into one classic script at build time by `src/llm_telemetry/webassets.py`.
@@ -1171,7 +1164,7 @@ resolved by LST-309/LST-310/LST-340.
 
 ## Known mismatches
 
-Code vs. spec gaps re-measured at `0437509`. Numbering is stable: hard rules and component
+Code vs. spec gaps re-measured at `6ed4b08`. Numbering is stable: hard rules and component
 sections cite these numbers. `RESOLVED` means verified in this wave; do not re-open.
 
 1. **Raw hex colours in JS** — **RESOLVED** — 0 JS hex. Do not reintroduce; read tokens
@@ -1241,13 +1234,29 @@ sections cite these numbers. `RESOLVED` means verified in this wave; do not re-o
     Different project; not touched in this pass. Reconcile during Hive move
     (LLMTELEMET-267/H-9) if Hazem asks. *ticket: LLMTELEMET-330*
 
+### Lint alpha-contrast warnings (representation artifacts, not numbered mismatches)
+
+The linter compares each text colour with the raw alpha background colour instead of the
+composited surface, so both of these report 1.00:1 even though the rendered pairs pass. They
+are recorded here so the lint result is not mistaken for two additional defects:
+
+- `nav-item-active` — `#1f62c9` text on `#1f62c91a` (`components.nav-item-active`,
+  `tokens.css:101`): the running rule paints `color-mix(in srgb,var(--accent) 14%,transparent)`
+  over the card (`dashboard.css:330-333`); composited over `--card` light it is **4.71:1**.
+- `badge` — `#1a201c` text on `#1a201c1f` (`components.badge`, `tokens.css:97`): `.navbadge`
+  paints the 12%-alpha `--border` over the card (`dashboard.css:651-654`); composited over
+  `--card` light it is **13.03:1**.
+
 ### Wave-2 verification summary
 
 `docs/design-audit.md` records the full re-audit: 0 CSS colour literals outside
 `tokens.css`, 0 JS hex, 11 JS rgb/hsl; 188 raw spacing; 17 raw z-index; 43 shadow
-declarations vs 10 `--elev-*`; 0 RTL scaffolding. It also carries the lint result
-(20 errors / 143 warnings / 1 info; all errors are front-matter schema limits around
-`var()`/`color-mix()`/`clamp()`/`50%`).
+declarations vs 10 `--elev-*`; 0 RTL scaffolding. The lint result is **0 errors /
+158 warnings / 1 info**; 155 warnings are orphaned front-matter tokens (140 original plus
+the 15 resolved dark jar literals, which CSS uses but no front-matter component cites), the
+two alpha warnings above are the only contrast warnings, and one is `missing-primary`.
+Fluid `clamp()` type steps and the `50%` circle radius are documented in the prose tables,
+not the literal-only token map.
 
 ## Breakpoints
 
