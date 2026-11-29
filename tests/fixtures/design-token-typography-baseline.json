@@ -1,0 +1,87 @@
+[
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 572,
+    "matched": "font-size:19px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 671,
+    "matched": "font-size:24px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 767,
+    "matched": "font-size:16px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 779,
+    "matched": "font-size:19px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 1066,
+    "matched": "font-size:22px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 1461,
+    "matched": "font-size:26px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 1493,
+    "matched": "font-size:22px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 1577,
+    "matched": "font-size:1.2rem"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 1904,
+    "matched": "font-size:15px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 1912,
+    "matched": "font-size:15px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 1926,
+    "matched": "font-size:15px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 1943,
+    "matched": "font-size:18px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 2042,
+    "matched": "font-size:16px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 2050,
+    "matched": "font-size:18px"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 2104,
+    "matched": "font-size:18px"
+  },
+  {
+    "path": "src/llm_telemetry/web/js/charts.js",
+    "line": 250,
+    "matched": "font-size:22px, font-size:12px"
+  },
+  {
+    "path": "src/llm_telemetry/web/js/charts.js",
+    "line": 252,
+    "matched": "font-size:10px"
+  }
+]
