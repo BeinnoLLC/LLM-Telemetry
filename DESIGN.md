@@ -435,6 +435,8 @@ components:
 
 ## Overview
 
+Shared Beinno basics (logo use, promo videos in English and Egyptian Arabic) apply as written in the `beinno-design-system` skill. This app ships an inline `◈`/SVG brandmark and the wordmark “LLM Telemetry” in `dashboard.html:16,23-25`; there is no external logo asset.
+
 LLM-Telemetry is Beinno's internal operations board for its LLM fleet: token usage,
 cost, live agent sessions, Ollama host load, router/quota state, logs, and the two
 signature set-pieces — the Life view's task-queue glass jars and the Hive tab. It is
@@ -445,9 +447,7 @@ room — so numbers must read at a glance and colour is reserved for state, not
 decoration. Tone: calm Grafana-ops density. A dense monitoring board, not a marketing
 page (dashboard.css:33-38).
 
-Shared Beinno basics (logo use, promo videos in English and Egyptian Arabic) apply as written
-in the `beinno-design-system` skill. This app ships an inline `◈`/SVG brandmark and the
-wordmark “LLM Telemetry” in `dashboard.html:16,23-25`; there is no external logo asset.
+Screenshots of the real UI, copied unchanged from `docs/screenshots/`: [home, light](docs/design/01-home-light.png), [home, dark](docs/design/02-home-dark.png), [Life view, light](docs/design/03-life-light.png), [Life view, dark](docs/design/04-life-dark.png).
 
 Stack: plain CSS + vanilla ES modules (no Tailwind/shadcn/MUI at runtime),
 inlined into one classic script at build time by `src/llm_telemetry/webassets.py`.
@@ -1095,35 +1095,57 @@ Hive SVG fills and qt balls are still not fully covered — **mismatch 23** (ext
 
 ### Contrast (computed WCAG 2.1, sRGB relative luminance, both themes)
 
-| Pair | Light | AA 4.5 | Dark | AA 4.5 |
+| Pair | Theme | Ratio | Required | Pass |
 |---|---|---|---|---|
-| `--fg` on `--bg` | 15.99 | PASS | 18.58 | PASS |
-| `--fg` on `--card` | 16.57 | PASS | 17.30 | PASS |
-| `--muted` on `--bg` | 4.60 | PASS | 6.25 | PASS |
-| `--muted` on `--card` | 4.77 | PASS | 5.82 | PASS |
-| `--accent` on `--bg` | 5.55 | PASS | 8.91 | PASS |
-| `--accent` on `--card` | 5.76 | PASS | 8.30 | PASS |
-| `--accent2` on `--bg` | 5.16 | PASS | 6.44 | PASS |
-| `--accent2` on `--card` | 5.35 | PASS | 6.00 | PASS |
-| `--z-ok` on `--bg` | 5.23 | PASS | 6.37 | PASS |
-| `--z-ok` on `--card` | 5.41 | PASS | 5.93 | PASS |
-| `--z-warn` on `--bg` | 5.52 | PASS | 8.24 | PASS |
-| `--z-warn` on `--card` | 5.72 | PASS | 7.67 | PASS |
-| `--z-bad` on `--bg` | 5.53 | PASS | 5.47 | PASS |
-| `--z-bad` on `--card` | 5.73 | PASS | 5.09 | PASS |
-| `--z-ok-fg` on `--bg` | 7.47 | PASS | 17.09 | PASS |
-| `--z-ok-fg` on `--card` | 7.74 | PASS | 15.91 | PASS |
-| `--z-warn-fg` on `--bg` | 7.13 | PASS | 17.22 | PASS |
-| `--z-warn-fg` on `--card` | 7.38 | PASS | 16.03 | PASS |
-| `--z-bad-fg` on `--bg` | 7.32 | PASS | 16.45 | PASS |
-| `--z-bad-fg` on `--card` | 7.59 | PASS | 15.31 | PASS |
+| `--fg` on `--bg` | light | 15.99 | 4.5 | pass |
+| `--fg` on `--bg` | dark | 18.58 | 4.5 | pass |
+| `--fg` on `--card` | light | 16.57 | 4.5 | pass |
+| `--fg` on `--card` | dark | 17.30 | 4.5 | pass |
+| `--muted` on `--bg` | light | 4.60 | 4.5 | pass |
+| `--muted` on `--bg` | dark | 6.25 | 4.5 | pass |
+| `--muted` on `--card` | light | 4.77 | 4.5 | pass |
+| `--muted` on `--card` | dark | 5.82 | 4.5 | pass |
+| `--accent` on `--bg` | light | 5.55 | 4.5 | pass |
+| `--accent` on `--bg` | dark | 8.91 | 4.5 | pass |
+| `--accent` on `--card` | light | 5.76 | 4.5 | pass |
+| `--accent` on `--card` | dark | 8.30 | 4.5 | pass |
+| `--accent2` on `--bg` | light | 5.16 | 4.5 | pass |
+| `--accent2` on `--bg` | dark | 6.44 | 4.5 | pass |
+| `--accent2` on `--card` | light | 5.35 | 4.5 | pass |
+| `--accent2` on `--card` | dark | 6.00 | 4.5 | pass |
+| `--z-ok` on `--bg` | light | 5.23 | 4.5 | pass |
+| `--z-ok` on `--bg` | dark | 6.37 | 4.5 | pass |
+| `--z-ok` on `--card` | light | 5.41 | 4.5 | pass |
+| `--z-ok` on `--card` | dark | 5.93 | 4.5 | pass |
+| `--z-warn` on `--bg` | light | 5.52 | 4.5 | pass |
+| `--z-warn` on `--bg` | dark | 8.24 | 4.5 | pass |
+| `--z-warn` on `--card` | light | 5.72 | 4.5 | pass |
+| `--z-warn` on `--card` | dark | 7.67 | 4.5 | pass |
+| `--z-bad` on `--bg` | light | 5.53 | 4.5 | pass |
+| `--z-bad` on `--bg` | dark | 5.47 | 4.5 | pass |
+| `--z-bad` on `--card` | light | 5.73 | 4.5 | pass |
+| `--z-bad` on `--card` | dark | 5.09 | 4.5 | pass |
+| `--z-ok-fg` on `--bg` | light | 7.47 | 4.5 | pass |
+| `--z-ok-fg` on `--bg` | dark | 17.09 | 4.5 | pass |
+| `--z-ok-fg` on `--card` | light | 7.74 | 4.5 | pass |
+| `--z-ok-fg` on `--card` | dark | 15.91 | 4.5 | pass |
+| `--z-warn-fg` on `--bg` | light | 7.13 | 4.5 | pass |
+| `--z-warn-fg` on `--bg` | dark | 17.22 | 4.5 | pass |
+| `--z-warn-fg` on `--card` | light | 7.38 | 4.5 | pass |
+| `--z-warn-fg` on `--card` | dark | 16.03 | 4.5 | pass |
+| `--z-bad-fg` on `--bg` | light | 7.32 | 4.5 | pass |
+| `--z-bad-fg` on `--bg` | dark | 16.45 | 4.5 | pass |
+| `--z-bad-fg` on `--card` | light | 7.59 | 4.5 | pass |
+| `--z-bad-fg` on `--card` | dark | 15.31 | 4.5 | pass |
+| `--border-input` on `--card` (UI part) | light | 5.09 | 3.0 | pass |
+| `--border-input` on `--card` (UI part) | dark | 3.71 | 3.0 | pass |
+| `--accent-ink` on `--accent` | light | 5.76 | 4.5 | pass |
+| `--accent-ink` on `--accent` | dark | 8.91 | 4.5 | pass |
+| `--border` hairline (dividers) | both | 1.27 | 3.0 | allowed: decorative only |
 
-Support pairs (UI graphics, 3:1 bar): `--border-input` on `--card` 5.09 light / 3.71 dark —
-PASS. `--accent-ink` on `--accent` 5.76 light / 8.91 dark — PASS. `--border` is a
-decorative hairline (1.27:1), exempt as non-essential. Solid `--z-*` badge fills pair with
-`--card` text: 5.41 / 5.72 / 5.73 light and 5.93 / 7.67 / 5.09 dark — all PASS. The old
-"pale `--z-*-fg` on badge fill" and "`--accent2` fails light" rows are gone; both were
-resolved by LST-309/LST-310/LST-340.
+The UI-graphic pair `--border-input` carries its 3:1 bar in the Required column. `--accent-ink` is text/icon ink on `--accent`, so it keeps its 4.5:1 text bar. `--border` is a decorative hairline (1.27:1), exempt as non-essential. The solid `--z-*` badge fills use `--card` ink, which is the `--z-ok` / `--z-warn` / `--z-bad` on `--card` row set above. The old "pale `--z-*-fg` on badge fill" and "`--accent2` fails light" rows are gone; both were resolved by LST-309/LST-310/LST-340.
+
+**Lint-gate:** `npx -y @google/design.md lint DESIGN.md` on this commit reports 0 errors, 158 warnings (155 `orphaned-tokens` for tokens used only in prose and CSS, `missing-primary` because the brand colour is named `--accent`, and two `contrast-ratio` findings on `nav-item-active` and `badge` whose backgroundColor is an alpha value (`#1f62c91a`), which the linter cannot composite, so it reports 1.00:1 against a transparent surface; the real pairs are measured in the contrast table above) and 1 info.
 
 ### AA work resolved in wave 2 (verified in code)
 
