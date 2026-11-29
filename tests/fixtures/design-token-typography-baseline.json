@@ -1,6 +1,16 @@
 [
   {
     "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 50,
+    "matched": "font-size:.9em"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
+    "line": 224,
+    "matched": "font-size:clamp(18px,2vw,26px)"
+  },
+  {
+    "path": "src/llm_telemetry/web/css/dashboard.css",
     "line": 572,
     "matched": "font-size:19px"
   },
@@ -83,5 +93,10 @@
     "path": "src/llm_telemetry/web/js/charts.js",
     "line": 252,
     "matched": "font-size:10px"
+  },
+  {
+    "path": "src/llm_telemetry/web/dashboard.html",
+    "line": 30,
+    "matched": "font-size:clamp(16px,2.5vw,22px)"
   }
 ]
