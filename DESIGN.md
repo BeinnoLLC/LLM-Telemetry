@@ -1143,7 +1143,7 @@ Hive SVG fills and qt balls are still not fully covered — **mismatch 23** (ext
 | `--accent-ink` on `--accent` | dark | 8.91 | 4.5 | pass |
 | `--border` hairline (dividers) | both | 1.27 | 3.0 | allowed: decorative only |
 
-The UI-graphic pairs (`--border-input`, `--accent-ink`) carry their 3:1 bar in the Required column. `--border` is a decorative hairline (1.27:1), exempt as non-essential. The solid `--z-*` badge fills use `--card` ink, which is the `--z-ok` / `--z-warn` / `--z-bad` on `--card` row set above. The old "pale `--z-*-fg` on badge fill" and "`--accent2` fails light" rows are gone; both were resolved by LST-309/LST-310/LST-340.
+The UI-graphic pair `--border-input` carries its 3:1 bar in the Required column. `--accent-ink` is text/icon ink on `--accent`, so it keeps its 4.5:1 text bar. `--border` is a decorative hairline (1.27:1), exempt as non-essential. The solid `--z-*` badge fills use `--card` ink, which is the `--z-ok` / `--z-warn` / `--z-bad` on `--card` row set above. The old "pale `--z-*-fg` on badge fill" and "`--accent2` fails light" rows are gone; both were resolved by LST-309/LST-310/LST-340.
 
 **Lint-gate:** `npx -y @google/design.md lint DESIGN.md` on this commit reports 0 errors, 158 warnings (155 `orphaned-tokens` for tokens used only in prose and CSS, `missing-primary` because the brand colour is named `--accent`, and two `contrast-ratio` findings on `nav-item-active` and `badge` whose backgroundColor is an alpha value (`#1f62c91a`), which the linter cannot composite, so it reports 1.00:1 against a transparent surface; the real pairs are measured in the contrast table above) and 1 info.
 
