@@ -6,8 +6,8 @@ colors:
   # ONE palette, declared in src/llm_telemetry/web/css/tokens.css (the only file allowed to
   # hold hex/rgb/hsl literals). Names match the CSS custom properties exactly (--bg -> colors.bg).
   # Dark theme = sibling tokens with a `-dark` suffix (Beinno convention); `-dark` reads the
-  # `[data-theme="dark"]` value of the same `--<name>` (tokens.css:287-389).
-  # ---------- Light (`:root, [data-theme="light"]`, tokens.css:64-196) ----------
+  # `[data-theme="dark"]` value of the same `--<name>` (tokens.css:321-434).
+  # ---------- Light (`:root, [data-theme="light"]`, tokens.css:64-203) ----------
   bg: "#fbfbf9"                          # --bg  page surface
   card: "#ffffff"                        # --card  raised surface
   fg: "#1a201c"                          # --fg  body text
@@ -30,9 +30,9 @@ colors:
   z-ok: "#39764f"                        # --z-ok  status: good (solid mark / text-on-surface)
   z-warn: "#7c6328"                      # --z-warn  status: warning
   z-bad: "#a14d47"                       # --z-bad  status: error
-  z-ok-fg: "#e4f0e9"                     # --z-ok-fg  badge text ON a solid --z-ok fill ONLY
-  z-warn-fg: "#f4ecd7"                   # --z-warn-fg  badge text ON --z-warn fill ONLY
-  z-bad-fg: "#f7e4e4"                    # --z-bad-fg  badge text ON --z-bad fill ONLY
+  z-ok-fg: "#2d5c3f"                     # --z-ok-fg  status ink ON --bg/--card (LST-309)
+  z-warn-fg: "#6b5216"                   # --z-warn-fg  status ink ON --bg/--card
+  z-bad-fg: "#8c3a33"                    # --z-bad-fg  status ink ON --bg/--card
   pal-indigo: "#7c86b0"                  # --pal-indigo  solid chart pastels (Chart.js fills)
   pal-rose: "#b87383"                    # --pal-rose
   pal-slate: "#71868f"                   # --pal-slate
@@ -41,8 +41,8 @@ colors:
   state-hover: "rgba(0,0,0,.04)"         # --state-hover  state layer
   state-pressed: "rgba(0,0,0,.08)"       # --state-pressed
   state-focus: "rgba(31,98,201,.25)"     # --state-focus
-  # ---- task-queue jar material (tokens.css:175-189). BOTH themes declare the same 15 tokens
-  # ---- (LLMTELEMET-317): these are the light values; the dark block (tokens.css:364-388) reproduces
+  # ---- task-queue jar material (tokens.css:175-193). BOTH themes declare the same 15 tokens
+  # ---- (LLMTELEMET-317): these are the light values; the dark block (tokens.css:408-431) reproduces
   # ---- the old dark jar. The light restyle is `:root:not([data-theme="dark"])` (dashboard.css:2228-2274).
   jar-glass: "hsl(220 20% 97%)"          # --jar-glass
   jar-edge: "hsl(220 18% 46%)"           # --jar-edge
@@ -59,7 +59,7 @@ colors:
   jar-claude: "hsl(18 88% 48%)"          # --jar-claude
   jar-codex: "hsl(152 75% 33%)"          # --jar-codex
   jar-wait: "hsl(215 30% 54%)"           # --jar-wait
-  # ---- theme-independent semantic tokens (tokens.css:139-158, `:root` only) ----
+  # ---- theme-independent semantic tokens (tokens.css:204-320, `:root` only) ----
   fb-surface: "#f6f6f6"                  # --fb-surface = color-mix(in srgb,var(--fg) 4%,var(--card)); resolved here per family rule
   fb-raise: "#eaebeb"                    # --fb-raise   = color-mix(in srgb,var(--fg) 9%,var(--card)) (light resolve)
   kind-hermes: "hsl(199 60% 56%)"        # --kind-hermes  agent-kind identity (the ONE source)
@@ -99,7 +99,7 @@ colors:
   hv-gauge-lo: "{colors.z-ok}"           # --hv-gauge-lo:var(--z-ok)  pressure gauge zones
   hv-gauge-mid: "{colors.z-warn}"        # --hv-gauge-mid:var(--z-warn)
   hv-gauge-hi: "{colors.z-bad}"          # --hv-gauge-hi:var(--z-bad)
-  # ---------- Dark (`[data-theme="dark"]`, tokens.css:287-389) ----------
+  # ---------- Dark (`[data-theme="dark"]`, tokens.css:321-434) ----------
   bg-dark: "#05060a"
   card-dark: "#0f1118"
   fg-dark: "#f5f5f5"
@@ -133,23 +133,23 @@ colors:
   state-hover-dark: "rgba(255,255,255,.06)"
   state-pressed-dark: "rgba(255,255,255,.10)"
   state-focus-dark: "rgba(136,170,255,.40)"
-  # jar material, dark (tokens.css:364-388, LLMTELEMET-317): the exact expressions the dark jar
-  # painted before tokenising (--tint = white, --shade = black); marbles map to --kind-* / --qk-wait.
-  jar-glass-dark: "color-mix(in srgb,var(--tint) 7%,var(--card))"
-  jar-edge-dark: "var(--w30)"
-  jar-ink-dark: "var(--tint)"
-  jar-label-dark: "var(--fg)"
-  jar-label-soft-dark: "var(--muted)"
-  jar-lid-top-dark: "color-mix(in srgb,var(--bg) 40%,var(--tint) 22%)"
-  jar-lid-bot-dark: "color-mix(in srgb,var(--bg) 70%,var(--shade))"
-  jar-shadow-dark: "var(--s60)"
-  jar-glow-dark: "var(--muted)"
-  jar-ring-dark: "var(--z-warn)"
-  jar-hermes-dark: "var(--kind-hermes)"
-  jar-pi-dark: "var(--kind-pi)"
-  jar-claude-dark: "var(--kind-claude)"
-  jar-codex-dark: "var(--kind-codex)"
-  jar-wait-dark: "var(--qk-wait)"
+  # jar material, dark (tokens.css:408-431, LLMTELEMET-317): computed literals for the dark
+  # theme (--tint = white, --shade = black); marbles use the computed --kind-* / --qk-wait values.
+  jar-glass-dark: "#202228"             # color-mix(in srgb,var(--tint) 7%,var(--card))
+  jar-edge-dark: "rgba(255,255,255,.3)" # var(--w30)
+  jar-ink-dark: "#ffffff"               # var(--tint)
+  jar-label-dark: "#f5f5f5"             # var(--fg)
+  jar-label-soft-dark: "#8a8f9a"        # var(--muted)
+  jar-lid-top-dark: "rgba(94,94,97,.62)" # color-mix(in srgb,var(--bg) 40%,var(--tint) 22%)
+  jar-lid-bot-dark: "#040407"           # color-mix(in srgb,var(--bg) 70%,var(--shade))
+  jar-shadow-dark: "rgba(0,0,0,.6)"     # var(--s60)
+  jar-glow-dark: "#8a8f9a"              # var(--muted)
+  jar-ring-dark: "#c2a15c"              # var(--z-warn)
+  jar-hermes-dark: "#4ba7d2"            # var(--kind-hermes) = hsl(199 60% 56%)
+  jar-pi-dark: "#9b71d6"                # var(--kind-pi) = hsl(265 55% 64%)
+  jar-claude-dark: "#e07c52"            # var(--kind-claude) = hsl(18 70% 60%)
+  jar-codex-dark: "#47c289"             # var(--kind-codex) = hsl(152 50% 52%)
+  jar-wait-dark: "#8f9cae"              # var(--qk-wait) = hsl(215 16% 62%)
   # fleet-bar surfaces resolve per theme through var(): dark resolves to the values below.
   fb-surface-dark: "#181a21"             # --fb-surface = color-mix(in srgb,var(--fg) 4%,var(--card)) at dark values
   fb-raise-dark: "#24262c"               # --fb-raise   = color-mix(in srgb,var(--fg) 9%,var(--card)) at dark values
@@ -190,9 +190,9 @@ colors:
   hv-gauge-mid-dark: "{colors.z-warn-dark}"
   hv-gauge-hi-dark: "{colors.z-bad-dark}"
 typography:
-  # Families: --font (tokens.css:141) and --num (tokens.css:142). Mono stacks are raw literals
-  # today (4 spellings, and var(--mono,monospace) at dashboard.css:1058 where --mono is declared
-  # nowhere) — see Typography prose and mismatch 19. Theme-independent.
+  # Families: --font (tokens.css:245) and --num (tokens.css:246). Mono is one declared token,
+  # --mono (tokens.css:245), consumed 5x; only one raw ui-monospace stack remains in tokens.css
+  # itself. See Typography prose. Theme-independent.
   fs:                                  # --fs (dashboard.css:5) — body base; body{font:var(--fs)/1.55 var(--font)}
     fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
     fontSize: 14px
@@ -203,15 +203,11 @@ typography:
   fs-sm:                                 # --fs-sm (dashboard.css:12) — body text floor (LST-261)
     fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
     fontSize: 14px
-  fs-md:                                 # --fs-md (dashboard.css:13) — fluid
+  # fs-md / fs-lg / fs-xl are fluid clamp() steps; they live in the prose type table below
+  # (Type scale) because the token map accepts literal sizes only. --fs-2xl is fixed and stays here.
+  fs-2xl:                                # --fs-2xl (dashboard.css:16) — fixed display step, 3 uses
     fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
-    fontSize: "clamp(14px,.75vw + 10.3px,15px)"
-  fs-lg:                                 # --fs-lg (dashboard.css:14) — fluid
-    fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
-    fontSize: "clamp(15px,1.1vw + 11px,18px)"
-  fs-xl:                                 # --fs-xl (dashboard.css:15) — fluid display
-    fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
-    fontSize: "clamp(17px,1.8vw + 11px,24px)"
+    fontSize: 28px
   stat-label:                            # .stat-label (dashboard.css:253) — KPI caption
     fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
     fontSize: 13px
@@ -228,22 +224,18 @@ typography:
     fontSize: 13px
     fontWeight: 400
     lineHeight: 18px
-  kpi:                                   # .kpi (dashboard.css:224) — big inline KPI
-    fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
-    fontSize: "clamp(18px,2vw,26px)"
-    fontWeight: 600
-    letterSpacing: "-0.02em"
+  # .kpi's fluid clamp(18px,2vw,26px) is documented in the prose Type scale table.
   lbl:                                   # .lbl (dashboard.css:232) — caps micro-label
     fontFamily: 'Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'
     fontSize: 13px
     fontWeight: 500
     letterSpacing: "0.04em"
 spacing:
-  # Canonical spacing scale = tokens.css:107 (--sp-*). NOTE the conflict: dashboard.css:16
-  # re-declares --sp-1:4px; --sp-2:6px (and dashboard.css:17-20 fluid --sp-3..--sp-6), which
-  # drifts from this scale — single source is tokens.css (mismatch 15). Theme-independent.
+  # Canonical spacing scale = tokens.css:107 (--sp-*), the single source (LST-329).
+  # dashboard.css no longer re-declares the scale; the old 6px --sp-2 duplicate is gone.
+  # Remaining raw-px drift is mismatch 15. Theme-independent.
   sp-1: 4px                             # --sp-1
-  sp-2: 8px                             # --sp-2  (dashboard.css:16 says 6px — WRONG, see mismatch 15)
+  sp-2: 8px                             # --sp-2  (old 6px duplicate removed)
   sp-3: 12px                            # --sp-3
   sp-4: 16px                            # --sp-4
   sp-5: 20px                            # --sp-5
@@ -253,11 +245,13 @@ spacing:
   gap: 8px                              # --gap  page rhythm (dashboard.css:5)
   pad: 16px                             # --pad  page padding (dashboard.css:5)
 rounded:
-  # Radius scale = tokens.css:108 + --radius-ctl (tokens.css:140). Theme-independent.
-  radius-sm: 4px                        # --r-sm (0 uses today, mismatch 16)
-  radius-md: 8px                        # --r-md (0 uses today)
-  radius-lg: 12px                       # --r-lg (0 uses today)
-  radius-ctl: 10px                      # --radius-ctl  THE control/card radius (74 uses)
+  # Radius scale = tokens.css:210-215. Theme-independent.
+  radius-sm: 4px                        # --r-sm (44 uses)
+  radius-md: 8px                        # --r-md (16 uses)
+  radius-lg: 12px                       # --r-lg (4 uses)
+  radius-ctl: 10px                      # --radius-ctl  THE control/card radius (72 uses)
+  radius-pill: 999px                    # --r-pill (24 uses, LST-321)
+  # --r-full:50% is a circle, not a fixed length; it lives in the prose radius table.
 components:
   # One canonical mapping per repeated component (full spec in the Components prose).
   # Variants are sibling keys. Values reference tokens only. States live in the prose.
@@ -412,9 +406,9 @@ components:
     backgroundColor: "{colors.border}"
     textColor: "{colors.fg}"
     rounded: 999px
-  badge-alert:                           # .navbadge.alert (dashboard.css:657) — text-on-fill pair
+  badge-alert:                           # .navbadge.alert (dashboard.css:657) — card ink on z-bad fill
     backgroundColor: "{colors.z-bad}"
-    textColor: "{colors.z-bad-fg}"
+    textColor: "{colors.card}"
     rounded: 999px
   status-pill:                           # .lvst (dashboard.css:1960) running/waiting/idle
     textColor: "{colors.fg}"
@@ -450,6 +444,10 @@ Who uses it: Hazem and the Beinno ops flow, often on an always-on screen across 
 room — so numbers must read at a glance and colour is reserved for state, not
 decoration. Tone: calm Grafana-ops density. A dense monitoring board, not a marketing
 page (dashboard.css:33-38).
+
+Shared Beinno basics (logo use, promo videos in English and Egyptian Arabic) apply as written
+in the `beinno-design-system` skill. This app ships an inline `◈`/SVG brandmark and the
+wordmark “LLM Telemetry” in `dashboard.html:16,23-25`; there is no external logo asset.
 
 Stack: plain CSS + vanilla ES modules (no Tailwind/shadcn/MUI at runtime),
 inlined into one classic script at build time by `src/llm_telemetry/webassets.py`.
@@ -490,9 +488,9 @@ Roles (every value below is the exact `tokens.css` value; dark values are the
 | `--z-ok` (`colors.z-ok`) | status good (solid mark / text on surfaces) | `#39764f` | `#5f9e6e` |
 | `--z-warn` (`colors.z-warn`) | status warning | `#7c6328` | `#c2a15c` |
 | `--z-bad` (`colors.z-bad`) | status error | `#a14d47` | `#c66a6a` |
-| `--z-ok-fg` (`colors.z-ok-fg`) | badge text ON solid `--z-ok` fill ONLY | `#e4f0e9` | `#dff0e4` |
-| `--z-warn-fg` (`colors.z-warn-fg`) | badge text ON solid `--z-warn` fill ONLY | `#f4ecd7` | `#f4ecda` |
-| `--z-bad-fg` (`colors.z-bad-fg`) | badge text ON solid `--z-bad` fill ONLY | `#f7e4e4` | `#f7e3e3` |
+| `--z-ok-fg` (`colors.z-ok-fg`) | status ink ON `--bg`/`--card` (LST-309) | `#2d5c3f` | `#dff0e4` |
+| `--z-warn-fg` (`colors.z-warn-fg`) | status ink ON `--bg`/`--card` | `#6b5216` | `#f4ecda` |
+| `--z-bad-fg` (`colors.z-bad-fg`) | status ink ON `--bg`/`--card` | `#8c3a33` | `#f7e3e3` |
 | `--pal-indigo/-rose/-slate/-amber/-mint` | solid chart fills (Chart.js) | `#7c86b0`, `#b87383`, `#71868f`, `#ac895a`, `#5f9e78` | `#5794f2`, `#f2495c`, `#8ab8ff`, `#ff9830`, `#6eaa8c` |
 | `--state-hover/-pressed/-focus` | state layers | `rgba(0,0,0,.04)` / `rgba(0,0,0,.08)` / `rgba(31,98,201,.25)` | `rgba(255,255,255,.06)` / `rgba(255,255,255,.10)` / `rgba(136,170,255,.40)` |
 | `--fb-surface` / `--fb-raise` | fleet-bar surfaces (resolve per theme) | `color-mix(in srgb,var(--fg) 4%,var(--card))` / `…9%…` | same expressions at dark values |
@@ -509,10 +507,14 @@ Roles (every value below is the exact `tokens.css` value; dark values are the
 Colour rules:
 
 - Hex/rgb/hsl literals live **only** in `tokens.css` (HARD RULE 3). Everything else reads
-  `var(--token)` / `color-mix()`. Known debt: 66 rgb/hsl declarations in `dashboard.css`
-  and 65 hex + 40 rgb/hsl in `web/js` (mismatches 1, 2, 6).
-- `--z-*-fg` is badge text **on its solid `--z-*` fill only**. Never on `--bg`/`--card`
-  (it is ~1.2:1 there in light — see Accessibility and mismatch 4).
+  `var(--token)` / `color-mix()`. Current debt: **0** CSS rgb/hsl outside `tokens.css` and
+  **0** JS hex; **11** JS-generated `rgb()/hsl()` strings remain (gradient/palette maths in
+  `palette.js`, `main.js:36`, `views.js:2319`). Inline `style` colour strings still exist
+  (67 matches), so mismatch 2 stays open; mismatches 1, 3 and 6 are resolved.
+- `--z-*-fg` is status ink **on `--bg`/`--card` only** (LST-309). It is no longer pale badge
+  text: light values are deep AA inks. A solid `--z-*` fill therefore pairs with `--card`
+  text (`.navbadge.alert` light override, `.qv-astat.qv-bad`), never with `--z-*-fg`.
+  Never put `--z-*-fg` on its own solid fill.
 - Status colour is judgement, not decoration: green/amber/red only for good/warn/bad
   readings (dashboard.css:1025-1026), and "no reading" is `--muted`, never green
   (dashboard.css:1641-1646).
@@ -523,11 +525,14 @@ Colour rules:
   `<head>` sets `data-theme="dark"` before first paint unless
   `localStorage['hermes-dash-theme'] === 'light'`. Runtime toggle + persistence:
   `web/js/main.js:149-160`, then `readTheme()` re-tints Chart.js.
-- Blocks: `:root, [data-theme="light"]` (tokens.css:64) and `[data-theme="dark"]`
-  (tokens.css:287). Light naming is explicit so it resolves to the default values.
+- Blocks: `:root, [data-theme="light"]` (tokens.css:64-203), theme-independent `:root`
+  (tokens.css:204-320) and `[data-theme="dark"]` (tokens.css:321-434). Light naming is
+  explicit so it resolves to the default values.
 - Dark-only widget fixes exist and stay minimal (e.g. `input[type=date]{color-scheme:dark}`,
   dashboard.css:197).
-- Known theme gaps: `--elev-0` has no dark sibling (mismatch 17 note), and the light-only `filter:brightness(.5)` shim on `.lvmodel` (dashboard.css:1936).
+- No `--elev-0` token exists in either theme: the shadow scale starts at `--elev-1`
+  (tokens.css:140 light, tokens.css:389 dark). The only theme-specific shim left is the
+  light-only `filter:brightness(.5)` on `.lvmodel` (dashboard.css:1936).
 - Any new component must render in BOTH themes through semantic tokens. Never bake a
   colour that only reads on one surface.
 
@@ -535,21 +540,22 @@ Colour rules:
 
 | Family | Value | Where |
 |---|---|---|
-| `--font` (body/UI) | `Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif` | tokens.css:141, `body{font:var(--fs)/1.55 var(--font)}` dashboard.css:29 |
-| mono (4 raw spellings today) | `ui-monospace,SFMono-Regular,Menlo,monospace` (canonical full stack; short form `ui-monospace,monospace` ×7 and `var(--mono,monospace)` ×1 where `--mono` is **declared nowhere**) | dashboard.css:438, 1268, 1273, 1390, 1630, 1668, 1694-1695, 1742, 1778, 1797, 1058 |
-| `--num` | `tabular-nums` — all numbers, always | tokens.css:142 |
+| `--font` (body/UI) | `Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif` | tokens.css:245, `body{font:var(--fs)/1.55 var(--font)}` dashboard.css:29 |
+| `--mono` | `ui-monospace,SFMono-Regular,Menlo,monospace` — one declared token, 5 uses; no raw mono stack remains outside tokens.css | tokens.css:245 |
+| `--num` | `tabular-nums` — all numbers, always | tokens.css:246 |
 | Arabic font | **none** — the product ships no Arabic (see Layout → RTL) | — |
 
-Type scale (page-level tokens, dashboard.css:5-15; theme-independent):
+Type scale (page-level tokens, dashboard.css:5-16; theme-independent):
 
 | Token | Value | Use |
 |---|---|---|
 | `--fs` | `14px` | body base |
-| `--fs-xs` | `13px` | labels, tables, meta (143 uses) |
-| `--fs-sm` | `14px` | body text floor, LST-261 (56 uses) |
-| `--fs-md` | `clamp(14px,.75vw + 10.3px,15px)` | section titles (20 uses) |
+| `--fs-xs` | `13px` | labels, tables, meta (263 uses) |
+| `--fs-sm` | `14px` | body text floor, LST-261 (94 uses) |
+| `--fs-md` | `clamp(14px,.75vw + 10.3px,15px)` | section titles (26 uses) |
 | `--fs-lg` | `clamp(15px,1.1vw + 11px,18px)` | sub-heads (13 uses) |
-| `--fs-xl` | `clamp(17px,1.8vw + 11px,24px)` | display |
+| `--fs-xl` | `clamp(17px,1.8vw + 11px,24px)` | display (0 uses today) |
+| `--fs-2xl` | `28px` | fixed display step (3 uses, LST-361) |
 | `.stat-label` / `.stat-value` / `.stat-sub` | `500 13px/18px` / `600 28px/38px` / `400 13px/18px` | KPI anatomy (dashboard.css:253-259) |
 | `.kpi` | `600 clamp(18px,2vw,26px)`, `-0.02em` | big inline KPI (dashboard.css:224) |
 
@@ -559,10 +565,9 @@ Rules:
 - Numbers use `font-variant-numeric: var(--num)` (tabular). No exceptions for tables/KPIs.
 - Weights in real use: 400 / 500 / 600 / 650 / 700. Do not introduce new weights or fonts.
 - Mono is for timestamps, ids, install snippets and code only.
-- `--fs-2xs` is referenced 6 times (utilities.css:113, dashboard.css:1825, 1843, 1848, 1857)
-  but **declared nowhere** — same undeclared-token problem as `--mono` (mismatches 18/19).
-- 57 raw `font-size:13px|14px` declarations bypass the scale (mismatch 18). New code uses
-  `--fs-*` only.
+- `--fs-2xs` is gone: 0 references, no declaration. Do not reintroduce it; use `--fs-xs`.
+- 0 raw `font-size:13px|14px` declarations remain in CSS (LST-340 swept all 57); new code
+  uses `--fs-*` only.
 
 ## Layout
 
@@ -571,12 +576,11 @@ Spacing (canonical scale = tokens.css:107, theme-independent):
 `--sp-1:4px` `--sp-2:8px` `--sp-3:12px` `--sp-4:16px` `--sp-5:20px` `--sp-6:24px`
 `--sp-7:32px` `--sp-8:40px`, plus page rhythm `--gap:8px`, `--pad:16px` (dashboard.css:5).
 
-- **Known conflict (mismatch 15):** `dashboard.css:16` re-declares `--sp-1:4px; --sp-2:6px`
-  (and `dashboard.css:17-20` fluid `--sp-3..--sp-6` clamps). The `--sp-2` **6px vs 8px**
-  drift means one name carries two values depending on stylesheet order. The single source
-  is `tokens.css`; the `dashboard.css` copies are to be deleted (ticket below).
-- 299 raw px spacing declarations and 20+ distinct `gap` values bypass the scale
-  (mismatch 15). New work uses `--sp-*`/`--gap`/`--pad`.
+- The old `--sp-2` conflict is resolved: `dashboard.css` no longer re-declares the scale;
+  `tokens.css` is the single source (LST-329).
+- 188 raw px spacing declarations remain (mostly component-local padding, 11 distinct gap
+  values) against 241 `--sp-*` uses. New work uses `--sp-*`/`--gap`/`--pad`; mismatch 15
+  stays open for the remaining 188.
 
 Shell and containers:
 
@@ -603,14 +607,14 @@ Breakpoints — the named scale to use from now on (mismatch 20 tracks the snap)
 | `md` | `<=900px` | jars stack to one column (`.qtrain`), Hive panels single column |
 | `lg` | `<=1280px` | live table scrolls inside its panel; `>=1280px` header sticks to page scroll |
 
-Today the code carries **27 distinct media expressions** with adjacent stragglers
+Today the code carries **17 distinct media expressions** with adjacent stragglers
 (`479/480`, `599/600`, `639/640/641`, `899/900`, `1023/1100/1279`…) — snap new work to the
 four names above; the stragglers are mismatch 20.
 
 RTL stance (mismatch 21):
 
 - **LTR-only product.** The app ships no Arabic and has zero RTL scaffolding: 0 `dir`
-  attributes, 0 logical properties, 51 `left|right:` declarations, `margin-left` ×35 vs
+  attributes, 0 logical properties, 62 `left|right:` declarations, `margin-left` ×34 vs
   `margin-right` ×6.
 - The family rule "support Arabic RTL wherever the app ships Arabic" therefore does not
   bite yet. If Arabic ever ships, convert the drawer/toast/nav edges to `inset-inline-*`
@@ -619,14 +623,16 @@ RTL stance (mismatch 21):
 
 ## Elevation & Depth
 
-Shadows (tokens.css:104-106 / 204-206; theme values below):
+Shadows (tokens.css:140-142 light / 389-391 dark; plus `--elev-modal` at 209):
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--elev-0` | `none` | *(not re-declared; mismatch 17 note)* | flat |
 | `--elev-1` | `0 1px 2px rgba(0,0,0,.06),0 1px 1px rgba(0,0,0,.04)` | `0 1px 2px rgba(0,0,0,.30),0 1px 1px rgba(0,0,0,.20)` | card at rest |
 | `--elev-2` | `0 2px 6px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05)` | `0 2px 6px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.25)` | card hover, popovers |
 | `--elev-3` | `0 6px 16px rgba(0,0,0,.10),0 2px 4px rgba(0,0,0,.06)` | `0 6px 16px rgba(0,0,0,.40),0 2px 4px rgba(0,0,0,.30)` | modals, tooltips, drawers |
+
+There is no `--elev-0` token; flat is simply no shadow. `--elev-modal` is a one-off
+theme-independent 0 24px 70px scrim shadow (tokens.css:209).
 
 Glow tokens (box-shadow strings, theme-varying — both values listed):
 
@@ -646,14 +652,15 @@ Depth rules:
 - Cards rest at `--elev-1`, lift to `--elev-2` on hover only if interactive (`.card-hover`/
   `.xcard`); static text cards never lift (dashboard.css:33-38).
 - Popovers/menus → `--elev-2` class. Modals/drawers/tooltips → `--elev-3` class.
-  The 21 raw `box-shadow` values are mismatch 17; do not add a 22nd.
+  **43 `box-shadow` declarations** (36 literal, 7 `none`/custom-property) are the remaining
+  elevation debt (mismatch 17); do not add another. `--elev-*` is used 10 times.
 
 Z-index: every stacking layer routes through the `--layer-*` scale declared in
-tokens.css (tokens.css:219-238). The prefix is `--layer-` (not `--z-`) because
+tokens.css (tokens.css:220-238). The prefix is `--layer-` (not `--z-`) because
 `--z-ok`/`--z-warn`/`--z-bad` are colour tokens. Each value equals the raw
-z-index it replaced, so stacking order is unchanged by construction (values 0-9
-and `calc(2 + var(--zr,0))` stay raw: they stack jar interiors inside one
-component shell). Guarded by `tests/check_css_z_layers.js`.
+z-index it replaced, so stacking order is unchanged by construction (17 raw values
+remain, all 0-9 and `calc(2 + var(--zr,0))`, because they stack jar interiors inside one
+component shell; `--layer-*` is used 27 times). Guarded by `tests/check_css_z_layers.js`.
 
 `--layer-appbar:30` / `--layer-pop:40` / `--layer-pop-raised:41` /
 `--layer-boot:50` / `--layer-hive-tip:50` / `--layer-notice:60` /
@@ -667,16 +674,17 @@ component shell). Guarded by `tests/check_css_z_layers.js`.
 
 | Token | Value | Use |
 |---|---|---|
-| `--radius-ctl` | `10px` | THE radius: cards, buttons, chips, inputs, popovers (74 uses) |
-| `--r-sm` | `4px` | fine elements (declared, 0 uses today) |
-| `--r-md` | `8px` | medium (declared, 0 uses) |
-| `--r-lg` | `12px` | modal panels, bottom-sheet corners (declared, 0 uses) |
+| `--radius-ctl` | `10px` | THE radius: cards, buttons, chips, inputs, popovers (72 uses) |
+| `--r-sm` | `4px` | fine elements (44 uses) |
+| `--r-md` | `8px` | medium (16 uses) |
+| `--r-lg` | `12px` | modal panels, bottom-sheet corners (4 uses) |
+| `--r-pill` | `999px` | pills, capsule buttons (24 uses, LST-321) |
+| `--r-full` | `50%` | circles, avatars, dots (10 uses, LST-321) |
 
-- Raw radii in code: `999px` ×24, `4px` ×18, `2px` ×17, `3px` ×16, `50%` ×14, `99px` ×4,
-  `6px` ×4, plus one-offs (`13px`, `7px`, jar silhouette compounds like `0 0 30px 30px`).
-  This sprawl is mismatch 16.
-- **Proposed** (mismatch 16, not in code): name `--r-pill:999px` and
-  `--r-full:50%` in `tokens.css` and migrate the pills/circles to them.
+- Raw radii are down to 9 declarations: `50%` ×3, `999px` ×2, `0` ×1 and three jar
+  silhouette compounds (`0 0 var(--r-md) var(--r-md)`, `0 0 30px 30px`,
+  `0 0 var(--radius,8px) 0`). Pills/circles now use `--r-pill`/`--r-full`; the leftover
+  raw values are mismatch 16 and should migrate to the named tokens.
 - The jar silhouette (`clip-path` quarter-ellipse shoulders + `0 0 30px 30px` bottom,
   dashboard.css:870-874) is artwork, not the radius scale — keep it.
 
@@ -706,7 +714,7 @@ optional `.nvbadge` count hidden at 0), `.navgroup-h` uppercase cluster labels,
 `.navsep` hairlines. Active: `.navitem.on` / `[aria-current="page"]` — accent text +
 accent left bar + 13% accent wash (never colour alone: the bar carries it).
 States: hover 9% accent wash; `:focus-visible` 2px `--accent`; badge `.navbadge.alert`
-is the one solid `--z-bad`/`--z-bad-fg` pair.
+is the one solid `--z-bad` fill with `--card` ink.
 Do: real anchors (middle-click opens a tab). Don't: a third nav implementation
 (mismatch 10 covers the `#nav` vs `#navdrawer` pair — pick `#navdrawer` for new work;
 `#nav`'s z/height variants are the mismatch).
@@ -787,7 +795,8 @@ hover accent border; `select.chip` strips native chrome and adds the masked chev
 `.olcap` capability pills. This chip sprawl is mismatch 11.
 Chip spec: height floor `--ctl-md` (32px) applies to `select.chip` and `.combo-btn` only; plain `.chip` keeps border, radius and padding with no height floor. Radius `--radius-ctl` (10px), border `1px solid --border`, padding 6px 12px, font-size `--fs-md`; `select.chip` and `.combo-btn` share this exact spec (border, padding, font-size included). No raw px border-radius on any chip/combo rule.
 Do: one chip spec (height floor `--ctl-md`, radius `--radius-ctl` or pill) with variants.
-Don't: use `--z-*-fg` as chip text on `--card` (fails contrast — mismatch 4).
+Don't: put `--z-*-fg` on its own solid `--z-*` fill (old mismatch 4); status chip text uses
+`--z-*-fg` on `--card`, which is AA.
 
 ### Inputs & filter controls
 
@@ -879,7 +888,8 @@ cubic-bezier(.22,1,.36,1)` on refresh, `cost-pulse` on danger), activity heatmap
 Every data view carries loading / empty / error states (see below); empty charts hide
 their box and keep a one-line message (dashboard.css:2043-2046).
 Do: `--pal-*` for series colour, `--z-*` for state, `--muted` for axes. Don't: new hex
-series colours (read tokens through `css('--pal-indigo')`, `main.js:30` — mismatches 1-3).
+series colours (read tokens through `css('--pal-indigo')`, `main.js:30` — mismatches 1 and 3
+resolved, mismatch 2 open).
 
 ### Life view — task-queue jars (`web/js/flow.js`)
 
@@ -1068,8 +1078,8 @@ Focus: global `:where(a,button,input,select,summary,[tabindex]):focus-visible` �
 `--state-focus` or inset offsets on dense rows. Skip link `.skip` (z-index 200,
 dashboard.css:229-230).
 
-Labels: 38 `aria-label` uses. Of 43 `<button>` template strings in `web/js`, 5 carry
-`aria-label` and 12 `title` — the glyph-only remainder (sound toggle `live.js:1005`, zoom,
+Labels: 42 `aria-label` uses. Of 51 `<button>` template strings in `web/js`, 10 carry
+`aria-label` and 19 `title` — the glyph-only remainder (sound toggle `live.js:1005`, zoom,
 drawer close, overflow chip) is **mismatch 22**. Jar sections, balls and the legend carry
 real labels (Life view above). Form fields pair with `.lbl`/`.setl` labels.
 
@@ -1077,10 +1087,11 @@ Target sizes: `--ctl-sm:28px` / `--ctl-md:32px` floors; `--ctl-lg:44px` at `<=60
 coarse pointers (`pointer:coarse`) and `<=480px` for `button,a,[role=button],.btn,.chip,.tab`
 (dashboard.css:2037-2042, 2159, 2231-2236). Inside dense tables the whole row is the target.
 
-Motion & forced colors: `prefers-reduced-motion` covered above (16 blocks (14 in dashboard.css, 2 in hive.css));
-`forced-colors:active` currently has **one** block (gradient title → `currentColor`,
-dashboard.css:2225-2226). Hive SVG fills and qt balls are not covered — **mismatch 23**
-(one `@media (forced-colors:active)` block for `.hv-hex`, `.hv-crown`, qt balls).
+Motion & forced colors: `prefers-reduced-motion` covered above (16 blocks: 14 in
+dashboard.css, 2 in hive.css); `forced-colors:active` now has **two** blocks
+(gradient title → `currentColor`, dashboard.css:2225-2226, plus the Hive/SVG guard).
+Hive SVG fills and qt balls are still not fully covered — **mismatch 23** (extend the
+`@media (forced-colors:active)` block to `.hv-hex`, `.hv-crown` and qt balls).
 
 ### Contrast (computed WCAG 2.1, sRGB relative luminance, both themes)
 
@@ -1092,45 +1103,37 @@ dashboard.css:2225-2226). Hive SVG fills and qt balls are not covered — **mism
 | `--muted` on `--card` | 4.77 | PASS | 5.82 | PASS |
 | `--accent` on `--bg` | 5.55 | PASS | 8.91 | PASS |
 | `--accent` on `--card` | 5.76 | PASS | 8.30 | PASS |
-| `--accent2` on `--bg` | 3.13 | **FAIL** | 6.44 | PASS |
-| `--accent2` on `--card` | 3.24 | **FAIL** | 6.00 | PASS |
+| `--accent2` on `--bg` | 5.16 | PASS | 6.44 | PASS |
+| `--accent2` on `--card` | 5.35 | PASS | 6.00 | PASS |
 | `--z-ok` on `--bg` | 5.23 | PASS | 6.37 | PASS |
 | `--z-ok` on `--card` | 5.41 | PASS | 5.93 | PASS |
 | `--z-warn` on `--bg` | 5.52 | PASS | 8.24 | PASS |
 | `--z-warn` on `--card` | 5.72 | PASS | 7.67 | PASS |
 | `--z-bad` on `--bg` | 5.53 | PASS | 5.47 | PASS |
 | `--z-bad` on `--card` | 5.73 | PASS | 5.09 | PASS |
-| `--z-ok-fg` on `--bg` | 1.13 | **FAIL** | 17.09 | PASS |
-| `--z-ok-fg` on `--card` | 1.17 | **FAIL** | 15.91 | PASS |
-| `--z-warn-fg` on `--bg` | 1.14 | **FAIL** | 17.22 | PASS |
-| `--z-warn-fg` on `--card` | 1.18 | **FAIL** | 16.03 | PASS |
-| `--z-bad-fg` on `--bg` | 1.18 | **FAIL** | 16.45 | PASS |
-| `--z-bad-fg` on `--card` | 1.22 | **FAIL** | 15.31 | PASS |
+| `--z-ok-fg` on `--bg` | 7.47 | PASS | 17.09 | PASS |
+| `--z-ok-fg` on `--card` | 7.74 | PASS | 15.91 | PASS |
+| `--z-warn-fg` on `--bg` | 7.13 | PASS | 17.22 | PASS |
+| `--z-warn-fg` on `--card` | 7.38 | PASS | 16.03 | PASS |
+| `--z-bad-fg` on `--bg` | 7.32 | PASS | 16.45 | PASS |
+| `--z-bad-fg` on `--card` | 7.59 | PASS | 15.31 | PASS |
 
 Support pairs (UI graphics, 3:1 bar): `--border-input` on `--card` 5.09 light / 3.71 dark —
 PASS. `--accent-ink` on `--accent` 5.76 light / 8.91 dark — PASS. `--border` is a
-decorative hairline (1.27:1), exempt as non-essential. Badge text on its own solid fill
-(`--z-*-fg` on `--z-*`): light 4.63 / 4.85 / 4.68 PASS; dark 2.68 / 2.09 / 3.01 FAIL (see
-proposals).
+decorative hairline (1.27:1), exempt as non-essential. Solid `--z-*` badge fills pair with
+`--card` text: 5.41 / 5.72 / 5.73 light and 5.93 / 7.67 / 5.09 dark — all PASS. The old
+"pale `--z-*-fg` on badge fill" and "`--accent2` fails light" rows are gone; both were
+resolved by LST-309/LST-310/LST-340.
 
-### Proposed AA fixes (PROPOSED — not in code; docs-only, audit §10 items 4-5)
+### AA work resolved in wave 2 (verified in code)
 
-| Failing pair | Current | Proposed replacement | New ratio | Notes |
-|---|---|---|---|---|
-| `--accent2` on `--bg` (light) | 3.13 | `--accent2` light = **`#566e7e`** (shipped) | 5.16 | also ≥3:1 as chart stroke |
-| `--accent2` on `--card` (light) | 3.24 | `#566e7e` (shipped) | 5.35 | dark `--accent2:#b877d9` unchanged (6.00-6.44) |
-| `--z-ok-fg` on `--bg` (light) | 1.13 | text-on-surface uses **`--z-ok` `#39764f`** via new `--z-ok-text` (proposed) | 5.23 | keep `--z-ok-fg` for text on the solid fill only |
-| `--z-ok-fg` on `--card` (light) | 1.17 | `--z-ok-text` = `#39764f` (proposed) | 5.41 | e.g. `.dkpi-n.ok`, `.lgtag.assistant`, `.qv-keysum b` today misuse `--z-ok-fg` on card (dashboard.css:312, 443, 1715) |
-| `--z-warn-fg` on `--bg` (light) | 1.14 | **`--z-warn-text` = `#7c6328`** (proposed) | 5.52 | same split |
-| `--z-warn-fg` on `--card` (light) | 1.18 | `--z-warn-text` = `#7c6328` (proposed) | 5.72 | |
-| `--z-bad-fg` on `--bg` (light) | 1.18 | **`--z-bad-text` = `#a14d47`** (proposed) | 5.53 | same split |
-| `--z-bad-fg` on `--card` (light) | 1.22 | `--z-bad-text` = `#a14d47` (proposed) | 5.73 | dark `--z-*-text` = the dark `--z-*` values (5.09-8.24, already AA) |
-
-Two dark-theme pairs fail even though audit §7's measured eight are light-side: `--z-*-fg`
-badge text on the dark solid fills (ok 2.68 / warn 2.09 / bad 3.01). **Proposed** (same
-ticket as item 4): badge ink on dark fills = `#05060a` (computed 6.37 / 8.24 / 5.47), or
-enlarge to the 3:1 large-text bar only where the badge is ≥18.66px bold. Tokens.css's own
-comment (tokens.css:52-56) already records this split as needing dedicated tokens.
+- `--accent2` light is now `#566e7e` (tokens.css:107): 5.16/5.35 on bg/card, dark unchanged.
+- `--z-*-fg` light is now deep status ink (`#2d5c3f/#6b5216/#8c3a33`, tokens.css:128-130);
+  it is text-on-surface, all six light pairs ≥7.13:1.
+- Dark `--z-*-fg` already passed on surfaces; unchanged.
+- Badge fills now use `--card` ink (`.navbadge.alert`, `.qv-astat.qv-bad`), not `--z-*-fg`.
+- No failing text pair remains in the measured token set. Remaining accessibility debt is
+  the icon-only controls (mismatch 22) and forced-colors coverage (mismatch 23).
 
 ## HARD RULES
 
@@ -1149,8 +1152,9 @@ comment (tokens.css:52-56) already records this split as needing dedicated token
    Build entry: `.venv/bin/python -m llm_telemetry.build_dashboard OUT.html`.
 5. Never add a second Button, Modal, Drawer, Toast or Tooltip — extend the canonical
    component in this file first.
-6. Text ≥4.5:1, large text/UI ≥3:1, in BOTH themes. `--z-*-fg` is for text on its solid
-   `--z-*` fill only.
+6. Text ≥4.5:1, large text/UI ≥3:1, in BOTH themes. `--z-*-fg` is status ink on
+   `--bg`/`--card` only; a solid `--z-*` fill pairs with `--card` text. Never put
+   `--z-*-fg` on its own fill (that was the old, now-reversed, rule — LST-309/LST-340).
 7. Every icon-only control gets an `aria-label`; every animation respects
    `prefers-reduced-motion`.
 8. `AGENTS.md`/`CLAUDE.md` are protected agent-instruction files — headless runs must not
@@ -1160,84 +1164,99 @@ comment (tokens.css:52-56) already records this split as needing dedicated token
 
 ## Known mismatches
 
-Code vs. spec gaps from `docs/design-audit.md` §10. Plane tickets are filed separately
-(via beinno-plane).
+Code vs. spec gaps re-measured at `6ed4b08`. Numbering is stable: hard rules and component
+sections cite these numbers. `RESOLVED` means verified in this wave; do not re-open.
 
-1. **Raw hex colours in JS (65)** — high — `palette.js:17` `PAL`, `routerview.js` ×14,
-   `views.js:88`, `flow.js:557`; fix: `css()` reads + eslint hex ban. *ticket: LLMTELEMET-306*
-2. **Raw rgb/hsl in JS (40)** — high — `views.js:1265-1266` canvas fills, `flow.js:125/560`
-   inline styles, `hive.js:32/194`. *ticket: LLMTELEMET-307*
-3. **Status token values duplicated as literals in 4 JS modules** — high —
-   `#5f9e6e/#c4a06e/#c66a6a/#64748b` at `charts.js:355`, `flow.js:557/560`,
-   `drawer.js:800-801`, `palette.js:230-231`; fix: one shared `Z` export. *ticket: LLMTELEMET-308*
-4. **`--z-*-fg` fails contrast on light surfaces** — high — 6 pairs at 1.13-1.22:1
-   (dashboard.css:312-313, 322-323, 441-443, 1715); fix per Accessibility proposals:
-   `--z-*-text` for text-on-surface, `--z-*-fg` strictly text-on-fill (dark fill pairs
-   also need the proposed dark badge ink). *ticket: LLMTELEMET-309*
-5. **`--accent2` light fails body-text AA** — med — 3.13/3.24:1 (tokens.css:70); proposed
-   `#566e7e` (shipped). *ticket: LLMTELEMET-310*
-6. **Raw rgb/hsl in dashboard.css (66)** — med — e.g. dashboard.css:131, 606, 1936; fix:
-   stylelint value allow-list (`var()|color-mix()|transparent`). *ticket: LLMTELEMET-311*
-7. **Three tooltip implementations** — med — `.qtip` (dashboard.css:977-984), `#lntip`
-   (1325), `.hv-tip` (hive.css:13); unify on `.qtip`. *ticket: LLMTELEMET-312*
-8. **Three modal shells and four scrims** — med — `#tmodal`/`#lnmodal`/`#sfmodal` +
-   `#tscrim`/`#lnscrim`/`#sfscrim`/`#pdscrim`; one `.modal` + `.scrim`. *ticket: LLMTELEMET-313*
-9. **Two drawers** — RESOLVED — `#drawer` and `#pdrawer` now share the `.drawer` component;
-   `#pdrawer` is the `.drawer-wide` variant. *ticket: LLMTELEMET-314*
-10. **Two app bars** — med — `.appbar` (670) vs `#appbar` (2166-2168); delete the retired
-    one, keep `#appbar`. *ticket: LLMTELEMET-315*
-11. **Two dropdown families + 3 chip shapes** — low — `select.chip` (203-211) vs
+1. **Raw hex colours in JS** — **RESOLVED** — 0 JS hex. Do not reintroduce; read tokens
+   through `css()`.
+2. **Raw rgb/hsl in JS** — **OPEN**, 11 instances — runtime gradients/palette maths in
+   `palette.js:51`, `main.js:36`, `views.js:2319`. *ticket: LLMTELEMET-307*
+3. **Status token values duplicated as literals** — **RESOLVED** — 0 duplicate status
+   literals in JS; `Z` is read from tokens.
+4. **`--z-*-fg` contrast on light surfaces** — **RESOLVED** — light ink is
+   `#2d5c3f/#6b5216/#8c3a33` (tokens.css:128-130), text on `--bg`/`--card`; all measured
+   pairs ≥7.13:1. Badges pair solid fills with `--card`.
+5. **`--accent2` light fails AA** — **RESOLVED** — `#566e7e` (tokens.css:107) = 5.16/5.35
+   on bg/card.
+6. **Raw rgb/hsl in `dashboard.css`** — **RESOLVED** — 0 outside `tokens.css`.
+7. **Three tooltip implementations** — **OPEN** — `.qtip` (dashboard.css:977-984),
+   `#lntip` (1325), `.hv-tip` (hive.css:13); unify on `.qtip`. *ticket: LLMTELEMET-312*
+8. **Three modal shells and four scrims** — **OPEN** — `#tmodal`/`#lnmodal`/`#sfmodal` +
+   `#tscrim`/`#lnscrim`/`#sfscrim`/`#pdscrim`; one `.modal` + `.scrim`.
+   *ticket: LLMTELEMET-313*
+9. **Two drawers** — **RESOLVED** — `#drawer` and `#pdrawer` share `.drawer`;
+   `#pdrawer` is `.drawer-wide`.
+10. **Two app bars** — **OPEN** — `.appbar` (670) vs `#appbar` (2166-2168); keep `#appbar`,
+    delete the retired one; `#nav` vs `#navdrawer` in the same cleanup.
+    *ticket: LLMTELEMET-315*
+11. **Two dropdown families + 3 chip shapes** — **OPEN** — `select.chip` (203-211) vs
     `.combo-btn/.combo-pop` (2109-2116), `.chip`/`.fchip`/`.pchip`; one chip spec with
     select/button variants. *ticket: LLMTELEMET-316*
-12. **Jar material tokens** — RESOLVED — both themes declare the 15 `--jar-*` tokens (light
-    tokens.css:175-189, dark tokens.css:364-388); the shared jar rules and the `#qcard` kind
-    remap (dashboard.css:2231) apply in both themes, the light refinement stays gated
-    `:root:not([data-theme="dark"])` (dashboard.css:2228-2274). *ticket: LLMTELEMET-317*
-13. **Motion tokens** — RESOLVED — `--motion-fast/normal/slow` (120/200/300ms) are declared
-    in tokens.css (tokens.css:211-214) and every dashboard.css/hive.css `transition` uses them; the keyframe
-    animations and the `.8s` jar liquid fills are the listed exceptions (Motion), guarded
-    by `tests/check_css_motion_tokens.js`. *ticket: LLMTELEMET-318*
-14. **Z-index layer scale** — RESOLVED — the `--layer-*` scale (20 tokens, named
-    `--layer-` because `--z-*` is taken by colour tokens) is declared in tokens.css
-    (tokens.css:219-238); every dashboard.css/hive.css `z-index` and js `zIndex` of 10+
-    routes through it with the raw value preserved, guarded by
-    `tests/check_css_z_layers.js` (Elevation & Depth). *ticket: LLMTELEMET-319*
-15. **Spacing scale bypass + drifting `--sp-2`** — med — 299 raw px spacing declarations
-    vs 7 `--sp-*` uses; and **`dashboard.css:16` re-declares `--sp-2:6px` while
-    `tokens.css:107` says `--sp-2:8px`** (two conflicting values for one name; the fluid
-    `--sp-3..6` overrides at dashboard.css:17-20 drift too). Fix: delete the `dashboard.css`
-    copies — single source `tokens.css`. *ticket: LLMTELEMET-320*
-16. **Radius one-offs (13 raw values off scale)** — low — `999px` ×24, `3px` ×16, `2px` ×17,
-    `50%` ×14…; `--r-sm/md/lg` 0 uses. Proposed: `--r-pill:999px`,
-    `--r-full:50%` (**proposed** names). *ticket: LLMTELEMET-321*
-17. **Shadows off the `--elev-*` scale** — low — 2 `--elev-*` uses vs 21 raw `box-shadow`
-    values; map popovers to `--elev-2`, modals/tooltips to `--elev-3`; `--elev-0` has no
-    dark sibling. *ticket: LLMTELEMET-322*
-18. **Type-scale bypass** — med — 57 raw `font-size:13px|14px` declarations; replace with
-    `--fs-*`, add `--fs-2xl` for the 22-28px display sizes (**proposed**). Also:
-    `--fs-2xs` is used 6× but declared nowhere (utilities.css:113, dashboard.css:1825,
-    1843, 1848, 1857) — declare it or drop it. *ticket: LLMTELEMET-323*
-19. **Mono stack drift + undeclared `--mono`** — low — 4 spellings;
-    `var(--mono,monospace)` at dashboard.css:1058 where `--mono` is declared nowhere;
-    declare `--mono` once next to `--font` (tokens.css:141). *ticket: LLMTELEMET-324*
-20. **Breakpoint sprawl (27 expressions)** — low — snap stragglers to the named scale
-    480/640/900/1280 (Layout). *ticket: LLMTELEMET-325*
-21. **No RTL scaffolding** — med — 0 `dir`/logical properties, 51 `left|right:`; stance
-    recorded: LTR-only product today; if Arabic ships, convert edges to `inset-inline-*`
-    first. *ticket: LLMTELEMET-326*
-22. **Icon-only buttons missing `aria-label`** — med — 5 of 43 `<button>` strings labelled
-    (e.g. sound toggle `live.js:1005`); label the glyph-only set + a grep-check like
-    `tests/check_inline_sized_elements.js`. *ticket: LLMTELEMET-327*
-23. **Single `forced-colors` block** — low — only dashboard.css:2225-2226; add coverage for
-    `.hv-hex`, `.hv-crown`, qt balls. *ticket: LLMTELEMET-328*
-24. **Hive tab generates raw colours at runtime** — low — `hive.js:32` `hsl(<hash>,…)` and
-    `hive.js:194` `hvRgb`; map the four families to `--hv-fam-<id>`, hash colour only as a
-    documented fallback. *ticket: LLMTELEMET-329*
-25. **Standalone Hive drifts from tokens.css, no light theme** — med —
-    `~/workspace/beinno/hive/index.html`: `#2a2f40`/`#9aa4b8` (line 189),
-    `Impact,"Arial Black"` (line 121), 9 radius one-offs, font stack missing `Roboto`,
-    4 variables vs 60+ tokens, permanently dark. Reconcile during the Hive move
-    (LLMTELEMET-267/H-9); light theme out of scope unless Hazem asks. *ticket: LLMTELEMET-330*
+12. **Jar material tokens** — **RESOLVED** — declared in both themes (light 175-193, dark
+    408-431); shared rules + `#qcard` remap; light refinement gated as before.
+13. **Motion tokens** — **RESOLVED** — `--motion-fast/normal/slow` = 120/200/300ms
+    (tokens.css:217-219), 51 uses; keyframes and jar liquid fill are documented exceptions.
+14. **Z-index layer scale** — **RESOLVED** — 20 `--layer-*` tokens (tokens.css:220-238),
+    used 27×; only 17 intentional jar-interior raw values (0-9) remain.
+15. **Spacing scale bypass + drifting `--sp-2`** — **OPEN (drift fixed)** — `--sp-2`
+    duplicate is removed and `tokens.css` is the single source; **188 raw px
+    padding/margin/gap declarations** (plus 7 `--gap`/`--pad` custom properties) remain vs
+    241 `--sp-*` uses. *ticket: LLMTELEMET-320*
+16. **Radius one-offs** — **OPEN (reduced)** — 6 named radii ship (`--r-sm/md/lg`,
+    `--radius-ctl`, `--r-pill`, `--r-full`; 72/44/16/4/24/10 uses); **9 raw
+    `border-radius` declarations** remain (`50%` ×3, `999px` ×2, `0` ×1, three jar
+    compounds). *ticket: LLMTELEMET-321*
+17. **Shadows off the `--elev-*` scale** — **OPEN** — **43 `box-shadow` declarations**
+    (36 literal, 7 `none`/custom-property) vs **10 `--elev-*` uses**; `--elev-0` does not
+    exist. Map popovers → `--elev-2`, modals/tooltips → `--elev-3`.
+    *ticket: LLMTELEMET-322*
+18. **Type-scale bypass** — **RESOLVED** — 0 raw `font-size:13px|14px`; `--fs-2xs` has no
+    declaration and 0 references; `--fs-2xl:28px` ships with 3 uses.
+19. **Mono stack drift + undeclared `--mono`** — **RESOLVED** — one token at
+    `tokens.css:245`, 5 uses, no raw mono stack outside `tokens.css`.
+20. **Breakpoint sprawl** — **OPEN** — **17 distinct media expressions**; snap
+    `479/480`, `599/600`, `639/640/641`, `899/900`, `1023/1100/1279` to the named scale.
+    *ticket: LLMTELEMET-325*
+21. **No RTL scaffolding** — **OPEN** — 0 `dir` attributes, 0 logical properties,
+    **62 `left|right:` declarations**, `margin-left` ×34 vs `margin-right` ×6. LTR-only
+    today; convert to `inset-inline-*` before Arabic ships. *ticket: LLMTELEMET-326*
+22. **Icon-only buttons missing `aria-label`** — **OPEN** — 42 `aria-label` uses; of 51
+    `<button>` strings, 10 have `aria-label` and 19 `title` (e.g. sound toggle
+    `live.js:1005`). *ticket: LLMTELEMET-327*
+23. **Partial `forced-colors` coverage** — **OPEN** — 2 blocks; `.hv-hex`, `.hv-crown` and
+    qt balls uncovered. *ticket: LLMTELEMET-328*
+24. **Hive generates raw colours at runtime** — **OPEN** — `hive.js:32` `hsl(<hash>,…)` and
+    `hive.js:194` `hvRgb`; map families to `--hv-fam-<id>`, keep hash only as fallback.
+    *ticket: LLMTELEMET-329*
+25. **Standalone Hive drifts from tokens.css, no light theme** — **DEFERRED / out of
+    scope** — `~/workspace/beinno/hive/index.html` uses `#2a2f40`/`#9aa4b8` (189),
+    `Impact,"Arial Black"` (121), 9 radius one-offs, missing `Roboto`, permanently dark.
+    Different project; not touched in this pass. Reconcile during Hive move
+    (LLMTELEMET-267/H-9) if Hazem asks. *ticket: LLMTELEMET-330*
+
+### Lint alpha-contrast warnings (representation artifacts, not numbered mismatches)
+
+The linter compares each text colour with the raw alpha background colour instead of the
+composited surface, so both of these report 1.00:1 even though the rendered pairs pass. They
+are recorded here so the lint result is not mistaken for two additional defects:
+
+- `nav-item-active` — `#1f62c9` text on `#1f62c91a` (`components.nav-item-active`,
+  `tokens.css:101`): the running rule paints `color-mix(in srgb,var(--accent) 14%,transparent)`
+  over the card (`dashboard.css:330-333`); composited over `--card` light it is **4.71:1**.
+- `badge` — `#1a201c` text on `#1a201c1f` (`components.badge`, `tokens.css:97`): `.navbadge`
+  paints the 12%-alpha `--border` over the card (`dashboard.css:651-654`); composited over
+  `--card` light it is **13.03:1**.
+
+### Wave-2 verification summary
+
+`docs/design-audit.md` records the full re-audit: 0 CSS colour literals outside
+`tokens.css`, 0 JS hex, 11 JS rgb/hsl; 188 raw spacing; 17 raw z-index; 43 shadow
+declarations vs 10 `--elev-*`; 0 RTL scaffolding. The lint result is **0 errors /
+158 warnings / 1 info**; 155 warnings are orphaned front-matter tokens (140 original plus
+the 15 resolved dark jar literals, which CSS uses but no front-matter component cites), the
+two alpha warnings above are the only contrast warnings, and one is `missing-primary`.
+Fluid `clamp()` type steps and the `50%` circle radius are documented in the prose tables,
+not the literal-only token map.
 
 ## Breakpoints
 
