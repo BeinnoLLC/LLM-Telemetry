@@ -50,16 +50,30 @@ def chk(cond, label, extra=""):
 GENERATED = re.compile(r"Generated \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}")
 PAYLOAD_TS = re.compile(r'"generated": ?"?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2})"?')
 CONFIG_PATH = None  # set by build() to the isolated sample config
+SAMPLE_CONFIG = "examples/sample-config.json"
+# Gitignored, machine-local files that can sit in examples/reports; never fixtures.
+MACHINE_LOCAL = {"pricing-cache.json", "nous-pricing-cache.json",
+                 "bandwidth-history.json", ".ollama-caps.json"}
 
 
-def normalise(text):
+def shown_path(f):
+    """Mirror build_dashboard._shown_path for a build run with cwd=ROOT:
+    relative inside ROOT, ~-form under HOME, else the bare file name."""
+    f = os.path.abspath(f)
+    if f.startswith(ROOT + os.sep):
+        return os.path.relpath(f, ROOT)
+    home = os.path.expanduser("~")
+    return "~" + f[len(home):] if f.startswith(home + os.sep) else os.path.basename(f)
+
+
+def normalise(text, config_path=None):
     """The one place that forgives a build-time field. Keep it that small."""
     text = PAYLOAD_TS.sub(r'"generated":"<timestamp>"', GENERATED.sub("Generated <timestamp>", text))
-    if CONFIG_PATH:
-        home = os.path.expanduser("~")
-        shown = "~" + CONFIG_PATH[len(home):] if CONFIG_PATH.startswith(home) else CONFIG_PATH
-        text = text.replace(CONFIG_PATH, "examples/sample-config.json")
-        text = text.replace(shown, "examples/sample-config.json")
+    config_path = config_path or CONFIG_PATH
+    if config_path:
+        # Only the exact config_file value the build embeds for the isolated config.
+        token = re.compile(r'("config_file":\s*")' + re.escape(shown_path(config_path)) + '"')
+        text = token.sub(lambda m: m.group(1) + SAMPLE_CONFIG + '"', text)
     return text
 
 
@@ -119,7 +133,7 @@ def committed_reports():
                     and "/" not in p[len(prefix):]]
     except OSError:
         pass
-    return [n for n in os.listdir(REPORTS) if n.endswith(".json")]
+    return [n for n in os.listdir(REPORTS) if n.endswith(".json") and n not in MACHINE_LOCAL]
 
 
 targets = [
@@ -160,6 +174,20 @@ chk(normalise("Generated 2026-01-02 03:04:05") == normalise("Generated 2027-11-1
     "normalise() treats two timestamps as equal")
 chk(normalise("Generated yesterday") == "Generated yesterday",
     "normalise() leaves a non-timestamp alone")
+
+_want = '"config_file":"examples/sample-config.json"'
+_home = os.path.expanduser("~")
+for _where, _cfg in (("outside HOME", "/nonexistent-tmp/sample-artifacts-x/sample-config.json"),
+                     ("under HOME", os.path.join(_home, ".cache", "sample-artifacts-x", "sample-config.json")),
+                     ("inside the repo", os.path.join(ROOT, ".tmp-sample-x", "sample-config.json"))):
+    _built = '"config_file":"' + shown_path(_cfg) + '"'
+    chk(normalise(_built, _cfg) == _want,
+        f"normalise() maps the {_where} config path to the sample config")
+chk(normalise(_want, "/nonexistent-tmp/sample-artifacts-x/sample-config.json") == _want,
+    "normalise() leaves the committed config path alone")
+chk(normalise('"config_file":"other.json"', "/nonexistent-tmp/x/sample-config.json")
+    == '"config_file":"other.json"',
+    "normalise() does not hide a different config file")
 
 print()
 print(f"{total - failed} passed, {failed} failed")
