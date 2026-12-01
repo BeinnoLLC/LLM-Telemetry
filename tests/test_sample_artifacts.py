@@ -76,8 +76,12 @@ def width_and_offset(a, b):
 def build(name, module, out_dir):
     global CONFIG_PATH
     cfg = os.path.join(out_dir, "sample-config.json")
+    with open(os.path.join(ROOT, "examples", "sample-config.json"), encoding="utf-8") as fh:
+        sample_cfg = json.load(fh)
+    # Same config CI uses; only the reports dir moves to the isolated copy.
+    sample_cfg["reports_dir"] = out_dir
     with open(cfg, "w", encoding="utf-8") as fh:
-        json.dump({"reports_dir": out_dir, "profiles": []}, fh)
+        json.dump(sample_cfg, fh)
     CONFIG_PATH = cfg
     env = dict(os.environ, PYTHONPATH=os.path.join(ROOT, "src"),
                LLM_TELEMETRY_NO_COLLECT="1",
