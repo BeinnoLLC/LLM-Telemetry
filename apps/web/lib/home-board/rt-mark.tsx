@@ -16,9 +16,10 @@ import { provOf, short } from "@/lib/usage-cost/usage";
 import { HEXAGON_PATH } from "@/lib/home-board/provider-icons";
 import { ROUTER_SVG, rtLogoSpec } from "@/lib/router/derive";
 
-export { RT_LOGO, ROUTER_SVG, rtLogoSpec } from "@/lib/router/derive";
-export type { RtLogoSpec } from "@/lib/router/derive";
-export const RT_SVG = ROUTER_SVG;
+// Deliberately NOT re-exporting rtLogoSpec here: its RtLogoSpec carries a
+// `mono` tile for the legacy router table's no-path trio, and this module is
+// the letter-free contract for the four page views. Anything that needs a
+// mono tile imports lib/router/derive directly (RouterView only).
 
 /** One billing row's provider evidence (views.js:236-243). */
 export type ProvEvidence = {
@@ -26,6 +27,24 @@ export type ProvEvidence = {
   provider?: string | null;
   base_url?: string | null;
 };
+
+/**
+ * Billing rows live at profiles[*].rows in analytics-data.json — there is no
+ * top-level rows array. Flatten every profile's rows, the way the legacy page
+ * feeds buildModelProv(DATA.rows) with the rows it is about to render.
+ */
+export function billingRows(
+  data:
+    | { profiles?: Record<string, { rows?: readonly (ProvEvidence | null | undefined)[] | null }> | null }
+    | null
+    | undefined,
+): ProvEvidence[] {
+  const out: ProvEvidence[] = [];
+  for (const p of Object.values(data?.profiles || {})) {
+    for (const r of p?.rows || []) if (r) out.push(r);
+  }
+  return out;
+}
 
 /**
  * views.js:236-243 without the mutable module global: short model name -> the

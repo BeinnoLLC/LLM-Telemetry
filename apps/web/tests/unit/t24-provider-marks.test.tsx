@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { ProvMark, buildModelProv, provMarkFor } from "@/lib/home-board/rt-mark";
+import { ProvMark, billingRows, buildModelProv, provMarkFor } from "@/lib/home-board/rt-mark";
 import { DEFAULT_LOCAL_HOSTS, provOf } from "@/lib/usage-cost/usage";
 import { ROUTER_SVG, rtLogoSpec } from "@/lib/router/derive";
 import RankingsView from "@/components/rankings/RankingsView";
@@ -63,6 +63,32 @@ describe("buildModelProv carries the billing evidence", () => {
     expect(map["grok-code-fast-1"]).toBe("xai");
     expect(map["glm-5.3-flash"]).toBe("opencode-go");
     expect(map["qwen3:8b"]).toBe("local");
+  });
+
+  it("billing evidence beats the model-name guess (A11 must-fix 1)", () => {
+    // provOf("", "glm-4.7-flash:latest") guesses OpenCode Go from the name;
+    // the row's own provider/base_url says the LAN Ollama.
+    expect(provOf("", "glm-4.7-flash:latest", "")).toBe("opencode-go");
+    const map = buildModelProv(
+      billingRows({
+        profiles: {
+          work: {
+            rows: [{ model: "glm-4.7-flash:latest", provider: "local", base_url: "http://10.0.0.5:11434" }],
+          },
+        },
+      }),
+    );
+    expect(map["glm-4.7-flash:latest"]).toBe("local");
+    expect(provMarkFor(map, "glm-4.7-flash:latest")).toBe("local");
+  });
+
+  it("billing rows come from profiles[*].rows — there is no top-level rows", () => {
+    // A data blob with rows only at profiles[*].rows is the real shape.
+    expect(billingRows(HL).map((r) => r.model)).toEqual(
+      expect.arrayContaining(["google/gemini-2.5-pro", "x-ai/grok-4", "moonshotai/kimi-k2"]),
+    );
+    expect(billingRows({ profiles: {} })).toEqual([]);
+    expect(billingRows(null)).toEqual([]);
   });
 
   it("provMarkFor: explicit key, then map, then the name shape", () => {
@@ -124,12 +150,15 @@ const RK: RankingsData = {
 
 const HL: AnalyticsData = {
   generated: "2026-09-25T13:00:00Z",
-  rows: [
-    { model: "google/gemini-2.5-pro", provider: "gemini", base_url: "" },
-    { model: "x-ai/grok-4", provider: "xai", base_url: "" },
-  ],
   profiles: {
     work: {
+      rows: [
+        { model: "google/gemini-2.5-pro", provider: "gemini", base_url: "" },
+        { model: "x-ai/grok-4", provider: "xai", base_url: "" },
+        // The name guess for a glm model is OpenCode; the billing row says
+        // this one is served by the LAN Ollama — evidence must win.
+        { model: "glm-4.7-flash:latest", provider: "local", base_url: "http://10.0.0.5:11434" },
+      ],
       health: [{ model: "gemini-2.5-pro", ok: 100, fail: 2, total: 102 }],
       failures_recent: [],
       compression_pressure: [],
@@ -138,6 +167,7 @@ const HL: AnalyticsData = {
       end_reasons: [{ reason: "completed", n: 50 }],
     },
     personal: {
+      rows: [{ model: "moonshotai/kimi-k2", provider: "opencode-go", base_url: "" }],
       health: [{ model: "grok-4", ok: 40, fail: 10, total: 50 }],
       failures_recent: [],
       compression_pressure: [],
@@ -220,7 +250,7 @@ const RT: RouterData = {
 // (nous -> N, fireworks -> FW, moa -> hexagon glyph).
 describe("the four views render brand marks, never letters", () => {
   const h = renderToStaticMarkup(
-    <HealthView data={HL} profileKey="work" profile={HL.profiles?.work} project="" provmap={buildModelProv(HL.rows || [])} />,
+    <HealthView data={HL} profileKey="work" profile={HL.profiles?.work} project="" provmap={buildModelProv(billingRows(HL))} />,
   );
   const rk = renderToStaticMarkup(<RankingsView data={RK} provmap={{ "grok-code-fast-1": "xai", "gemini-2.5-pro": "gemini" }} />);
   const qt = renderToStaticMarkup(<QuotaView data={QT} page="headroom" />);

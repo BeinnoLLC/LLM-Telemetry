@@ -120,10 +120,14 @@ export interface Delegations {
   recent?: DelegRun[];
 }
 
-// Only the ledger-row fields the Health page reads (project scoping, #46).
+// The billing-row fields the Health page reads: model/project for scoping
+// (project filter), provider/base_url as the evidence buildModelProv uses to
+// resolve a real provider mark (views.js:236-243).
 export interface HealthLedgerRow {
-  model?: string;
+  model?: string | null;
   project?: string | null;
+  provider?: string | null;
+  base_url?: string | null;
 }
 
 export interface HealthProfile {
@@ -144,18 +148,13 @@ export interface AnalyticsData {
   generated?: string;
   stale?: Stale;
   profiles?: Record<string, HealthProfile>;
-  // top-level billing rows (main.js DATA.rows) — provider evidence for marks
-  rows?: ProviderEvidenceRow[];
 }
 
 export interface HealthSnapshot {
   analytics: AnalyticsData | null;
 }
 
-// One billing row at the payload top level (DATA.rows on the legacy page,
-// main.js:783): the provider evidence buildModelProv consumes.
-export interface ProviderEvidenceRow {
-  model?: string | null;
-  provider?: string | null;
-  base_url?: string | null;
-}
+// Billing rows live at profiles[*].rows (NOT at the payload top level —
+// analytics-data.json has no DATA.rows). ProviderEvidenceRow is the evidence
+// face of the same ledger row buildModelProv consumes.
+export type ProviderEvidenceRow = HealthLedgerRow;

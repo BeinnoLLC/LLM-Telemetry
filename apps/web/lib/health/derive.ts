@@ -20,29 +20,11 @@ import type {
   ToolStat,
 } from "./types";
 
-// palette.js short/ago/money — identical behaviour to the rankings port.
-export function short(m: string | null | undefined): string {
-  return m == null ? "" : String(m).split("/").pop() || "";
-}
+// palette.js short/ago/money live in one shared module (A11 dedupe): the
+// Health derive re-exports them so its callers keep one import site.
+import { ago, money, short } from "@/lib/home-board/format";
 
-export function ago(s: number): string {
-  return s < 60
-    ? `${s}s`
-    : s < 3600
-      ? `${Math.round(s / 60)}m`
-      : s < 172800
-        ? `${Math.round(s / 3600)}h`
-        : `${Math.round(s / 86400)}d`;
-}
-
-export function money(v: number | undefined | null): string {
-  return v
-    ? "$" + (+v).toLocaleString(undefined, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })
-    : "—";
-}
+export { ago, money, short };
 
 const MU = "var(--muted)";
 

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import HealthView from "@/components/health/HealthView";
 import { buildAllProfile, resolveScope } from "@/lib/health/merge";
-import { buildModelProv } from "@/lib/home-board/rt-mark";
+import { billingRows, buildModelProv } from "@/lib/home-board/rt-mark";
 import { ROUTER_SVG } from "@/lib/router/derive";
 import type { AnalyticsData, HealthProfile } from "@/lib/health/types";
 
@@ -42,11 +42,19 @@ const profile = (over: Partial<HealthProfile> = {}): HealthProfile => ({
 
 const data: AnalyticsData = {
   generated: "2026-09-25T13:51:12Z",
-  rows: [
-    { model: "google/gemini-2.5-pro", provider: "gemini", base_url: "" },
-    { model: "x-ai/grok-4", provider: "xai", base_url: "" },
-  ],
-  profiles: { work: profile(), personal: profile() },
+  profiles: {
+    work: {
+      rows: [
+        { model: "google/gemini-2.5-pro", provider: "gemini", base_url: "" },
+        { model: "x-ai/grok-4", provider: "xai", base_url: "" },
+      ],
+      ...profile(),
+    },
+    personal: {
+      rows: [{ model: "glm-4.7-flash:latest", provider: "local", base_url: "http://10.0.0.5:11434" }],
+      ...profile(),
+    },
+  },
 };
 
 describe("merged fleet scope (legacy buildAll + router.js rules)", () => {
@@ -87,7 +95,7 @@ describe("merged fleet scope (legacy buildAll + router.js rules)", () => {
 
 describe("health SSR card", () => {
   const merged = buildAllProfile(data.profiles)!;
-  const provmap = buildModelProv(data.rows || []);
+  const provmap = buildModelProv(billingRows(data));
   const html = renderToStaticMarkup(
     <HealthView data={data} profileKey="All" profile={merged} project="" provmap={provmap} />,
   );

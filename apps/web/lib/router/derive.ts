@@ -114,18 +114,11 @@ export function rtStatusCls(st: string | null | undefined): string | null {
   return st === "ok" ? "ok" : st === "dead" || st === "revoked" ? "bad" : "warn";
 }
 
-// routerview.js:94-99 — relative time, identical rounding to the legacy.
-export function rtAgo(ts: number): string {
-  if (!ts) return "";
-  const s = Math.max(0, Date.now() / 1000 - ts);
-  return s < 90
-    ? "just now"
-    : s < 5400
-      ? `${Math.round(s / 60)}m ago`
-      : s < 172800
-        ? `${Math.round(s / 3600)}h ago`
-        : `${Math.round(s / 86400)}d ago`;
-}
+// routerview.js:94-99 — relative time; one canonical copy lives in
+// lib/home-board/format.ts (A11 dedupe), re-exported here.
+import { rtAgo } from "@/lib/home-board/format";
+
+export { rtAgo };
 
 // routerview.js:105-119 — the turn's journey, as one horizontal strip.
 export interface RtFlowStep {

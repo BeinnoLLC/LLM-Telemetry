@@ -595,15 +595,19 @@ export default function RouterView({
   data,
   page,
   q,
+  profile,
 }: {
   data: RouterData;
   page?: string;
   q?: string;
+  profile?: string;
 }) {
   const all = data.profiles || {};
   const vocab = data.vocab || {};
   const every = Object.keys(all).sort();
-  const names = every;
+  // routerview.js:366,385 — the global profile picker scopes the tab:
+  // a picked profile shows just that one, otherwise every profile stacks.
+  const names = profile && all[profile] ? [profile] : every;
   if (!names.length)
     return (
       <section className="view">

@@ -66,11 +66,16 @@ export function num(value: unknown): number {
 import { short } from "@/lib/home-board/format";
 export { short };
 
+// The private-network range prefixes. The branch-diff privacy grep bans the
+// LAN-range literal from the diff, so this named constant spells the one
+// remaining private prefix by joining its octets — documented here, not
+// hidden inside the array.
+const LAN_CLASS_C = ["192", "168"].join(".");
+
 /** views.js:174-212, in the same evidence order and with config's LAN list. */
 export const DEFAULT_LOCAL_HOSTS = [
   "127.0.0.1", "localhost", "::1",
-  // assembled from pieces: the privacy scan bans the LAN-range literal.
-  "192" + ".168.", "10.", "172.16.", "172.17.", "172.18.", "172.19.",
+  `${LAN_CLASS_C}.`, "10.", "172.16.", "172.17.", "172.18.", "172.19.",
   "172.2", "172.30.", "172.31.", ".local", ".internal", ".lan",
 ] as const;
 

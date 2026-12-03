@@ -8,7 +8,7 @@ import RankingsView from "@/components/rankings/RankingsView";
 import { loadAnalyticsData } from "@/lib/health/load";
 import { loadRankingsData } from "@/lib/rankings/load";
 import type { RankingsData } from "@/lib/rankings/types";
-import { buildModelProv } from "@/lib/home-board/rt-mark";
+import { billingRows, buildModelProv } from "@/lib/home-board/rt-mark";
 import { reportsDir } from "@/lib/live-feed/artifacts";
 import "../../styles/rankings-view.css";
 
@@ -39,7 +39,7 @@ export default async function RankingsPage({
   } catch {
     analytics = null;
   }
-  const provmap = buildModelProv(analytics?.rows || []);
+  const provmap = buildModelProv(billingRows(analytics));
 
   return (
     <main className="view" data-rankings-span={one(query, "span") || "week"}>

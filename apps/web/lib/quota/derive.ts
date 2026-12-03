@@ -14,18 +14,11 @@ export const QV_PAGES: Array<[string, string, string]> = [
   ["notes", "Notes", "Provider messages, with secrets scrubbed"],
 ];
 
-// routerview.js:94-99 — relative time with the "just now" clamp.
-export function rtAgo(ts: number | null | undefined): string {
-  if (!ts) return "";
-  const s = Math.max(0, Date.now() / 1000 - ts);
-  return s < 90
-    ? "just now"
-    : s < 5400
-      ? `${Math.round(s / 60)}m ago`
-      : s < 172800
-        ? `${Math.round(s / 3600)}h ago`
-        : `${Math.round(s / 86400)}d ago`;
-}
+// routerview.js:94-99 — relative time; one canonical copy lives in
+// lib/home-board/format.ts (A11 dedupe), re-exported here.
+import { rtAgo } from "@/lib/home-board/format";
+
+export { rtAgo };
 
 // The attention threshold is owned by the collector and shipped in the
 // payload, so it is read, never restated (quotaview.js:35-42).

@@ -123,6 +123,41 @@ setTimeout(() => {
     chk(false, 'provider-icon checks crashed', e.message);
     console.log((e.stack || '').split('\n').slice(0, 4).join('\n'));
   }
+
+  // ---- 7. the apps/web page ports follow the same letter-free rule ----------
+  // The four T-24 views (Health, Rankings, Quota, Router) must resolve every
+  // provider mark through the evidence chain (billing rows -> brand SVG, or
+  // the neutral hexagon) and must never fall back to letter monograms.
+  try {
+    const web = p => fs.readFileSync(path.join(ROOT, 'apps', 'web', p), 'utf8');
+    const markSrc = web('lib/home-board/rt-mark.tsx');
+    chk(!/\bmono\s*[:=]/.test(markSrc), 'the shared mark module has no mono/letter tile of its own');
+    chk(!/toUpperCase/.test(markSrc), 'the shared mark module never builds letter glyphs');
+    chk(markSrc.includes('HEXAGON_PATH') && markSrc.includes('ROUTER_SVG['),
+        'ProvMark renders a brand SVG or the neutral hexagon, nothing else');
+
+    // marks come from rt-mark (or RouterView's legacy mono-trio table), and no
+    // view builds a letter fallback with slice+toUpperCase.
+    const views = [
+      ['components/health/HealthView.tsx', '@/lib/home-board/rt-mark'],
+      ['components/rankings/RankingsTable.tsx', '@/lib/home-board/rt-mark'],
+      ['components/quota/quotaParts.tsx', '@/lib/home-board/rt-mark'],
+      ['components/router/RouterView.tsx', '@/lib/router/derive'],
+    ];
+    for (const [v, imp] of views) {
+      const src = web(v);
+      chk(src.includes(`from "${imp}"`), v + ' resolves marks through the evidence chain');
+      chk(!/toUpperCase\s*\(\s*\)/.test(src), v + ' has no toUpperCase letter fallback');
+      chk(!/rt-mono/.test(src) || v.endsWith('RouterView.tsx'), v + ' uses no letter tile');
+    }
+
+    // the vitest-level guard exists so a regression fails the JS suite too.
+    chk(fs.existsSync(path.join(ROOT, 'apps', 'web', 'tests', 'unit', 't24-provider-marks.test.tsx')),
+        'the web-side provider-mark guard test exists');
+  } catch (e) {
+    chk(false, 'apps/web provider-icon checks crashed', e.message);
+    console.log((e.stack || '').split('\n').slice(0, 4).join('\n'));
+  }
   console.log(`\ncheck_qt_ball_provider_icons.js  ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 }, 1500);

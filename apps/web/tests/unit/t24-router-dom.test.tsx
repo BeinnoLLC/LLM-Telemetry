@@ -78,6 +78,16 @@ describe("router scope + sub-pages", () => {
     expect(html).toContain("Decisions");
   });
 
+  it("?profile= scopes to one profile (routerview.js:366,385)", () => {
+    const one = renderToStaticMarkup(<RouterView data={data} profile="work" />);
+    expect(one).toContain('data-profile="work"');
+    expect(one).not.toContain('data-profile="personal"');
+    // an unknown pick falls back to the whole fleet
+    const all = renderToStaticMarkup(<RouterView data={data} profile="nope" />);
+    expect(all).toContain('data-profile="work"');
+    expect(all).toContain('data-profile="personal"');
+  });
+
   it("?page= selects the sub-page; unknown falls back to overview", () => {
     expect(rtPageGet("providers")).toBe("providers");
     expect(rtPageGet("nope")).toBe("overview");

@@ -13,7 +13,7 @@ import Link from "next/link";
 import HealthView from "@/components/health/HealthView";
 import { loadAnalyticsData } from "@/lib/health/load";
 import { resolveScope } from "@/lib/health/merge";
-import { buildModelProv } from "@/lib/home-board/rt-mark";
+import { billingRows, buildModelProv } from "@/lib/home-board/rt-mark";
 import { reportsDir } from "@/lib/live-feed/artifacts";
 import "../../styles/health-view.css";
 
@@ -88,10 +88,10 @@ export default async function HealthPage({
     data = null;
   }
   const scope = resolveScope(data, profile);
-  // views.js MODEL_PROV (main.js:783 buildModelProv(DATA.rows)): provider
-  // evidence from the billing rows, so marks show the real brand, not a
-  // model-name guess.
-  const provmap = buildModelProv(data?.rows || []);
+  // views.js MODEL_PROV (views.js:783 buildModelProv): provider evidence
+  // from the billing rows, so marks show the real brand, not a model-name
+  // guess. The rows live at profiles[*].rows — there is no top-level array.
+  const provmap = buildModelProv(billingRows(data));
   return (
     <main className="view" data-view="Health">
       <h1>Health</h1>
