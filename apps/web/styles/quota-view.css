@@ -159,7 +159,7 @@
 .qv-kpi-ok .qv-kv{color:var(--z-ok-fg)}
 .qv-kpi-warn .qv-kv{color:var(--z-warn-fg)}
 .qv-kpi-bad .qv-kv{color:var(--z-bad-fg)}
-/* Fleet overview (#152): same tile grammar as .qv-kpi, at tab scope. Sibling
+/* Fleet overview (ticket 152): same tile grammar as .qv-kpi, at tab scope. Sibling
    class, not a copy — the per-profile KPI audit keeps testing .qv-kpi only. */
 .qv-fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.6rem;margin:0 0 .8rem}
 .qv-fkpi{border:1px solid var(--border);border-radius:var(--radius-ctl);padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem;min-width:0}
@@ -182,6 +182,6 @@
   text-transform:uppercase;color:var(--muted)}
 .dkpi-n,.dkpi .dkv,.qv-kpi .qv-kv,.qv-fkpi .qv-kv{font:600 var(--fs-2xl)/38px var(--font);font-variant-numeric:tabular-nums}
 
-/* Page chrome: the legacy #115 header ("Provider quota" + #quotasub) becomes
+/* Page chrome: the legacy ticket-115 header ("Provider quota" + #quotasub) becomes
    the Next.js page h1 plus this sub-line. */
 .qv-sub{margin:0 0 .8rem;font-size:var(--fs-xs);color:var(--muted)}

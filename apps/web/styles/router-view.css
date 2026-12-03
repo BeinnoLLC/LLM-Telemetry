@@ -1,5 +1,5 @@
 /* T-24 (LLMTELEMET-130): Router view port. Verbatim port of the legacy
-   .rt-* block from src/llm_telemetry/web/css/dashboard.css (Router tab #130).
+   .rt-* block from src/llm_telemetry/web/css/dashboard.css (Router tab, ticket 130).
    The sheet is already token-based (--* tokens only); the per-tier --rt-* hue
    vars resolve from tokens.css (.rt-tier/.rt-tcard rules), which the apps/web
    token stub imports. Do not introduce hex literals here. */
@@ -27,7 +27,7 @@
 .rt-find{flex:1 1 220px;max-width:340px;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-ctl);background:var(--bg);color:var(--fg);font:inherit;color-scheme:dark}
 .rt-tbtn{height:32px;padding:0 var(--sp-3);border:1px solid var(--border);border-radius:var(--radius-ctl);background:transparent;color:var(--muted);font:inherit;cursor:pointer}
 .rt-tbtn:hover{color:var(--fg);border-color:var(--accent)}
-/* Sub-page strip (#130). Not a profile switcher — the header chips do that, and
+/* Sub-page strip (ticket 130). Not a profile switcher — the header chips do that, and
    a second one mid-page invited the wrong click. This picks a page of the
    tab's own content. Sticky so the way back is always in reach on a long page. */
 .rt-pages{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.9rem;position:sticky;top:0;z-index:3;
