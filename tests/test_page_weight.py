@@ -19,7 +19,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 BUDGETS = {
-    "examples/reports/dashboard.html": (960_000, 400_000),
+    # 960_000 -> 961_000: the xAI/Grok provider (brand SVG, tokens, provOf
+    # mappings, priced rows) adds ~1 KB; raised with that feature's commit.
+    "examples/reports/dashboard.html": (961_000, 400_000),
     "examples/reports/analytics-data.json": (200_000, 90_000),
 }
 

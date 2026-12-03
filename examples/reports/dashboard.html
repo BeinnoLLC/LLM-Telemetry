@@ -4196,7 +4196,7 @@ function provOf(p, model, url){
  if(CLOUD_SUFFIX.test(m)) return 'ollama-cloud';
  const isSlug = m.includes('/');
  if(!isSlug && LOCAL_RE.test(m)) return 'local';
- if(m.startsWith('grok')) return 'xai';
+ if(m.startsWith('grok')||m.includes('/grok')) return 'xai';
  if(m.includes('claude')) return 'anthropic';
  if(m.includes('glm')||m.includes('kimi')||m.includes('minimax')) return 'opencode-go';
  if(m.startsWith('stepfun/')||m.startsWith('step-')||m.includes('hermes-')) return 'nous';
