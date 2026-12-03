@@ -70,14 +70,15 @@ setTimeout(() => {
       DATA.profiles[current].live = [
         {id:'t1', model:'claude-opus-5', title:'one', idle_s:1},
         {id:'t2', model:'totally-unknown-model', title:'two', idle_s:2},
-        {id:'t3', title:'three', idle_s:3}];
+        {id:'t3', title:'three', idle_s:3},
+        {id:'t4', model:'grok-4', title:'grok', idle_s:4}];
       DATA.profiles[current].recent_sessions = [
         {id:'d1', title:'done one', model:'qwen3-coder:30b', last_ts: Date.now()/1000, dur_s: 42, tokens: 100},
         {id:'d2', title:'done two', model:'mystery-model', last_ts: Date.now()/1000, dur_s: 7, tokens: 10}];
       renderQueue();`);
     const qb = d.getElementById('qt-queued'), rb = d.getElementById('qt-running'), db = d.getElementById('qt-done');
     const balls = [...cars(qb), ...cars(rb), ...cars(db)];
-    chk(balls.length === 8, 'balls rendered across all three jars', balls.length);
+    chk(balls.length === 9, 'balls rendered across all three jars', balls.length);
 
     // ---- 3. every .qt-ball contains an svg and no single-letter text glyph ---------------
     chk(balls.every(c => !!c.querySelector('.qt-gl svg')), 'every .qt-ball contains an svg');
@@ -101,6 +102,15 @@ setTimeout(() => {
     const brandPath = brand && brand.querySelector('.qt-gl svg path');
     chk(!!brandPath && brandPath.getAttribute('d') === claudePath,
         'a model ball shows its provider brand mark (claude -> Anthropic)');
+
+    // ---- 5b. HARD rule for the newest provider: grok balls carry the real xAI mark ------
+    const grok = cars(rb).find(c => c._qt && c._qt.model === 'grok-4');
+    const xaiPath = w.eval("RT_SVG[RT_LOGO['xai'].svg]");
+    const grokPath = grok && grok.querySelector('.qt-gl svg path');
+    chk(!!grokPath && grokPath.getAttribute('d') === xaiPath,
+        'a grok ball shows the real xAI brand mark (grok-4 -> RT_SVG[RT_LOGO.xai.svg])');
+    chk(!!grok && grok.textContent.trim().length !== 1,
+        'the grok ball shows no single-letter glyph');
 
     // ---- 6. the legend uses the same icons ------------------------------------------------
     const leg = d.querySelector('.qt-legend .qt-gl');

@@ -155,7 +155,8 @@ export const PROV = {
   'moa':{icon:'⬡'},
   'cloud':{icon:'☁'},
   'ollama-cloud':{icon:'☁'},
-  'nous':{icon:'◆'}
+  'nous':{icon:'◆'},
+  'xai':{icon:'✕'}
 };
 // bg/fg resolve through the tokens at read time, so a theme switch is picked up.
 for (const k in PROV){
@@ -186,6 +187,8 @@ export function provOf(p, model, url){
     if(u.includes('openai.com')||u.includes('chatgpt.com')) return 'openai-codex';
     if(u.includes('openrouter.ai'))     return 'openrouter';
     if(u.includes('nousresearch'))      return 'nous';
+    // xAI's direct API (https://api.x.ai/v1) and Grok bots hitting grok.com.
+    if(u.includes('api.x.ai')||u.includes('grok.com')) return 'xai';
     // Ollama Cloud (https://ollama.com/v1) is hosted, not LAN: match it before
     // the local patterns so it can never be mistaken for a self-hosted host.
     if(u.includes('ollama.com'))        return 'ollama-cloud';
@@ -194,12 +197,20 @@ export function provOf(p, model, url){
     if(LOCAL_HOSTS.some(h => u.includes(h))) return 'local';
   }
   const key=(p||'').toLowerCase().trim();
-  if(key && key!=='custom') return key;
+  if(key){
+    // xAI name variants collapse to one provider key: 'xai', the OpenRouter
+    // vendor slug 'x-ai', the domain 'x.ai' and bare 'grok' all mean Grok.
+    if(key==='xai'||key==='x-ai'||key==='x.ai'||key==='grok') return 'xai';
+    if(key!=='custom') return key;
+  }
   const m=(model||'').toLowerCase();
   if(m.includes('fireworks')) return 'fireworks';
   if(CLOUD_SUFFIX.test(m)) return 'ollama-cloud';
   const isSlug = m.includes('/');
   if(!isSlug && LOCAL_RE.test(m)) return 'local';
+  // Grok model names ('grok-4', 'grok-code-fast-1' after the x-ai/ vendor is
+  // stripped, or the full 'x-ai/grok-…' slug) resolve to xAI.
+  if(m.startsWith('grok')||m.includes('/grok')) return 'xai';
   if(m.includes('claude')) return 'anthropic';
   if(m.includes('glm')||m.includes('kimi')||m.includes('minimax')) return 'opencode-go';
   // Nous portal model families (Hermes, stepfun/step-*) — old rows recorded
@@ -3190,6 +3201,8 @@ const PROV_META = {
   moa: {sig: '\u2B21', color: '--prov-moa-fg'},
   cloud: {sig: '\u2601', color: '--prov-cloud-fg'},
   nous: {sig: '\u25C6', color: '--prov-nous-fg'},
+  // xai: same key provOf()/serving_provider_hint() emit for Grok bots.
+  xai: {logo: 'xai', color: '--prov-xai-fg'},
 };
 let priceState = {q: '', tab: 'all'};
 let priceTouched = false; // search keeps its text when re-rendering
