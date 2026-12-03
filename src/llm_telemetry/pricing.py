@@ -45,6 +45,7 @@ NOUS_PREFIX = "nous:"
 PROVIDER_CLASS = {
     "fireworks": "metered",
     "openrouter": "metered",
+    "xai": "metered",
     "deepseek": "metered",
     "anthropic": "subscription",
     "opencode-go": "subscription",
@@ -114,6 +115,9 @@ def is_free_tier(model):
 
 
 MODEL_CLASS_FALLBACK = {
+    # Grok SKUs are always billed per token (xAI's metered API or the
+    # catalogue), never part of a flat subscription.
+    "grok-": "metered",
     "claude-": "subscription",
     "glm-": "subscription",
     "deepseek-v4.1-flash": "subscription",
@@ -190,6 +194,10 @@ WEB_RATES = {
     "nemotron-3-super":       (0.30,  2.40,  0.0),
     "nemotron-3-ultra":       (0.60,  2.40,  0.0),
     "qwen3.5:397b":           (0.60,  3.60,  0.0),
+    # xAI published rates (per 1M tokens): grok-4 $3/$15 (cached $0.75),
+    # grok-code-fast-1 $0.20/$1.50 (cached $0.02).
+    "grok-4":                 (3.00,  15.00, 0.75),
+    "grok-code-fast-1":       (0.20,  1.50,  0.02),
 }
 
 ALIASES = {
@@ -207,6 +215,9 @@ ALIASES = {
     "claude-sonnet-4-6": "anthropic/claude-sonnet-4.6",
     "glm-5.3": "z-ai/glm-5.3",
     "glm-5.3-flash": "z-ai/glm-5.3-flash",
+    # Grok SKUs are listed on OpenRouter under the x-ai vendor prefix.
+    "grok-4": "x-ai/grok-4",
+    "grok-code-fast-1": "x-ai/grok-code-fast-1",
     "deepseek-v4.1-flash": "deepseek/deepseek-v4.1-flash",
     "accounts/fireworks/models/deepseek-v4p1-flash": "deepseek/deepseek-v4.1-flash",
     "accounts/fireworks/models/deepseek-v4-pro-0813": "deepseek/deepseek-v4-pro-0813",
@@ -514,6 +525,8 @@ def serving_provider_hint(model, catalog):
     if lm in WEB_RATES or lm in RATE_OVERRIDES:
         if lm.endswith(":cloud") or lm.endswith("-cloud"):
             return "ollama-cloud"
+        if lm.startswith("grok"):
+            return "x-ai"
         if lm.startswith("gpt-"):
             return "openai"
         if lm.startswith("kimi-"):
@@ -662,6 +675,8 @@ def price_row(row, catalog):
             prov = "anthropic"
         elif "nousresearch.com" in url:
             prov = "nous"
+        elif "api.x.ai" in url or "grok.com" in url:
+            prov = "xai"
         elif "ollama.com" in url:
             prov = "ollama-cloud"
         elif any(h in url for h in _local_patterns()):
