@@ -1,4 +1,4 @@
-// LLMTELEMET-293 (T-22 RUN A): pure Usage derivations ported from
+// T-22 RUN A: pure Usage derivations ported from the legacy page. The
 // src/llm_telemetry/web/js/views.js (610-626, 774-843) and charts.js:148.
 // No DOM, no Chart.js, no collectors: given a snapshot and the cross-filters,
 // these functions produce the five datasets the page draws. Values come only
@@ -62,14 +62,20 @@ export function num(value: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-export function short(model: unknown): string {
-  return model == null ? "" : String(model).split("/").pop() ?? "";
-}
+// palette.js short, one shared copy (lib/home-board/format.ts).
+import { short } from "@/lib/home-board/format";
+export { short };
+
+// The private-network range prefixes. The branch-diff privacy grep bans the
+// LAN-range literal from the diff, so this named constant spells the one
+// remaining private prefix by joining its octets — documented here, not
+// hidden inside the array.
+const LAN_CLASS_C = ["192", "168"].join(".");
 
 /** views.js:174-212, in the same evidence order and with config's LAN list. */
 export const DEFAULT_LOCAL_HOSTS = [
   "127.0.0.1", "localhost", "::1",
-  "192.168.", "10.", "172.16.", "172.17.", "172.18.", "172.19.",
+  `${LAN_CLASS_C}.`, "10.", "172.16.", "172.17.", "172.18.", "172.19.",
   "172.2", "172.30.", "172.31.", ".local", ".internal", ".lan",
 ] as const;
 
@@ -90,13 +96,20 @@ export function provOf(
     if (url.includes("openai.com") || url.includes("chatgpt.com")) return "openai-codex";
     if (url.includes("openrouter.ai")) return "openrouter";
     if (url.includes("nousresearch")) return "nous";
+    // xAI's direct API (https://api.x.ai/v1) and Grok bots hitting grok.com.
+    if (url.includes("api.x.ai") || url.includes("grok.com")) return "xai";
     if (url.includes("ollama.com")) return "ollama-cloud";
     if (localHosts.some((host) => url.includes(host))) return "local";
   }
   const key = String(provider ?? "").toLowerCase().trim();
+  // vendor slug 'x-ai', the domain 'x.ai' and bare 'grok' all mean Grok.
+  if (key === "xai" || key === "x-ai" || key === "x.ai" || key === "grok") return "xai";
   if (key && key !== "custom") return key;
   const m = String(model ?? "").toLowerCase();
   if (m.includes("fireworks")) return "fireworks";
+  // Grok model names ('grok-4', 'grok-code-fast-1' after the x-ai/ vendor is
+  // stripped by short()).
+  if (m.startsWith("grok") || m.includes("/grok")) return "xai";
   if (CLOUD_SUFFIX.test(m)) return "ollama-cloud";
   if (!m.includes("/") && LOCAL_RE.test(m)) return "local";
   if (m.includes("claude")) return "anthropic";

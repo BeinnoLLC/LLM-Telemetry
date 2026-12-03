@@ -1,0 +1,33 @@
+/* T-24: Rankings view port. The .seg segmented control is the
+   verbatim legacy block from dashboard.css (69-76); .rk-* rules cover the
+   ranking card's table layout with --* tokens only. The freshness pill styles
+   (.pv-freshpill) live in usage-cost-charts.css, so this sheet carries a copy
+   scoped identically — keep both in sync if the pill's look changes. */
+
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:var(--radius-ctl);overflow:hidden;background:var(--card)}
+.seg-btn{appearance:none;background:transparent;border:0;border-right:1px solid var(--border);
+  color:var(--muted);font:inherit;font-size:var(--fs-sm);font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;
+  padding:0 var(--sp-3);min-height:32px;cursor:pointer;transition:background var(--motion-fast),color var(--motion-fast)}
+.seg-btn:last-child{border-right:0}
+.seg-btn:hover{color:var(--fg);background:var(--accent-wash)}
+.seg-btn.on{background:var(--accent);color:var(--accent-ink);box-shadow:var(--glow-active)}
+.seg-btn:focus-visible{outline:2px solid var(--state-focus);outline-offset:-2px}
+
+.pv-freshpill{margin-left:.4rem;padding:var(--sp-1) var(--sp-2);border:1px solid var(--border);border-radius:var(--radius-ctl);color:var(--fg);text-transform:none}
+.pv-freshpill.old{border-color:var(--z-warn);color:var(--z-warn-fg)}
+.pv-freshpill.stale{border-color:var(--z-bad);color:var(--z-bad-fg)}
+
+.rk-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:.6rem}
+.rk-sub{font-size:var(--fs-xs)}
+.rk-table{width:100%;border-collapse:collapse}
+.rk-table th,.rk-table td{padding:.35rem .5rem;border-bottom:1px solid var(--border)}
+.rk-th-l{text-align:left}
+.rk-th-r{text-align:right}
+.rk-table thead .lbl{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:500}
+.rk-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.rk-table tr.rk-other td{color:var(--muted)}
+/* Share bar: the legacy .bar span carries no stylesheet of its own, so the
+   width-only inner span renders as an empty inline box. Keep the identical
+   inline box here; give it the minimum that makes width meaningful. */
+.rk-table .bar{display:inline-block;vertical-align:middle;width:64px;height:6px;border-radius:var(--r-sm);background:var(--border);overflow:hidden}
+.rk-table .bar > span{display:block;height:100%}

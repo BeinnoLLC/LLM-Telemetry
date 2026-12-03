@@ -1,0 +1,105 @@
+/*
+ * T-24: Health view styles (apps/web page port of the legacy Health page).
+ * Every rule is carried over from src/llm_telemetry/web/css/dashboard.css
+ * with selectors kept identical: the failure filter chips (1057-1087), the
+ * stale-policy data-sources table (1070-1075), the delegated-runs card
+ * grammar (306-329, 1108-1110, 669-673), and the mobile reflow (1446-1455).
+ * Colours come from tokens.css via var()/color-mix() — no hex literals.
+ */
+
+/* ---- Failure filter chips (dashboard.css 1057-1061) --------------------- */
+.fchip{padding:2px var(--sp-2);border-radius:var(--radius-ctl);border:1px solid var(--border);
+  background:transparent;color:var(--muted);cursor:pointer;font-size:var(--fs-xs);
+  text-transform:none;letter-spacing:0}
+.fchip:hover{border-color:var(--accent)}
+.fchip.on{background:var(--card);font-weight:600}
+
+/* ---- Headline strip (dashboard.css 1063-1069) ---------------------------- */
+.hsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+@media (max-width:900px){.hsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hsumc{padding:14px;min-width:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.hsumv{font-size:22px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hsuml{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:var(--sp-1)}
+.hsums{font-size:var(--fs-xs);margin-top:2px}
+.hhdr{display:flex;align-items:baseline;gap:var(--sp-2)}
+.hsub{text-transform:none;letter-spacing:0;font-weight:400;font-size:var(--fs-xs)}
+
+/* ---- Stale-policy data-sources table (dashboard.css 1070-1075) ----------- */
+.dsrc-wrap{overflow-x:auto}
+.dsrc{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.dsrc th{text-align:left;font-weight:600;color:var(--muted);padding:0 var(--sp-3) 6px 0}
+.dsrc td{height:48px;padding:0 var(--sp-3) 0 0;border-top:1px solid var(--border)}
+.dsrc tr[data-fresh-state=stale] .dsrc-age{color:var(--z-bad)}
+
+/* ---- Success-rate grid rows + failure rows (dashboard.css 1077-1087) ----- */
+.hrow.hthin{opacity:.5}
+.ffwrap{display:flex;flex-direction:column;gap:6px}
+.ffrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fflbl{width:48px;flex:none;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.frow{padding:var(--sp-1) 6px;border-radius:var(--r-sm)}
+.frow:hover{background:var(--card)}
+.fcnt{min-width:36px;text-align:center;font-size:var(--fs-xs);font-weight:600;padding:0 6px;border-radius:var(--r-md);border:1px solid var(--border);color:var(--muted)}
+.fkind{width:72px;text-align:center}
+.fmodel{width:150px}
+.fwhen{min-width:74px;font-variant-numeric:tabular-nums;width:92px}
+.fmsg{color:var(--fg);flex:1;min-width:0}
+
+/* ---- Sort header row (the dt-sort grammar the table cards share) --------- */
+.fsort{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);color:var(--muted)}
+.fsort [role=columnheader]{display:inline-flex}
+.dt-sort{background:transparent;border:0;color:inherit;cursor:pointer;padding:2px 0;
+  font:inherit;text-transform:uppercase;letter-spacing:.05em}
+.dt-sort:hover{color:var(--accent)}
+.dt-ar{font-size:9px;margin-left:2px}
+
+/* ---- Delegated runs card grammar (dashboard.css 306-329) ------------------ */
+.dkpis{display:flex;gap:var(--sp-2);flex-wrap:wrap}
+.dkpi{display:flex;flex-direction:column;gap:2px}
+.dkpi-n{font-size:var(--fs-lg);font-weight:600}
+.dkpi-n.ok{color:var(--z-ok-fg)}
+.dkpi-n.bad{color:var(--z-bad-fg)}
+.drow{display:grid;grid-template-columns:minmax(90px,1.1fr) minmax(60px,2fr) 42px minmax(90px,1fr);
+  align-items:center;gap:var(--sp-2);font-size:var(--fs-sm)}
+.dname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dbar{height:6px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--fg) 12%,transparent);overflow:hidden}
+.dbar span{display:block;height:100%;border-radius:var(--r-sm)}
+.dbar span.ok{background:var(--z-ok)}
+.dbar span.bad{background:var(--z-bad)}
+.dpct{text-align:right;font-variant-numeric:tabular-nums}
+.dpct.ok{color:var(--z-ok-fg)}
+.dpct.bad{color:var(--z-bad-fg)}
+.dmeta{font-size:var(--fs-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ditem{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:var(--sp-2);
+  padding:3px 0;border-bottom:1px solid var(--border)}
+.ditem:last-child{border-bottom:0}
+.ddot{width:6px;height:6px;border-radius:var(--r-full)}
+.ddot.ok{background:var(--z-ok)}
+.ddot.bad{background:var(--z-bad)}
+.dgoal{font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:639px){.drow{grid-template-columns:minmax(80px,1fr) 1fr 40px}.dmeta{display:none}}
+
+/* ---- Shared badge + empty state (dashboard.css 1108-1110, 669-673) ------- */
+.kpi-badge{width:36px;height:36px;border-radius:var(--radius-ctl);display:flex;align-items:center;
+  justify-content:center;flex:none}
+.kpi-badge svg{width:18px;height:18px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;padding:var(--sp-6) var(--sp-4);text-align:center;color:var(--muted)}
+.empty .e-ico{font-size:24px;opacity:.55;line-height:1}
+.empty .e-msg{font-size:var(--fs-sm)}
+.empty .e-hint{font-size:var(--fs-xs);opacity:.8}
+
+/* ---- Outcome KPI tiles (the dkv/dkl pair the outcomes card shares) ------- */
+.dkv{font-size:var(--fs-lg);font-weight:600;line-height:1.15}
+.dkl{font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+
+/* ---- Mobile reflow (dashboard.css 1446-1455) ------------------------------ */
+@media (max-width:639px){
+  .hrow{flex-wrap:wrap;align-items:flex-start !important;gap:var(--sp-1) var(--sp-2) !important}
+  .hrow .hname{width:auto !important;flex:1 1 100%;overflow-wrap:anywhere;white-space:normal}
+  .hrow .hbar{flex:1 1 100%;order:3}
+  .hrow .hrate{width:auto !important;order:2}
+  .hrow .hcount{width:auto !important;order:2;margin-left:auto}
+  .hrow .hchips{width:auto !important;order:4;flex:1 1 100%}
+  .frow{flex-wrap:wrap;gap:3px 6px !important;padding:6px 0}
+  .frow .fmodel{width:auto !important;overflow-wrap:anywhere;white-space:normal;max-width:70%}
+}

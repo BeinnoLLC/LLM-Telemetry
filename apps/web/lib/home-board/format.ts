@@ -1,5 +1,5 @@
-// LLMTELEMET-291 (T-20 RUN B1): pure display helpers ported from the Python
-// dashboard's bundled JS helpers; no invented values or local-time guesses.
+// Pure display helpers ported from the Python dashboard's bundled JS
+// helpers; no invented values or local-time guesses.
 import type { NumLike } from "./types";
 
 /** Numeric coercion exactly as `+x || 0` in
@@ -87,6 +87,20 @@ export function ago(seconds: NumLike): string {
       : s < 172800
         ? `${Math.round(s / 3600)}h`
         : `${Math.round(s / 86400)}d`;
+}
+
+/** routerview.js:94-99 — relative time with the "just now" clamp. One
+ * canonical copy (A11 dedupe); quota and router derives re-export it. */
+export function rtAgo(ts: number | null | undefined): string {
+  if (!ts) return "";
+  const s = Math.max(0, Date.now() / 1000 - ts);
+  return s < 90
+    ? "just now"
+    : s < 5400
+      ? `${Math.round(s / 60)}m ago`
+      : s < 172800
+        ? `${Math.round(s / 3600)}h ago`
+        : `${Math.round(s / 86400)}d ago`;
 }
 
 /** Compact age used by the Python collectors: port of age_label() in
