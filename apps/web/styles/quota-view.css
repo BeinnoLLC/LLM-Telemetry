@@ -1,0 +1,187 @@
+/* T-24: Quota view port (quotaview.js, LLMTELEMET-267). The .qv-* block is
+   the verbatim legacy styling from dashboard.css (1617-1793), ported as-is so
+   the numbers and layout cannot drift from the Python dashboard. Tokens only
+   - no hex literals. The shared .rt-* card classes come from router-view.css. */
+.qv-track{display:block;width:100%;height:8px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--border) 70%,transparent);overflow:hidden}
+.qv-fill{display:block;height:100%;border-radius:var(--r-pill);background:var(--muted);transition:width var(--motion-normal) ease}
+.qv-fill.qv-ok{background:var(--z-ok)}
+.qv-fill.qv-warn{background:var(--z-warn)}
+.qv-fill.qv-bad{background:var(--z-bad)}
+.qv-fill.qv-mute{background:var(--muted)}
+.qv-win{display:grid;grid-template-columns:minmax(70px,auto) 52px minmax(48px,1fr) auto;gap:.5rem;align-items:center;padding:.3rem 0}
+/* Below this width the four columns cannot coexist and the 1fr bar collapses
+   to nothing -- leaving a percentage with no bar at all. Drop the "resets …"
+   column before squeezing the bar: the bar is the point of the tab, the reset
+   time is supplementary and survives as the row's title. */
+@media (max-width:479px){.qv-win{grid-template-columns:minmax(56px,auto) 46px minmax(48px,1fr)}.qv-reset{display:none}}
+/* Life-quota row: provider name | status badge | bar. Flexbox so the badge
+   never overlaps the bar regardless of badge text length. */
+.qv-liferow{display:flex;align-items:center;gap:.5rem;padding:.3rem 0;flex-wrap:wrap}
+.qv-liferow+.qv-liferow,.qv-win+.qv-win,.qv-balrow+.qv-balrow,.qv-note+.qv-note{border-top:1px solid var(--border)}
+.qv-liferow .qv-wname{flex:0 0 auto;min-width:60px;font-weight:600}
+.qv-liferow .rt-auth{flex:0 0 auto;white-space:nowrap}
+.qv-liferow .qv-lifebar{flex:1 1 80px;min-width:60px}
+.qv-wname{font-size:var(--fs-xs);color:var(--muted);white-space:normal;overflow:visible;text-overflow:clip}
+.qv-pct{font-family:var(--fm2);font-size:var(--fs-xs);font-variant-numeric:tabular-nums;text-align:right}
+.qv-pct.qv-ok{color:var(--z-ok)}
+.qv-pct.qv-warn{color:var(--z-warn)}
+.qv-pct.qv-bad{color:var(--z-bad)}
+.qv-pct.qv-mute{color:var(--muted)}
+.qv-reset{font-size:var(--fs-xs);white-space:nowrap}
+/* Providers are self-contained cards in a responsive grid: each one answers
+   "how much is left here" on its own, so they sit side by side instead of as
+   one long ruled list. A provider near its limit gets a red edge, not a wash
+   of background -- the edge survives both themes and greyscale. */
+.qv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:.75rem;align-items:start}
+.qv-prov{border:1px solid var(--border);border-radius:var(--radius-ctl);padding:.75rem .85rem;min-width:0;
+  background:color-mix(in srgb,var(--fg) 2%,transparent)}
+.qv-prov.qv-near{border-color:color-mix(in srgb,var(--z-bad) 55%,var(--border));box-shadow:inset 3px 0 0 var(--z-bad)}
+.qv-head{display:flex;align-items:center;gap:.55rem;margin-bottom:.55rem;flex-wrap:wrap}
+.qv-head > .qv-pct{margin-left:auto;font-size:var(--fs-sm);font-weight:700;border-radius:var(--r-pill);padding:.1rem .55rem;
+  background:color-mix(in srgb,currentColor 12%,transparent)}
+.qv-ident{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.qv-meta{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.qv-name{font-size:var(--fs-md);line-height:1.2}
+.qv-plan{font-size:var(--fs-xs);color:var(--muted)}
+.qv-free{font-size:var(--fs-xs);color:var(--z-ok);border:1px solid color-mix(in srgb,var(--z-ok) 33%,transparent);background:color-mix(in srgb,var(--z-ok) 8%,var(--card));border-radius:var(--r-pill);padding:0 .4rem}
+.qv-wins-none{font-size:var(--fs-xs)}
+.qv-balrow{padding:.35rem 0;font-size:var(--fs-xs)}
+.qv-bal{display:flex;gap:.9rem;flex-wrap:wrap;margin-top:.2rem}
+.qv-amt{font-family:var(--fm2);font-variant-numeric:tabular-nums}
+.qv-cur{color:var(--muted);font-family:var(--fm2)}
+
+/* Keys ---------------------------------------------------------------
+   A provider is a container; the key is what runs out. These rows give
+   each credential its own line under the provider it belongs to, in a
+   single-column list indented off a spine, so a provider holding three
+   keys reads as one provider with three states rather than one number. */
+/* ── quota: the keys behind a provider ──────────────────────────────────
+   A provider card answers "how much is left". These rows answer the question
+   the card cannot: it holds more than one credential, so which one is spent.
+   The block is indented off a 2px spine so it reads as the provider's detail
+   rather than as another provider.
+   Colour is the theme's own --z-* pair, never a literal: --z-* is the solid
+   mark (dots), --z-*-fg the foreground (text). A literal passes on the dark
+   card and fails on the light one, where hsl(142 70% 45%) is 2.6:1 on white — use tokens.css z-ok */
+.qv-accts{margin:.7rem 0 0;border-top:1px dashed var(--border);padding:.6rem 0 0 .55rem;
+  border-left:2px solid color-mix(in srgb,var(--border) 60%,transparent);
+  margin-left:.15rem}
+.qv-keysum{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;
+  letter-spacing:.06em;font-weight:600;margin-bottom:.4rem}
+.qv-keysum b{color:var(--z-warn-fg);font-weight:700}
+
+/* Every key is its own container, drawn the same way whatever state it is in.
+   The rows used to be separated by a hairline alone, so the single key carrying
+   a background tint read as "the selected key" and its siblings as stray text
+   — the visual shape of exactly the collapse this page exists to undo. Equal
+   containers first, state cues after, and N keys stay legible as N. */
+.qv-acct{font-size:var(--fs-xs);min-width:0;
+  border:1px solid var(--border);border-radius:var(--radius-ctl);
+  background:color-mix(in srgb,var(--fg) 3%,transparent);
+  padding:.45rem .55rem}
+.qv-acct+.qv-acct{margin-top:.35rem}
+.qv-acctop{display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap;min-width:0}
+
+/* The dot repeats what the status text says, so the verdict is legible
+   without parsing words. It is never the only carrier of the state: the text
+   beside it names it, which is what a colour-blind reader gets. */
+.qv-adot{width:.5rem;height:.5rem;border-radius:var(--r-pill);background:var(--muted);
+  flex:0 0 auto;align-self:center}
+.qv-acct[data-level="ok"]   .qv-adot{background:var(--z-ok)}
+.qv-acct[data-level="warn"] .qv-adot{background:var(--z-warn)}
+.qv-acct[data-level="bad"]  .qv-adot{background:var(--z-bad)}
+
+/* Fallback identity only: the pool hands out opaque ids and two live keys can
+   share a label, so when that happens the ordinal is the only handle that tells
+   them apart. It is not shown otherwise -- see the comment on qvAccount.
+   Monospace + tabular so #1 and #10 align. */
+.qv-aidx{font-family:var(--fm2);color:var(--muted);
+  font-variant-numeric:tabular-nums;flex:0 0 auto}
+.qv-aname{font-size:var(--fs-sm);font-weight:600;color:var(--fg);
+  overflow-wrap:anywhere;min-width:0}
+
+/* The state ladder is carried by weight as well as hue, so it survives a
+   greyscale scan: a dead key is a solid filled block (loudest, needs a human),
+   a spent key an outlined one, an unknown key no more than quiet text. */
+.qv-astat{font-size:var(--fs-xs);font-variant-numeric:tabular-nums;
+  border:1px solid transparent;border-radius:var(--r-pill);padding:.05rem .4rem;white-space:nowrap}
+.qv-astat.qv-ok{color:var(--z-ok-fg);border-color:color-mix(in srgb,var(--z-ok) 45%,transparent)}
+.qv-astat.qv-warn{color:var(--z-warn-fg);border-color:color-mix(in srgb,var(--z-warn) 45%,transparent)}
+.qv-astat.qv-bad{color:var(--card);background:var(--z-bad);border-color:var(--z-bad)}
+.qv-astat.qv-mute{color:var(--muted);border-color:transparent;padding-left:0}
+
+/* The key the next request would spend. The cue is deliberately NOT a change to
+   the container: an outlined/tinted box on a read-only page reads as selection,
+   inviting a click that does nothing. Nor is it a ring on the dot -- a ring in
+   the accent hue around a green dot reads as a stale focus ring, i.e. as damage.
+   The status pill already says "in use" in words, so that pill is the cue and it
+   is carried by weight, which survives greyscale. Container stays identical for
+   every key, which is what makes N keys read as N peers. */
+.qv-acct[data-inuse="1"] .qv-astat{font-weight:700;
+  border-color:color-mix(in srgb,currentColor 55%,transparent)}
+
+/* A key that is spent or dead can no longer serve a request: it is context, not
+   a live option. Its block recedes (dashed edge, no ground) and the status pill
+   is left as the only loud thing on the row, so a scan of a multi-key provider
+   lands on the keys that still work. */
+.qv-acct[data-level="bad"],.qv-acct[data-level="mute"]{
+  border-style:dashed;background:none}
+.qv-acct[data-level="bad"] .qv-aname,.qv-acct[data-level="mute"] .qv-aname{color:var(--muted)}
+
+.qv-abits{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+/* The provider's own words for why a key stopped. Monospace marks it as copied
+   text, not written by us — the reader can tell reportage from the UI. */
+.qv-why{font-family:var(--fm2);font-size:var(--fs-xs);color:var(--z-bad-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22rem;
+  margin:.2rem 0 0 1.35rem;overflow-wrap:anywhere}
+.qv-amodels{font-size:var(--fs-xs);color:var(--muted);overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;max-width:24rem;margin-top:.15rem}
+/* Usage chips always take their own line. As a plain flex item they wrapped only
+   when they happened to overflow, so a key with one window kept its chip up on
+   the header line while a key with two dropped it to a second line -- the same
+   information drawn in two different shapes depending on window count, which
+   reads as a layout bug next to a sibling key. Fixing the basis makes every key
+   with usage read identically: identity line, then metrics. */
+.qv-auchips{display:inline-flex;gap:.3rem;flex-wrap:wrap;flex-basis:100%}
+.qv-achip{font-size:var(--fs-xs);font-variant-numeric:tabular-nums;
+  border:1px solid var(--border);border-radius:var(--r-pill);padding:.05rem .4rem;white-space:nowrap}
+.qv-achip.qv-ok{color:var(--z-ok-fg);border-color:color-mix(in srgb,var(--z-ok) 40%,transparent)}
+.qv-achip.qv-warn{color:var(--z-warn-fg);border-color:color-mix(in srgb,var(--z-warn) 40%,transparent)}
+.qv-achip.qv-bad{color:var(--z-bad-fg);border-color:color-mix(in srgb,var(--z-bad) 40%,transparent)}
+.qv-achip.qv-mute{color:var(--muted)}
+.qv-note{padding:.45rem 0;font-size:var(--fs-xs)}
+.qv-detail{font-family:var(--fm2);color:var(--muted);white-space:pre-wrap;word-break:break-word}
+/* Quota KPI strip: four counts above the sub-page, derived from the same
+   provider rows the cards render. Numbers carry the colour, labels stay muted. */
+.qv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.6rem;margin:.2rem 0 .8rem}
+.qv-kpi{border:1px solid var(--border);border-radius:var(--radius-ctl);padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.qv-kpi .qv-kv{font-size:var(--fs-lg);font-variant-numeric:tabular-nums;line-height:1.1}
+.qv-kpi span{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.qv-kpi-ok .qv-kv{color:var(--z-ok-fg)}
+.qv-kpi-warn .qv-kv{color:var(--z-warn-fg)}
+.qv-kpi-bad .qv-kv{color:var(--z-bad-fg)}
+/* Fleet overview (#152): same tile grammar as .qv-kpi, at tab scope. Sibling
+   class, not a copy — the per-profile KPI audit keeps testing .qv-kpi only. */
+.qv-fleet{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.6rem;margin:0 0 .8rem}
+.qv-fkpi{border:1px solid var(--border);border-radius:var(--radius-ctl);padding:.6rem .8rem;display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.qv-fkpi .qv-kv{font-size:var(--fs-lg);font-variant-numeric:tabular-nums;line-height:1.1}
+.qv-fkpi span{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.qv-fkpi.qv-kpi-ok .qv-kv{color:var(--z-ok-fg)}
+.qv-fkpi.qv-kpi-warn .qv-kv{color:var(--z-warn-fg)}
+.qv-fkpi.qv-kpi-bad .qv-kv{color:var(--z-bad-fg)}
+.qv-uncached{margin:.8rem 0 0}
+.qv-uncached .lbl{display:block;font-size:var(--fs-sm)}
+.qv-uncached .rt-cbody{margin-top:.25rem}
+.qv-head > .qv-why{flex-basis:100%;margin:0;max-width:none}
+
+/* Shared KPI tile grammar (dashboard.css 2005 + 2061-2065): the Quota fleet and
+   per-profile tiles reuse it; scoped copy — keep in sync with dashboard.css. */
+.qv-amodels,.fmsg,.dgoal{white-space:normal;overflow-wrap:anywhere}
+.dkpi,.qv-kpi,.qv-fkpi{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;min-height:84px;box-sizing:border-box;
+  padding:var(--sp-3) var(--sp-4);border:1px solid var(--border);border-radius:var(--radius-ctl);background:var(--card)}
+.dkpi .lbl,.dkpi .dkl,.qv-kpi span,.qv-fkpi span{order:-1;font:500 var(--fs-xs)/18px var(--font);letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted)}
+.dkpi-n,.dkpi .dkv,.qv-kpi .qv-kv,.qv-fkpi .qv-kv{font:600 var(--fs-2xl)/38px var(--font);font-variant-numeric:tabular-nums}
+
+/* Page chrome: the legacy #115 header ("Provider quota" + #quotasub) becomes
+   the Next.js page h1 plus this sub-line. */
+.qv-sub{margin:0 0 .8rem;font-size:var(--fs-xs);color:var(--muted)}

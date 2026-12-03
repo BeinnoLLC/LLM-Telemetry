@@ -3,6 +3,7 @@
 // the numbers here must match the Python dashboard byte for byte, so the
 // legacy formulas (rtHue, rtAgo, share percentages, decision counters) are
 // carried over unchanged and nothing is invented.
+import { RT_SVG } from "@/lib/home-board/provider-icons";
 import type {
   RouterDecisions,
   RouterEndpoint,
@@ -11,6 +12,13 @@ import type {
   RouterTierRouter,
   RouterVocab,
 } from "./types";
+
+// routerview.js:28 — the X wordmark is the sanctioned brand mark for xAI.
+// The T-20 ball-icon module omits it (balls never show it), but the Router
+// model chips must render the same provider mark as the legacy dashboard.
+export const X_PATH =
+  "M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.917ZM17.61 20.644h2.039L6.486 3.24H4.298Z";
+export const ROUTER_SVG: Record<string, string> = { ...RT_SVG, x: X_PATH };
 
 // routerview.js:17-21 — one fixed hue per tier, so the same tier is the same
 // colour in the chart, the matrix and the decision log.
