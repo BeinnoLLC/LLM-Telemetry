@@ -3,7 +3,7 @@
 Status: **current code audit** for wave 2. Supersedes the earlier 741-line audit; all
 numbers below were re-measured on `design-system/wave2-llmtelemetry` (base `0437509`,
 2026-11-29). Spec: `DESIGN.md` at repo root. Branch is docs-only: **no push, no merge, no
-deploy, no Plane writes, Hive code untouched**.
+no deploy, no tracker writes, Hive code untouched**.
 
 Method: read-only inspection of `src/llm_telemetry/web` (4 CSS files, 15 JS modules) plus
 the Python builder/server. Counts exclude comments and do not count generated files.
@@ -52,7 +52,7 @@ Core semantic values:
 | `--active-a / --active-b` | `#1f62c9` / `#1a7f3c` | `#88aaff` / `#55ff88` |
 
 `--z-*-fg` is **status ink on `--bg`/`--card`**; a solid `--z-*` fill pairs with `--card`
-text. The old “pale ink on its own fill” rule was reversed in LST-309 and is not current.
+text. The old “pale ink on its own fill” rule was reversed in a later ticket and is not current.
 
 Other token families: `--c-*` chart/status, `--chart-0..9`, `--pal-*` pastels, `--wash-*`,
 `--glow-*`, `--state-*`, `--jar-*` (declared in both themes, light 175–193 / dark 408–431),
@@ -68,11 +68,11 @@ Other token families: `--c-*` chart/status, `--chart-0..9`, `--pal-*` pastels, `
 | `--num` | `tabular-nums` | tokens.css:246 |
 | `--fs` | `14px` body base | dashboard.css:5 |
 | `--fs-xs` | `13px` (263 uses) | dashboard.css:6 |
-| `--fs-sm` | `14px` body floor (93 uses, LST-261) | dashboard.css:7 |
+| `--fs-sm` | `14px` body floor (93 uses) | dashboard.css:7 |
 | `--fs-md` | `clamp(14px, .75vw + 10.3px, 15px)` (26) | dashboard.css:8 |
 | `--fs-lg` | `clamp(15px, 1.1vw + 11px, 18px)` (13) | dashboard.css:9 |
 | `--fs-xl` | `clamp(17px, 1.8vw + 11px, 24px)` (0 uses) | dashboard.css:15 |
-| `--fs-2xl` | `28px` (3 uses, LST-361) | dashboard.css:16 |
+| `--fs-2xl` | `28px` (3 uses) | dashboard.css:16 |
 
 - Body: `font: var(--fs)/1.55 var(--font)` (`dashboard.css:29`); weights in use are
   400 / 500 / 600 / 650 / 700.
@@ -249,7 +249,7 @@ data (it needs `/api/hive/stream`). RTL is intentionally absent: the product has
 
 - Hive now lives **inside this repo** (`web/js/hive.js`, `web/css/hive.css`,
   `src/llm_telemetry/hive.py`, `/api/hive`). The standalone Hive app at
-  `~/workspace/beinno/hive` is a different project and was **not inspected or changed** in
+  `<home>/workspace/beinno/hive` is a different project and was **not inspected or changed** in
   this pass.
 - This pass changed documentation and added four sanitized sample-data screenshots under
   `docs/screenshots/`. No application code, Hive files, tests, CI or deployment files were

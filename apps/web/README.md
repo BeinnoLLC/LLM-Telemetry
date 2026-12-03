@@ -1,4 +1,4 @@
-# apps/web — Next.js dashboard (migration scaffold, T-0 / LST-281)
+# apps/web — Next.js dashboard (migration scaffold, tracked as an open ticket)
 
 Next.js 15 (App Router) + TypeScript (`strict: true`) dashboard app from
 `docs/plans/node-nextjs-migration.md` §4. Scaffold only: the shell, theme
@@ -49,7 +49,7 @@ address immediately to its left is used as the peer; `x-real-ip` is consulted
 only in this mode. Set `LLM_TELEMETRY_PEER_IP` to the proxy's address when the
 route cannot otherwise derive a reliable direct peer.
 
-## Report-data endpoints (T-19 / LST-290)
+## Report-data endpoints
 
 `GET /api/sessions/[profile]/[id]` serves the raw bytes of
 `<reports>/sessions/<profile>/<id>.json` (the `.json` suffix on `id` is
