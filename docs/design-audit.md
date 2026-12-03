@@ -112,7 +112,7 @@ jar interiors inside one component shell. Guard: `tests/check_css_z_layers.js`.
 | App shell / top bar | `dashboard.html`, `dashboard.css` `.appbar`/`#appbar` | brand, theme, updated-at, notices |
 | Sidebar navigation | `js/nav.js`, `css/dashboard.css` `.nav*` | 13 views, icon rail, mobile collapse |
 | KPI card | `.stat-*` / `.kpi` (`dashboard.css:224,253-259`) | one anatomy: label → value → sub/status |
-| Data table | `.tbl`, `.dtable` in `dashboard.css` | roomier rows per Hazem’s 2026-10-28 preference |
+| Data table | `.tbl`, `.dtable` in `dashboard.css` | roomier rows per the owner’s 2026-10-28 preference |
 | Filter bar | `js/filters.js`, `.filterbar` | segmented range, searchable combos, chips |
 | Combobox | `.combo-btn` / `.combo-pop` (`dashboard.css:2109-2116`) | searchable select |
 | Chips / pills | `.chip`, `.fchip`, `.pchip`, `.navbadge` | status and filters |

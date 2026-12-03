@@ -5,7 +5,7 @@ Next.js 15 (App Router) + TypeScript (`strict: true`) dashboard app from
 tokens, nav, feeds, collectors and page ports arrive in T-1..T-28.
 
 **The Python app is untouched and stays live** (`hermes-dash-http` on :8477)
-until the plan §12 cutover with Hazem's explicit OK.
+until the plan §12 cutover with the owner's explicit OK.
 
 ## Ports (plan §4)
 
