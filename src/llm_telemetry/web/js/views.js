@@ -209,8 +209,8 @@ export function provOf(p, model, url){
   const isSlug = m.includes('/');
   if(!isSlug && LOCAL_RE.test(m)) return 'local';
   // Grok model names ('grok-4', 'grok-code-fast-1' after the x-ai/ vendor is
-  // stripped) resolve to xAI — the rankings board labels them this way.
-  if(m.startsWith('grok')) return 'xai';
+  // stripped, or the full 'x-ai/grok-…' slug) resolve to xAI.
+  if(m.startsWith('grok')||m.includes('/grok')) return 'xai';
   if(m.includes('claude')) return 'anthropic';
   if(m.includes('glm')||m.includes('kimi')||m.includes('minimax')) return 'opencode-go';
   // Nous portal model families (Hermes, stepfun/step-*) — old rows recorded

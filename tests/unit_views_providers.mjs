@@ -293,8 +293,9 @@ const D = await load();
 
 // ═══ PROV / LOCAL_RE / CLOUD_SUFFIX ════════════════════════════════════════
 {
-  eq(Object.keys(D.PROV).join(','), 'anthropic,opencode-go,fireworks,openai-codex,local,moa,cloud,ollama-cloud,nous',
-    'PROV: nine providers in display order');
+  eq(Object.keys(D.PROV).join(','), 'anthropic,opencode-go,fireworks,openai-codex,local,moa,cloud,ollama-cloud,nous,xai',
+    'PROV: ten providers in display order');
+  eq(D.PROV.xai.icon, '✕', 'PROV: xai glyph (balls still use the brand SVG)');
   eq(D.PROV.anthropic.icon, '✳', 'PROV: anthropic glyph');
   eq(D.PROV['ollama-cloud'].icon, '☁', 'PROV: ollama-cloud is a cloud glyph');
   eq(D.PROV.cloud.icon, '☁', 'PROV: cloud shares the cloud glyph');
@@ -356,6 +357,16 @@ const D = await load();
     ['', 'hermes-4-70b', '', 'nous', 'name: hermes- family'],
     ['', 'gpt-5-mini', '', 'openai-codex', 'name: gpt- prefix'],
     ['', 'DeepSeek-R1:8b', '', 'local', 'name: case-insensitive local family'],
+    // xAI/Grok: keys, URLs and model names all collapse to one provider id.
+    ['api.x.ai', '', '', 'xai', 'url: xAI direct API'],
+    ['grok.com', '', '', 'xai', 'url: grok.com'],
+    ['', '', 'xai', 'xai', 'slot: xai key'],
+    ['', '', 'x-ai', 'xai', 'slot: OpenRouter vendor slug'],
+    ['', '', 'x.ai', 'xai', 'slot: domain key'],
+    ['', '', 'grok', 'xai', 'slot: bare grok key'],
+    ['', 'x-ai/grok-code-fast-1', '', 'xai', 'name: vendor slug, grok model'],
+    ['', 'grok-4', '', 'xai', 'name: bare grok model'],
+    ['', 'grok-code', '', 'xai', 'name: grok-code quota slot'],
   ];
   for (const [url, model, prov, want, label] of cases)
     eq(D.provOf(prov, model, url), want, `provOf ${label}`);
