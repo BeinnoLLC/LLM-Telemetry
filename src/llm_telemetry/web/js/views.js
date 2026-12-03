@@ -3201,6 +3201,8 @@ const PROV_META = {
   moa: {sig: '\u2B21', color: '--prov-moa-fg'},
   cloud: {sig: '\u2601', color: '--prov-cloud-fg'},
   nous: {sig: '\u25C6', color: '--prov-nous-fg'},
+  // xai: same key provOf()/serving_provider_hint() emit for Grok bots.
+  xai: {logo: 'xai', color: '--prov-xai-fg'},
 };
 let priceState = {q: '', tab: 'all'};
 let priceTouched = false; // search keeps its text when re-rendering

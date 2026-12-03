@@ -169,5 +169,20 @@ r = P.price_row({"provider": "", "base_url": "", "model": "stepfun/step-3.7-flas
                  "input_tokens": 1000, "output_tokens": 1000}, CAT)
 chk(r["cost_class"] == "free" and r["market_value_usd"] == 0 and r["priced"], "step-3.7-flash:free stays $0")
 
+print("xAI / Grok provider key")
+# serving_provider_hint must emit 'xai' — the same key provOf()/PROV/PROV_META
+# use in JS — for every Grok shape, so the chip shows the brand mark, not a
+# grey dot with a literal vendor slug.
+for m in ("grok-4", "grok-code-fast-1", "x-ai/grok-4", "x-ai/grok-code-fast-1"):
+    chk(P.serving_provider_hint(m, CAT) == "xai", f"{m} hints to the 'xai' provider key")
+for m in ("grok-4", "grok-code-fast-1"):
+    want = (3.0, 15.0) if m == "grok-4" else (0.20, 1.50)
+    r = per_m(P.rates_for(m, CAT))
+    chk(r is not None and r[:2] == want, f"{m} falls back to WEB_RATES", r)
+    # cache_1m rates (0.75 / 0.02) are UNVERIFIED — from a docs.grok.com promo
+    # page, not from billing data. Do not tighten this assertion to them.
+    chk(r is not None and len(r) > 2 and r[2] is not None and r[2] > 0,
+        f"{m} carries a cache rate (unverified value, xAI sheet 2026-12-03)")
+
 print(f"\n{p} passed, {f} failed")
 sys.exit(1 if f else 0)
