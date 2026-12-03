@@ -11,7 +11,7 @@
 
 - The Hive page (`src/llm_telemetry/web/js/hive.js`, `css/hive.css`, data from `src/llm_telemetry/hive.py` via `/api/hive` and `/api/hive/stream`) shows real activity only: no invented events, no scream audio.
 - Hive colours come only from `--hv-*` tokens in `tokens.css` (family colour via `--hv-fam-<id>`); no hex literals in `hive.js`.
-- Plan and migration runbook: `docs/plans/hive-tab.md`. Retiring the standalone `beinno-hive` needs Hazem's explicit OK.
+- Plan and migration runbook: `docs/plans/hive-tab.md`. Retiring the standalone `beinno-hive` needs the owner's explicit OK.
 
 ## Working in this repo
 
