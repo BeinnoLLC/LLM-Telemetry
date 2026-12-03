@@ -12,6 +12,10 @@ export interface HealthRow {
   total?: number;
   rate?: number | null;
   kinds?: Record<string, number>;
+  // newest-failure evidence, carried by the merged view (main.js:63-65)
+  last?: string;
+  last_kind?: string;
+  last_msg?: string;
 }
 
 export interface FailureEvent {
@@ -130,6 +134,8 @@ export interface HealthProfile {
   tools?: ToolStat[];
   terminal_top_fail_commands?: TopCmd[];
   delegations?: Delegations | null;
+  // merged view only (main.js:70-73): per-profile end_reason counts
+  end_reasons?: { reason?: string; n?: number }[];
   rows?: HealthLedgerRow[];
 }
 
@@ -138,8 +144,18 @@ export interface AnalyticsData {
   generated?: string;
   stale?: Stale;
   profiles?: Record<string, HealthProfile>;
+  // top-level billing rows (main.js DATA.rows) — provider evidence for marks
+  rows?: ProviderEvidenceRow[];
 }
 
 export interface HealthSnapshot {
   analytics: AnalyticsData | null;
+}
+
+// One billing row at the payload top level (DATA.rows on the legacy page,
+// main.js:783): the provider evidence buildModelProv consumes.
+export interface ProviderEvidenceRow {
+  model?: string | null;
+  provider?: string | null;
+  base_url?: string | null;
 }

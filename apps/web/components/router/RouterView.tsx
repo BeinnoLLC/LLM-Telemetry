@@ -6,6 +6,7 @@
 // invented: every value comes from router-data.json via lib/router/derive.
 import Link from "next/link";
 import { Fragment } from "react";
+import { HEXAGON_PATH } from "@/lib/home-board/provider-icons";
 import type { ReactNode } from "react";
 
 import {
@@ -45,8 +46,14 @@ export function RtLogo({ prov, size }: { prov?: string | null; size?: number }) 
         <svg className="rt-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
           <path d={d} />
         </svg>
-      ) : (
+      ) : s.mono ? (
         <span className="rt-mono">{s.mono}</span>
+      ) : (
+        // No brand path and no legacy mono tile: the neutral hexagon icon.
+        // Letters are banned as a fallback everywhere in this app.
+        <svg className="rt-logo-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d={HEXAGON_PATH} />
+        </svg>
       )}
     </span>
   );

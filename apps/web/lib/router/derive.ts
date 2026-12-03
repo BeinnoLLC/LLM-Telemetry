@@ -44,6 +44,8 @@ export function rtHue(t: string): number {
 export interface RtLogoSpec {
   svg: string;
   mono: string;
+  /** true = render the neutral hexagon instead of a letter tile. */
+  hexagon?: boolean;
   c: string;
   name: string;
 }
@@ -65,11 +67,28 @@ export const RT_LOGO: Record<string, RtLogoSpec> = {
   moa: { svg: "", mono: "⬡", c: "--prov-moa", name: "Mixture of agents" },
 };
 
+// The payload spells the Grok provider several ways (slot "grok-code",
+// slug "x-ai", domain "x.ai"); they all mean the xai entry.
+const PROV_ALIAS: Record<string, string> = {
+  grok: "xai",
+  "x-ai": "xai",
+  "x.ai": "xai",
+  google: "gemini",
+  ollama: "local",
+};
+
 export function rtLogoSpec(prov: string | null | undefined): RtLogoSpec {
+  const key = PROV_ALIAS[prov || ""] || prov || "";
   return (
-    RT_LOGO[prov || ""] || {
+    RT_LOGO[key] || {
+      // Unknown providers get the neutral hexagon, never a letter tile: the
+      // legacy `prov.slice(0, 2).toUpperCase()` fallback turned a model-name
+      // guess into a "CL" monogram, which is a hard-rule regression. Known
+      // entries keep their spec (incl. the legacy mono tiles for nous /
+      // fireworks / moa, as the legacy router table shows them).
       svg: "",
-      mono: (prov || "?").slice(0, 2).toUpperCase(),
+      mono: "",
+      hexagon: true,
       c: "--prov-unknown",
       name: prov || "unknown",
     }

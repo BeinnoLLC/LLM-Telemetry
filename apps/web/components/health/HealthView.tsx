@@ -8,8 +8,7 @@
 // hide, exactly as the legacy hidden flags did.
 import Link from "next/link";
 
-import { RtLogo } from "@/components/router/RouterView";
-import { providerOf } from "@/lib/home-board/provider-icons";
+import { ProvMark, provMarkFor } from "@/lib/home-board/rt-mark";
 import {
   FAILTRACK,
   colorOf,
@@ -67,11 +66,14 @@ export default function HealthView({
   profileKey,
   profile,
   project,
+  provmap,
 }: {
   data: AnalyticsData;
   profileKey: string | null;
   profile: HealthProfile | undefined;
   project: string;
+  /** views.js MODEL_PROV: billing evidence rows -> short model -> prov key. */
+  provmap?: Record<string, string> | null;
 }) {
   const H: HealthRow[] = (
     // views.js:2405-2420 — zero-call rows dropped; a filtered project scopes
@@ -221,7 +223,7 @@ export default function HealthView({
                     style={{ width: 172, color: colorOf(short(h.model)) }}
                     title={short(h.model)}
                   >
-                    <RtLogo prov={providerOf(h.model || "")} size={14} />{" "}
+                    <ProvMark prov={provMarkFor(provmap, h.model)} size={14} />{" "}
                     {short(h.model)}
                   </div>
                   <div
@@ -302,7 +304,7 @@ export default function HealthView({
         {/* Filter chips are built from the data, so a kind only appears when
             it actually occurred; counts make a burst obvious before you read
             a row. Interactive: HealthClient. */}
-        <HealthClient failures={F} />
+        <HealthClient failures={F} provmap={provmap} />
       </div>
 
       {/* P9-04 (#81): session-lifecycle panel — compression-pressure sessions
@@ -554,7 +556,7 @@ export default function HealthView({
                   deleg.models.map((m, i) => (
                     <div className="drow" key={i}>
                       <div className="dname" title={m.model}>
-                        <RtLogo prov={providerOf(m.model)} size={14} />{" "}
+                        <ProvMark prov={provMarkFor(provmap, m.model)} size={14} />{" "}
                         {short(m.model)}
                       </div>
                       <div className="dbar">
@@ -625,7 +627,7 @@ export default function HealthView({
                         {r.goal}
                       </div>
                       <div className="muted text-[length:var(--fs-xs)]">
-                        <RtLogo prov={providerOf(r.model)} size={12} />{" "}
+                        <ProvMark prov={provMarkFor(provmap, r.model)} size={12} />{" "}
                         {short(r.model)} · {r.when}
                         {r.why ? ` · ${r.why}` : ""}
                       </div>

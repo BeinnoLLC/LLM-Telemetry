@@ -1,7 +1,9 @@
-// LLMTELEMET-130 (T-24): Router view page. Loads router-data.json server-side
-// (no network, no collectors) and renders the ported Router view. The sub-page
-// is a `?page=` param; the legacy dashboard's `?q=` filter is honoured so
-// bookmarks keep working.
+// T-24: Router view page. Loads router-data.json server-side (no network, no
+// collectors) and renders the ported Router view. The sub-page is a `?page=`
+// param; the legacy dashboard's `?q=` filter is honoured so bookmarks keep
+// working. Scope: the whole fleet — the Router tab on the legacy page renders
+// every profile in the payload, and the profile count in the filter bar keeps
+// that explicit; there is no per-profile router view to deep-link.
 import RouterClient from "@/components/router/RouterClient";
 import RouterView from "@/components/router/RouterView";
 import { loadRouterData } from "@/lib/router/load";

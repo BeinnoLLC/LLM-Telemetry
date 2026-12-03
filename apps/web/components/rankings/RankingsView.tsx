@@ -1,11 +1,10 @@
-// T-24: Rankings view port (views.js renderRankings, LST-196/239/243 region).
+// T-24: Rankings view port (views.js renderRankings, its 239/243 region).
 // Server component mirroring the legacy card: header with the freshness pill,
 // segmented window chooser (client radio group), and the top-N table with the
 // pinned "Other" row. Unavailable boards say which timer to inspect and why
 // the collector failed — never a guessed empty board.
 import RankingsSeg from "@/components/rankings/RankingsSeg";
-import { RtLogo } from "@/components/router/RouterView";
-import { providerOf } from "@/lib/home-board/provider-icons";
+import RankingsTable from "@/components/rankings/RankingsTable";
 import { fmt } from "@/lib/rankings/derive";
 import {
   freshness,
@@ -45,24 +44,43 @@ function ErrorCard({
   );
 }
 
+// The payload's own reason, surfaced in every error branch (the window-missing
+// branch used to swallow it): a stale collector message must be readable
+// without opening the raw JSON file.
+function payloadReason(data: RankingsData | null): string {
+  const le = data?.last_error;
+  if (le)
+    return `${le.reason || "collector failed"}${le.at ? ` (at ${le.at})` : ""}${le.detail ? ` — ${le.detail}` : ""}`;
+  return data?.detail || "";
+}
+
 export default function RankingsView({
   data,
   span,
+  provmap,
 }: {
   data: RankingsData;
   span?: string;
+  /** views.js MODEL_PROV: billing evidence rows -> short model -> prov key. */
+  provmap?: Record<string, string> | null;
 }) {
   if (!data || data.status !== "ok" || !data.views) {
-    const le = data?.last_error;
-    const why = le
-      ? `${le.reason || "collector failed"}${le.at ? ` (at ${le.at})` : ""}`
-      : data?.detail ||
-        "Set OPENROUTER_API_KEY and run the rankings collector; nothing is shown rather than a guess.";
-    return <ErrorCard why={why} lastError={le ? why : ""} asOf={data?.as_of} />;
+    const why =
+      data?.detail ||
+      (data?.last_error
+        ? payloadReason(data)
+        : "Set OPENROUTER_API_KEY and run the rankings collector; nothing is shown rather than a guess.");
+    return <ErrorCard why={why} lastError={payloadReason(data)} asOf={data?.as_of} />;
   }
   const { id, wins } = pickWindow(data, span);
   if (!id)
-    return <ErrorCard why="collector payload carries no usable window" lastError="" />;
+    return (
+      <ErrorCard
+        why="collector payload carries no usable window"
+        lastError={payloadReason(data)}
+        asOf={data.as_of}
+      />
+    );
   const cur: RankingsWindow = data.views?.[id] || {
     days: 0,
     start: "",
@@ -94,65 +112,7 @@ export default function RankingsView({
         </div>
         <RankingsSeg wins={wins} current={id} />
       </div>
-      <table className="rk-table">
-        <thead>
-          <tr>
-            <th className="lbl rk-th-l">#</th>
-            <th className="lbl rk-th-l">Model</th>
-            <th className="lbl rk-th-r">Tokens</th>
-            <th className="lbl rk-th-l">Share</th>
-            <th className="lbl rk-th-r">
-              <span
-                title="Each row compares the second half of the selected window against its first half, in share-of-tokens percentage points — that is what collect_rankings.py computes, so it is not always a 7-day trend."
-                style={{ cursor: "help", borderBottom: "1px dotted currentColor" }}
-              >
-                Trend ⓘ
-              </span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} className={r.other ? "rk-other" : undefined} data-pin={r.other ? "end" : undefined}>
-              <td className="muted">{r.rank}</td>
-              <td title={r.fullName}>
-                <RtLogo prov={providerOf(r.fullName)} size={16} /> {r.model}
-                {r.other ? (
-                  <span
-                    className="muted"
-                    title={`${r.otherModels} more ranked models plus the long tail, outside this board's top ${ntop}`}
-                  >
-                    {" "}
-                    ({r.otherModels} more)
-                  </span>
-                ) : null}
-              </td>
-              <td className="num">{r.tokens}</td>
-              <td>
-                <span className="bar">
-                  <span
-                    className={r.other ? "muted" : undefined}
-                    style={{ width: `${r.share.toFixed(1)}%`, background: r.barColor }}
-                  />
-                </span>{" "}
-                {r.shareText}
-              </td>
-              <td className="num">
-                {r.trend ? (
-                  <span
-                    style={{ color: r.trend.tone === "ok" ? "var(--z-ok)" : r.trend.tone === "bad" ? "var(--z-bad)" : undefined }}
-                    title={r.trend.title}
-                  >
-                    {r.trend.text}
-                  </span>
-                ) : (
-                  <span className="muted">—</span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <RankingsTable rows={rows} ntop={ntop} provmap={provmap} />
       <div className="muted rk-sub" style={{ marginTop: 8 }}>
         {data.attribution?.url || ""}
       </div>

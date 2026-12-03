@@ -26,6 +26,8 @@ export interface RankingsWindow {
 export interface RankingsLastError {
   reason?: string;
   at?: string;
+  // the collector's raw message, when it carries more than the reason label
+  detail?: string;
 }
 
 export interface RankingsData {

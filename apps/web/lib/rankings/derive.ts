@@ -1,35 +1,13 @@
 // T-24: derivation for the Rankings view, ported from views.js renderRankings
 // (3525-3731). Pure functions; the legacy formulas (window pick, freshness
 // state, trend tone, share bar colour rotation) carry over unchanged.
+// Display formatters (fmt/ago/short) are re-exports of the one shared copy in
+// lib/home-board/format.ts — the legacy page keeps palette.js's fmt/ago/short
+// and the port must not grow a second rounding table.
 import type { RankingsData, RankingsRow, RankingsWindow } from "./types";
+import { ago, fmt, short } from "@/lib/home-board/format";
 
-// palette.js fmt — K/M/B with one decimal, identical rounding.
-export function fmt(n: number): string {
-  const v = +n || 0;
-  for (const [u, d] of [
-    ["B", 1e9],
-    ["M", 1e6],
-    ["K", 1e3],
-  ] as const)
-    if (v >= d) return (v / d).toFixed(1) + u;
-  return String(Math.round(v));
-}
-
-// palette.js ago — seconds → s/m/h/d, identical boundaries.
-export function ago(s: number): string {
-  return s < 60
-    ? `${s}s`
-    : s < 3600
-      ? `${Math.round(s / 60)}m`
-      : s < 172800
-        ? `${Math.round(s / 3600)}h`
-        : `${Math.round(s / 86400)}d`;
-}
-
-// palette.js short — model name's last path segment.
-export function short(m: string | null | undefined): string {
-  return m == null ? "" : String(m).split("/").pop() || "";
-}
+export { ago, fmt, short };
 
 export const RANKING_WINDOWS = ["day", "week", "month"] as const;
 export type RankingWindowId = (typeof RANKING_WINDOWS)[number];
@@ -40,7 +18,8 @@ export function windowLabel(id: string): string {
 }
 
 // views.js:3640-3642 — available windows in the payload; ?span= wins only if
-// the payload carries it, else the first available window.
+// the payload carries it. Default is week (views.js:3532: the legacy window
+// state seeds at 'week'), else the first available window.
 export function pickWindow(
   data: RankingsData,
   span: string | undefined,
@@ -49,10 +28,10 @@ export function pickWindow(
   const wins = RANKING_WINDOWS.filter((k) => views[k]).map(String);
   if (!wins.length) return { id: "", wins };
   if (span && wins.includes(span)) return { id: span, wins };
-  return { id: wins[0], wins };
+  return { id: wins.includes("week") ? "week" : wins[0], wins };
 }
 
-// views.js:3656-3661 — freshness: amber past 48 h, the LST-196 cut.
+// views.js:3656-3661 — freshness: amber past 48 h.
 export function freshness(
   data: RankingsData,
 ): { age: number | null; state: "unknown" | "fresh" | "old"; label: string } {

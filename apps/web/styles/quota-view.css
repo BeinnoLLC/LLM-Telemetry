@@ -1,4 +1,4 @@
-/* T-24: Quota view port (quotaview.js, LLMTELEMET-267). The .qv-* block is
+/* T-24: Quota view port (quotaview.js). The .qv-* block is
    the verbatim legacy styling from dashboard.css (1617-1793), ported as-is so
    the numbers and layout cannot drift from the Python dashboard. Tokens only
    - no hex literals. The shared .rt-* card classes come from router-view.css. */

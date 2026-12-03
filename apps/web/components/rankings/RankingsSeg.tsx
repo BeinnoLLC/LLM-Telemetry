@@ -1,7 +1,9 @@
-// T-24: the rankings window chooser as a real radio group (LST-196): buttons
-// with aria-checked, one tab stop, arrow-key movement — ported from the
-// legacy .seg keydown handler. Choosing a window updates ?span= in the URL,
-// which the server render honours, so links restore the window.
+// T-24: the rankings window chooser as a real radio group: buttons with
+// aria-checked, one tab stop, arrow-key movement — ported from the legacy
+// .seg keydown handler. Clicking a button and choosing one from the keyboard
+// both update ?span= in the URL, which the server render honours, so links
+// restore the window. week is the default window (views.js:3532), so its
+// button restores the bare /rankings URL.
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -16,10 +18,11 @@ export default function RankingsSeg({
   current: string;
 }) {
   const router = useRouter();
+  const push = (k: string) =>
+    router.push(k === "week" ? "/rankings" : `/rankings?span=${k}`);
   const move = (dir: 1 | -1) => {
     const i = wins.indexOf(current);
-    const next = wins[(i + dir + wins.length) % wins.length];
-    router.push(next === "week" ? "/rankings" : `/rankings?span=${next}`);
+    push(wins[(i + dir + wins.length) % wins.length]);
   };
   return (
     <div className="seg" role="radiogroup" aria-label="Ranking window">
@@ -32,6 +35,7 @@ export default function RankingsSeg({
           aria-checked={k === current}
           tabIndex={k === current ? 0 : -1}
           data-rk-window={k}
+          onClick={() => push(k)}
           onKeyDown={(e) => {
             if (KEYS_RIGHT.includes(e.key)) {
               e.preventDefault();

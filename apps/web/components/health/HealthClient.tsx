@@ -8,8 +8,7 @@
 // "all" (views.js:2705-2706).
 import { useMemo, useState } from "react";
 
-import { RtLogo } from "@/components/router/RouterView";
-import { providerOf } from "@/lib/home-board/provider-icons";
+import { ProvMark, provMarkFor } from "@/lib/home-board/rt-mark";
 import {
   colorOf,
   failMsgHuman,
@@ -48,7 +47,7 @@ function sortValues(
   return String(a).localeCompare(String(b));
 }
 
-export default function HealthClient({ failures }: { failures: FailureEvent[] }) {
+export default function HealthClient({ failures, provmap }: { failures: FailureEvent[]; provmap?: Record<string, string> | null }) {
   // Stable identity for the memo deps: the prop array is rebuilt by the
   // server render each navigation, but the memos below must not re-fire on
   // an identical payload identity.
@@ -238,7 +237,7 @@ export default function HealthClient({ failures }: { failures: FailureEvent[] })
                 style={{ color: colorOf(short(g.model)) }}
                 title={short(g.model)}
               >
-                <RtLogo prov={providerOf(g.model)} size={14} /> {short(g.model)}
+                <ProvMark prov={provMarkFor(provmap, g.model)} size={14} /> {short(g.model)}
               </span>
               <span className="muted shrink-0 text-[length:var(--fs-xs)] fwhen">
                 {g.n > 1 && g.first.slice(5, 16) !== g.last.slice(5, 16)
