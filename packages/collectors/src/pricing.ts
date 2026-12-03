@@ -21,6 +21,7 @@ export const NOUS_PREFIX = "nous:";
 export const PROVIDER_CLASS: Record<string, string> = {
   fireworks: "metered",
   openrouter: "metered",
+  xai: "metered",
   deepseek: "metered",
   anthropic: "subscription",
   "opencode-go": "subscription",
@@ -52,6 +53,7 @@ const ZEN_FREE_MODELS = new Set([
   "jev-1.13-free", "big-pickle", "beam-free",
 ]);
 const MODEL_CLASS_FALLBACK: Array<[string, string]> = [
+  ["grok-", "metered"],
   ["claude-", "subscription"], ["glm-", "subscription"],
   ["deepseek-v4.1-flash", "subscription"], ["gpt-5", "subscription"],
   ["gpt-6", "subscription"],
@@ -95,6 +97,8 @@ export const WEB_RATES: Record<string, [number, number, number]> = {
   "nemotron-3-super": [0.30, 2.40, 0.0],
   "nemotron-3-ultra": [0.60, 2.40, 0.0],
   "qwen3.5:397b": [0.60, 3.60, 0.0],
+  "grok-4": [3.00, 15.00, 0.75],
+  "grok-code-fast-1": [0.20, 1.50, 0.02],
 };
 
 export const ALIASES: Record<string, string> = {
@@ -136,7 +140,15 @@ export const ALIASES: Record<string, string> = {
   "nemotron-3-ultra": "nvidia/nemotron-3-ultra-550b-a55b",
   "gpt-oss:20b": "openai/gpt-oss-20b",
   "gpt-oss:120b": "openai/gpt-oss-120b",
+  "grok-4": "x-ai/grok-4",
+  "grok-code-fast-1": "x-ai/grok-code-fast-1",
 };
+
+const VENDOR_CANON: Record<string, string> = { "x-ai": "xai", "x.ai": "xai", xai: "xai" };
+
+function canonVendor(slug: string): string {
+  return VENDOR_CANON[slug] ?? slug;
+}
 
 export function isFreeTier(model: string | null): boolean {
   const m = (model ?? "").trim().toLowerCase();
@@ -318,6 +330,8 @@ export function priceRow(
       prov = "anthropic";
     } else if (url.includes("nousresearch.com")) {
       prov = "nous";
+    } else if (url.includes("api.x.ai") || url.includes("grok.com")) {
+      prov = "xai";
     } else if (url.includes("ollama.com")) {
       prov = "ollama-cloud";
     } else if (localPatterns.some((h) => h !== "" && url.includes(h.toLowerCase()))) {
@@ -453,17 +467,18 @@ export function servingProviderHint(model: string | null, catalog: Record<string
   const lm = m.toLowerCase();
   if (lm.startsWith("nous:") || (catalog && catalog["nous:" + m])) return "nous";
   if (lm.startsWith("accounts/fireworks/")) return "fireworks";
-  if (m.includes("/")) return (String(m).split("/", 1)[0] as string).toLowerCase();
+  if (m.includes("/")) return canonVendor((String(m).split("/", 1)[0] as string).toLowerCase());
   const oid = ALIASES[m];
   const resolved = oid || (catalog && (catalog[m] ? m : null)) || resolveCatalogId(m, catalog as Catalog);
   if (resolved && String(resolved).toLowerCase().startsWith("accounts/fireworks/")) return "fireworks";
   if (resolved && !String(resolved).startsWith(NOUS_PREFIX)) {
-    return (String(resolved ?? "").split("/", 1)[0] as string).toLowerCase();
+    return canonVendor((String(resolved ?? "").split("/", 1)[0] as string).toLowerCase());
   }
   const WEB = WEB_RATES || {};
   const RO = RATE_OVERRIDES || {};
   if (WEB[lm] || RO[lm]) {
     if (lm.endsWith(":cloud") || lm.endsWith("-cloud")) return "ollama-cloud";
+    if (lm.startsWith("grok")) return "xai";
     if (lm.startsWith("gpt-")) return "openai";
     if (lm.startsWith("kimi-")) return "moonshotai";
     if (lm.startsWith("minimax-")) return "minimax";
