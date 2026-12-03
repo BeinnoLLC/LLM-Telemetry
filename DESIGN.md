@@ -396,7 +396,7 @@ components:
   table-header:                          # .dt th (dashboard.css:2005) / .lvh (dashboard.css:1906)
     textColor: "{colors.muted}"
     typography: "{typography.lbl}"
-  table-row:                             # .dt rows (readable 52px rows)
+  table-row:                             # .dt rows (52px rows)
     height: 52px
   table-row-compact:                     # :root[data-density=compact] (dashboard.css:2003)
     height: 36px
@@ -435,7 +435,7 @@ components:
 
 ## Overview
 
-Shared Beinno basics (logo use, promo videos in English and Egyptian Arabic) apply as written in the `beinno-design-system` skill. This app ships an inline `◈`/SVG brandmark and the wordmark “LLM Telemetry” in `dashboard.html:16,23-25`; there is no external logo asset.
+Shared Beinno basics (logo use, promo videos in English and Egyptian Arabic) apply as written in the shared internal Beinno design-system guidelines. This app ships an inline `◈`/SVG brandmark and the wordmark “LLM Telemetry” in `dashboard.html:16,23-25`; there is no external logo asset.
 
 LLM-Telemetry is Beinno's internal operations board for its LLM fleet: token usage,
 cost, live agent sessions, Ollama host load, router/quota state, logs, and the two
@@ -893,7 +893,7 @@ resolved, mismatch 2 open).
 
 ### Life view — task-queue jars (`web/js/flow.js`)
 
-Anatomy (`dashboard.html:165-168`, dashboard.css:830-977): `.qtrain` = three glass jars
+Anatomy (`src/llm_telemetry/web/dashboard.html:165-168`, dashboard.css:830-974): `.qtrain` = three glass jars
 in a 3-column grid (1 column at `<=900px`), each `.qt-sec` = `.qt-lid` + `.qt-name` +
 `.qt-n` count + `.qt-body` (glass silhouette, liquid `--fill` with wave) + `.qt-cars`
 (ball pit) + legend.
@@ -910,7 +910,7 @@ in a 3-column grid (1 column at `<=900px`), each `.qt-sec` = `.qt-lid` + `.qt-na
 - The three jars are **Depot** (requests queued at an Ollama host), **On the line**
   (running sessions) and **Yard** (finished sessions). There is **no "oven" element** in
   the code — Depot / On the line / Yard are the canonical names (`flow.js:14-17`,
-  `aria-label="Depot: waiting"` etc. `dashboard.html:166-168`).
+  `aria-label="Depot: waiting"` etc. `src/llm_telemetry/web/dashboard.html:166-168`).
 - Per-jar accent `--jc` (dashboard.css:832-834) drives the lid border, name tint and
   liquid: Depot `var(--muted)` (light: `color-mix(in srgb,var(--jar-edge) 70%,var(--muted))`,
   dashboard.css:2237), On the line `var(--z-ok)`, Yard `var(--accent)`. It is the ONLY
@@ -984,8 +984,8 @@ scream audio, raw colours, letters as provider marks.
 
 The standalone `beinno-hive` page (one ~2,455-line file with a single inline `<style>`,
 living in a separate internal workspace, not in this repo) is reference material for the
-in-app Hive tab. It runs as its own deployed service and is kept unchanged; all Hive work
-happens in the in-app tab.
+in-app Hive tab. Read-only reference: do not edit it or restart its service; retiring it
+needs the owner's explicit OK. All Hive work happens in the in-app tab.
 
 - Its `:root` (`--bg:#05060a; --fg:#f5f5f5; --mute:#8a8f9a; --card:#0f1118`, note the
   `--mute` spelling vs `--muted`) matches the dark tokens exactly; borders `#1d2130` /
@@ -1032,7 +1032,7 @@ Don't:
   **proposed** `--z-*-text`, below) for text on surfaces.
 - Bake theme-specific colours (`bg-white`/`text-black` behaviour); semantic tokens only.
 - Rename tokens to look nicer — agents grep these names.
-- Fix unrelated code-vs-spec drift in a feature PR: report it (Known mismatches → Plane).
+- Fix unrelated code-vs-spec drift in a feature PR: report it (Known mismatches → an issue to the maintainers).
 
 ## Motion
 
@@ -1183,7 +1183,7 @@ The UI-graphic pair `--border-input` carries its 3:1 bar in the Required column.
 8. `AGENTS.md`/`CLAUDE.md` are protected agent-instruction files — headless runs must not
    write them; leave that to an approved interactive pass.
 9. When code and this file disagree and your change doesn't need to settle it, do not fix
-   it in your PR — report it for a Plane ticket (plane.beinno.com is the ONLY ticket system).
+   it in your PR — report it in an issue to the maintainers.
 
 ## Known mismatches
 
@@ -1254,8 +1254,9 @@ sections cite these numbers. `RESOLVED` means verified in this wave; do not re-o
 25. **Standalone Hive drifts from tokens.css, no light theme** — **DEFERRED / out of
     scope** — the standalone page uses `#2a2f40`/`#9aa4b8` (189),
     `Impact,"Arial Black"` (121), 9 radius one-offs, missing `Roboto`, permanently dark.
-    Different project; not touched in this pass. Reconcile during the Hive
-    move if the product owner asks. *tracked as an open ticket*
+    Different project, kept as a read-only reference; not touched in this pass. Reconcile
+    during the Hive move if the owner asks (retiring it needs the owner's explicit OK).
+    *tracked as an open ticket*
 
 ### Lint alpha-contrast warnings (representation artifacts, not numbered mismatches)
 
