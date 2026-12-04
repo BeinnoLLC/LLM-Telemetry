@@ -1,0 +1,214 @@
+/*
+ * T-25 RUN A: Settings view styles. Blocks are carried over from
+ * src/llm_telemetry/web/css/dashboard.css (setnav/setgrid/setf/setbtn/
+ * setderiv/setfacts) with no hex literals.
+ */
+
+.setnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.75rem;
+}
+
+.setnav button {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: 0.25rem 0.625rem;
+}
+
+.setnav button:hover {
+  color: var(--fg);
+  border-color: var(--accent);
+}
+
+.set-card {
+  padding: 1rem;
+  margin-bottom: 0.875rem;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.set-src {
+  font-size: var(--fs-xs);
+}
+
+.set-note {
+  margin: 0.375rem 0 0.625rem;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.setgrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.setf {
+  min-width: 200px;
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.setl {
+  font-size: var(--fs-xs);
+}
+
+.setin {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.setin input[type="number"] {
+  min-height: 36px;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  width: 110px;
+}
+
+.setin input[type="range"] {
+  flex: 1 1 auto;
+}
+
+.setin input[type="file"] {
+  max-width: 200px;
+  font-size: var(--fs-xs);
+}
+
+.seth,
+.sethint {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.setderiv {
+  margin: 0.625rem 0;
+  font-size: var(--fs-xs);
+}
+
+.setbtn {
+  min-height: 36px;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-xs);
+}
+
+.setbtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.setbtn-off {
+  color: var(--muted);
+}
+
+.setmsg[data-kind="ok"] {
+  color: var(--z-ok);
+}
+
+.setmsg[data-kind="err"] {
+  color: var(--z-bad);
+}
+
+.setbad {
+  color: var(--z-bad);
+}
+
+.setok {
+  color: var(--z-ok);
+}
+
+.set-table {
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+}
+
+.set-table th,
+.set-table td {
+  padding: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.set-table .text-right {
+  text-align: right;
+}
+
+.setfacts2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.setlist {
+  margin: 0;
+  padding-left: 1rem;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.setlist li {
+  margin-bottom: 0.25rem;
+}
+
+.setdot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.setcustom {
+  margin-left: 0.5rem;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.set-hue {
+  min-width: 64px;
+}
+
+.setlogo {
+  border-radius: 999px;
+}
+
+.setlogo-fallback {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mb-1 {
+  margin-bottom: 0.25rem;
+}
