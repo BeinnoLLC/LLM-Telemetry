@@ -1,0 +1,88 @@
+/*
+ * T-25 RUN A: Orchestration view styles. Blocks are carried over from
+ * src/llm_telemetry/web/css/dashboard.css:2164-2172 with no hex literals.
+ */
+
+.orch-card {
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.orch-empty {
+  padding: 1rem;
+}
+
+.orch-svg {
+  width: 100%;
+  min-width: 480px;
+  height: auto;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.orch-svg:active {
+  cursor: grabbing;
+}
+
+.orch-edge {
+  fill: none;
+  stroke: var(--muted);
+  opacity: 0.7;
+}
+
+.orch-head {
+  fill: var(--muted);
+}
+
+.orch-arrow {
+  fill: var(--muted);
+}
+
+.orch-lbl {
+  fill: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.orch-node rect {
+  fill: transparent;
+  stroke-width: 1.5;
+}
+
+.orch-name {
+  fill: currentColor;
+  font-size: var(--fs-xs);
+}
+
+.orch-kind {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.orch-zoomrow {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+}
+
+.zoomctl {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.zoomctl button {
+  min-width: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-sm);
+  padding: 2px 8px;
+}
+
+.zoomctl button:hover {
+  color: var(--fg);
+  border-color: var(--accent);
+}

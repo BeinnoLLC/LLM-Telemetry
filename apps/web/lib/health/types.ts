@@ -148,6 +148,9 @@ export interface AnalyticsData {
   generated?: string;
   stale?: Stale;
   profiles?: Record<string, HealthProfile>;
+  // build_dashboard.py:70 — the orchestration graph rides on the same
+  // analytics artifact (detect_orchestration.py output shape unchanged).
+  orchestration?: import("@/lib/orchestration/types").Orchestration;
 }
 
 export interface HealthSnapshot {
