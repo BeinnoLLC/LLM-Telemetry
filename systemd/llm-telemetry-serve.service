@@ -6,6 +6,8 @@ After=network.target
 # Type=exec, not simple: systemd then reports a bind failure (port in use) as a
 # start failure instead of pretending the unit came up fine.
 Type=exec
+# Reported by GET /api/health as service llm-telemetry-prod.
+Environment=APP_ENV=prod
 ExecStart=%h/.local/bin/llm-telemetry serve
 Restart=on-failure
 RestartSec=3

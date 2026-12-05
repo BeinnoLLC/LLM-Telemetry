@@ -49,6 +49,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from . import config as C
 from . import hive as H
+from . import __version__ as APP_VERSION
 from urllib.parse import parse_qs, urlsplit
 
 DIRECTORY = str(C.get().reports_dir)
@@ -61,6 +62,25 @@ SETTINGS = {
     "analytics_rebuild_interval_s": (10.0, 600.0),
 }
 HEADER = "X-LLM-Telemetry"
+
+# GET /api/health -- public liveness + version probe (Hazem, 2026-12-05).
+# {"status":"ok","service":"llm-telemetry-<env>","version":"<__version__>"}.
+# No DB, no secrets, no hostnames, no loopback/header guard (it is read-only
+# and carries nothing private), and Cache-Control: no-store. <env> comes from
+# the existing deploy env vars APP_ENV then NODE_ENV (production/development
+# are shortened to prod/dev); with neither set it reads "dev" so an
+# unconfigured box never claims to be production. The version has one source:
+# llm_telemetry.__version__.
+HEALTH_SERVICE = "llm-telemetry"
+_ENV_ALIASES = {"production": "prod", "development": "dev"}
+
+
+def health_payload(environ=None):
+    env = os.environ if environ is None else environ
+    raw = (env.get("APP_ENV") or env.get("NODE_ENV") or "dev").strip().lower()
+    label = _ENV_ALIASES.get(raw, raw)
+    label = "".join(ch for ch in label if ch.isalnum() or ch in "-_")[:16] or "dev"
+    return {"status": "ok", "service": f"{HEALTH_SERVICE}-{label}", "version": APP_VERSION}
 
 # LST-200: POST /api/refresh — the manual "rebuild now" button.
 #
@@ -390,8 +410,19 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         finally:
             _hive_release()
 
+    def _health(self):
+        data = json.dumps(health_payload(), separators=(",", ":")).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/api/health":
+            return self._health()
         if url.path == "/api/hive":
             return self._hive(parse_qs(url.query))
         if url.path == "/api/hive/stream":
