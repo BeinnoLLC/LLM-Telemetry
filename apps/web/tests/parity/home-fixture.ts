@@ -40,6 +40,44 @@ function sourceStamp(): string {
   return hash.digest("hex");
 }
 
+// T-25 RUN A (LLMTELEMET-296): the repo sample has NO kanban-data.json, so
+// both sides would only ever compare the empty state. This hand-written
+// fixture (schema from collect_kanban.py:59-64 board_payload; schema_version
+// stamped like collect_kanban stamp()) is written into the FIX dir before the
+// Python build so one non-empty board is baked into dashboard.html's DATA and
+// served to the Next page. The collected_at value is unused by the renderer.
+const KANBAN_FIXTURE = {
+  schema_version: 3,
+  collected_at: 1790000000,
+  boards: [
+    {
+      name: "demo",
+      total: 7,
+      counts: { triage: 0, todo: 1, running: 2, blocked: 0, done: 3 },
+      columns: [
+        { status: "triage", count: 0, tasks: [] },
+        {
+          status: "todo", count: 1, tasks: [
+            { id: "t-1", title: "First card", status: "todo", assignee: "hermes", priority: 1 },
+          ],
+        },
+        {
+          status: "running", count: 2, tasks: [
+            { id: "t-2", title: "Second card", status: "running", assignee: "", priority: null },
+            { id: "t-3", title: "Third card", status: "running", assignee: "pi", priority: 3 },
+          ],
+        },
+        { status: "blocked", count: 0, tasks: [] },
+        {
+          status: "done", count: 3, tasks: [
+            { id: "t-4", title: "Fourth card", status: "done", assignee: "hermes", priority: null },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 /** Copy the privacy-safe sample artifacts and freeze the Python page once.
  * Never writes examples/reports and never reads the live ~/.hermes reports. */
 export function ensureFixture(): string {
@@ -54,6 +92,8 @@ export function ensureFixture(): string {
   for (const name of readdirSync(samples)) {
     if (name.endsWith(".json")) copyFileSync(join(samples, name), join(FIX, name));
   }
+  // T-25 RUN A: the hand-written non-empty kanban board (see above).
+  writeFileSync(join(FIX, "kanban-data.json"), JSON.stringify(KANBAN_FIXTURE));
   cpSync(join(samples, "sessions"), join(FIX, "sessions"), { recursive: true });
   writeFileSync(
     join(FIX, "config.json"),
@@ -68,7 +108,10 @@ export function ensureFixture(): string {
       cwd: REPO_ROOT,
       encoding: "utf8",
       timeout: 120_000,
-      env: pythonSampleEnv(REPO_ROOT),
+      // The build reads its DATA through config.reports_dir; point it at the
+      // FIX copies (byte-identical to the samples) so the hand-written
+      // kanban-data.json above is baked into the page's embedded DATA.
+      env: { ...pythonSampleEnv(REPO_ROOT), LLM_TELEMETRY_CONFIG: join(FIX, "config.json") },
     },
   );
   if (built.status !== 0) {
