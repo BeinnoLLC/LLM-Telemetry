@@ -1,0 +1,70 @@
+/* T-25 RUN A (LLMTELEMET-296): Orchestration view styles, ported from
+   dashboard.css:2164-2172. Tokens only — no hex literals (tokens-guard). */
+.orch-card {
+  position: relative;
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.orch-empty {
+  padding: 1rem;
+}
+
+.orch-svg {
+  width: 100%;
+  min-width: 480px;
+  height: auto;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.orch-edge {
+  fill: none;
+  stroke: var(--muted);
+  opacity: 0.7;
+}
+
+.orch-head {
+  fill: var(--muted);
+}
+
+.orch-lbl {
+  fill: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.orch-node rect {
+  fill: var(--card, transparent);
+  stroke-width: 1.5;
+}
+
+.orch-name {
+  fill: var(--text, currentColor);
+  font-size: var(--fs-xs);
+}
+
+.orch-kind {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+/* zoom.js attachZoom controls, injected into the card by the Python build —
+   the Next graph renders them in JSX with the same .zoomctl contract. */
+.zoomctl {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.zoomctl button {
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ctl);
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0.25rem 0.5rem;
+}
