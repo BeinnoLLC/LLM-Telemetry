@@ -61,14 +61,28 @@ Verification run (`node scripts/soak-dualrun.mjs`, exit 0):
 {"ts":"2026-12-07T07:40:20.211Z","cycle":1,"artifactsCompared":11,"artifactsIdentical":11,"bytesIdentical":0,"divergences":[]}
 ```
 
-24h soak launched 2026-12-07T09:41:42+02:00:
+### First soak (PID 979338), stopped
+
+The first 24h soak (launched 09:41:42+02:00 at d2e6249, PID 979338) ran every case in one
+process. The ingest case is single-shot per process (pid-scoped db name, analyticsStore
+singleton), so cycle 2+ would report `ingest: unable to open database file` (10/11). It was
+stopped. Captures: `t28-soak-prev-d2e6249.jsonl` (its log), `t28-soak-before-fix.jsonl`
+(3-cycle reproduction: 11/11, 10/11, 10/11).
+
+### Fix: one child process per cycle
+
+Each cycle now runs in a fresh `node scripts/soak-dualrun.mjs --child-cycle <n>` process.
+3-cycle proof (`--cycles 3`, exit 0) in `t28-soak-after-fix.jsonl`: 11/11 on all three cycles.
+
+### 24h soak (current)
+
+Launched 2026-12-07T10:07:40+02:00 (previous log moved to `reports-node/soak-log.pre-fix.jsonl`):
 
 ```
 nohup node scripts/soak-dualrun.mjs --interval 1h --cycles 24 >> reports-node/soak-stdout.log 2>&1
-PID 979338
+PID 1236925
 log: reports-node/soak-log.jsonl   (stdout: reports-node/soak-stdout.log)
-first cycle: {"ts":"2026-12-07T07:41:42.323Z","cycle":1,"artifactsCompared":11,"artifactsIdentical":11,"bytesIdentical":0,"divergences":[]}
+first cycle: {"ts":"2026-12-07T08:07:50.387Z","cycle":1,"artifactsCompared":11,"artifactsIdentical":11,"bytesIdentical":0,"divergences":[]}
 ```
 
-`reports-node/` is gitignored. The 24h report is read later from the log above (the line
-before the soak's first cycle is the verification run).
+`reports-node/` is gitignored. The 24h report is read later from the log above.

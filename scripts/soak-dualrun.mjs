@@ -21,7 +21,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve, isAbsolute } from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -41,6 +41,14 @@ function parseDuration(s) {
 const outRoot = resolve(opt("--out", process.env.LLM_TELEMETRY_SOAK_DIR ?? join(repo, "reports-node")));
 const intervalMs = args.includes("--interval") ? parseDuration(opt("--interval", "1h")) : 0;
 const maxCycles = Number(opt("--cycles", intervalMs ? "24" : "1"));
+if (!Number.isInteger(maxCycles) || maxCycles < 1) {
+  console.error(`soak-dualrun: --cycles must be a positive integer (got ${opt("--cycles", "")})`);
+  process.exit(2);
+}
+// Each cycle runs in a fresh child process: the ingest case is single-shot per
+// process (analyticsStore singleton, pid-scoped db name), so reusing one process
+// fails cycle 2+ with "unable to open database file".
+const childCycle = args.includes("--child-cycle") ? Number(opt("--child-cycle", "0")) : 0;
 const logPath = join(outRoot, "soak-log.jsonl");
 
 const inside = (child, parent) => {
@@ -89,9 +97,28 @@ async function cycle(n) {
   return divergences.length === 0;
 }
 
+const crashLine = (n, error) =>
+  JSON.stringify({ ts: new Date().toISOString(), cycle: n, artifactsCompared: CASES.length, artifactsIdentical: 0, bytesIdentical: 0, divergences: [{ case: "*", status: "error", error }] }) + "\n";
+
+if (childCycle) {
+  let ok = false;
+  try {
+    ok = await cycle(childCycle);
+  } catch (e) {
+    mkdirSync(outRoot, { recursive: true });
+    appendFileSync(logPath, crashLine(childCycle, String(e?.message ?? e)));
+    console.error(`soak-dualrun cycle ${childCycle}: crashed: ${e?.message ?? e}`);
+  }
+  process.exit(ok ? 0 : 1);
+}
+
 let clean = true;
 for (let n = 1; n <= maxCycles; n++) {
-  clean = (await cycle(n)) && clean;
+  const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--out", outRoot, "--child-cycle", String(n)], { cwd: repo, stdio: "inherit" });
+  if (r.status !== 0) {
+    clean = false;
+    if (r.status === null) appendFileSync(logPath, crashLine(n, `child killed: ${r.signal ?? r.error}`));
+  }
   if (n < maxCycles && intervalMs) await new Promise((r) => setTimeout(r, intervalMs));
 }
 process.exit(clean ? 0 : 1);
