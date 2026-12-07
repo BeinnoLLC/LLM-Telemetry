@@ -49,6 +49,24 @@ address immediately to its left is used as the peer; `x-real-ip` is consulted
 only in this mode. Set `LLM_TELEMETRY_PEER_IP` to the proxy's address when the
 route cannot otherwise derive a reliable direct peer.
 
+## Bundle weight budget
+
+`next build` output is metered by `tests/unit/bundle-weight.test.ts` (ported
+from `tests/test_page_weight.py` in T-26). Sizes are gzipped bytes, i.e. what
+`next build` prints as "First Load JS". The budgets live in `ROUTE_BUDGETS_KB`
+in that test:
+
+| What | Today | Budget |
+|---|---|---|
+| Heaviest route (`/`) first-load JS | 121 KiB | 140 KiB |
+| Other page routes (as tabulated) | 101–119 KiB | 120–135 KiB |
+| API routes + `/[view]` (default) | 101 KiB | 120 KiB |
+| All route CSS, gzipped | 21 KiB | 40 KiB |
+
+Growth beyond a budget is a decision: trim it, or raise the constant **and**
+this table in the same commit. The test skips (with a visible skip) only when
+`.next` is absent — never when a build exists.
+
 ## Report-data endpoints
 
 `GET /api/sessions/[profile]/[id]` serves the raw bytes of
