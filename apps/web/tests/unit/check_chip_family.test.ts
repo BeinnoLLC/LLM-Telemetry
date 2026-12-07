@@ -13,10 +13,15 @@ const L = "tests/check_chip_family.js";
 const R = "blocked-for-cutover: apps/web has no select.chip/.combo-btn/base .chip/tap-target rule (dashboard.css not loaded)";
 
 describe("check_chip_family (legacy port)", () => {
+  // skip-reason: blocked-for-cutover: apps/web has no select.chip/.combo-btn/base .chip/tap-target rule (dashboard.css not loaded) (legacy tests/check_chip_family.js)
   it.skip(`${L} select.chip and .combo-btn same height var(--ctl-md): ${R}`, () => {});
+  // skip-reason: blocked-for-cutover: apps/web has no select.chip/.combo-btn/base .chip/tap-target rule (dashboard.css not loaded) (legacy tests/check_chip_family.js)
   it.skip(`${L} select.chip and .combo-btn same border-radius var(--radius-ctl): ${R}`, () => {});
+  // skip-reason: blocked-for-cutover: apps/web has no select.chip/.combo-btn/base .chip/tap-target rule (dashboard.css not loaded) (legacy tests/check_chip_family.js)
   it.skip(`${L} mobile tap-target exact block present, min-height/min-width 44px: ${R}`, () => {});
+  // skip-reason: blocked-for-cutover: apps/web has no select.chip/.combo-btn/base .chip/tap-target rule (dashboard.css not loaded) (legacy tests/check_chip_family.js)
   it.skip(`${L} base .chip has no display inline-flex / min-height, block found: ${R}`, () => {});
+  // skip-reason: blocked-for-cutover: apps/web has no select.chip/.combo-btn/base .chip/tap-target rule (dashboard.css not loaded) (legacy tests/check_chip_family.js)
   it.skip(`${L} mobile tap-target rule keeps select.chip padding-right 28px: ${R}`, () => {});
 
   it("no raw px border-radius in chip/combo rules (apps/web CSS)", () => {

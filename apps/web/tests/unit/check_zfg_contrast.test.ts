@@ -38,7 +38,9 @@ describe("check_zfg_contrast (legacy port)", () => {
       expect(r(tok(b, "card"), tok(b, "z-bad"))).toBeGreaterThanOrEqual(4.5);
     });
   }
+  // skip-reason: blocked-for-cutover, no .navbadge in apps/web (legacy tests/check_zfg_contrast.js)
   it.skip("tests/check_zfg_contrast.js light .navbadge.alert color:var(--card) in dashboard.css: blocked-for-cutover, no .navbadge in apps/web", () => {});
+  // skip-reason: blocked-for-cutover, no .navbadge in apps/web (legacy tests/check_zfg_contrast.js)
   it.skip("tests/check_zfg_contrast.js .navbadge.alert --z-bad fill + --card text in dashboard.css: blocked-for-cutover, no .navbadge in apps/web", () => {});
   it(".qv-astat.qv-bad pairs --card text with the --z-bad fill (quota-view.css)", () => {
     const q = read(join(WEB, "styles/quota-view.css"));

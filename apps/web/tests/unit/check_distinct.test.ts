@@ -37,6 +37,7 @@ describe("check_distinct (legacy port)", () => {
     });
     // REAL VIOLATION (reported, not fixed in Run B): same-family models share
     // one --prov-* token, so the closest pair has dE 0. Pinned with `.fails`.
+    // skip-reason: KNOWN VIOLATION (legacy tests/check_distinct.js)
     it.fails(`${theme}: every model pair is perceptually distinct (dE>=10) (KNOWN VIOLATION)`, () => {
       const [d, a, b] = worstPair(rgb);
       expect(d, `${a} vs ${b}`).toBeGreaterThanOrEqual(10);

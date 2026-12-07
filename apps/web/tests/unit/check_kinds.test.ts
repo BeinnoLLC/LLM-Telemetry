@@ -37,7 +37,10 @@ describe("check_kinds (legacy port)", () => {
       expect(dE(rgb.unavailable, bd)).toBeGreaterThan(25);
     });
   }
+  // skip-reason: blocked-for-cutover, apps/web colours kind chips inline from FKIND, no generated .k-* rules (legacy tests/check_kinds.js)
   it.skip(`${L} every kind has generated .k-<kind>{background;color} CSS matching FKIND: blocked-for-cutover, apps/web colours kind chips inline from FKIND, no generated .k-* rules`, () => {});
+  // skip-reason: needs jsdom component rendering (out of Run B scope) (legacy tests/check_kinds.js)
   it.skip(`${L} health rows rendered / 100%-failure row uses the red fail track / partial row keeps normal track: needs jsdom component rendering (out of Run B scope)`, () => {});
+  // skip-reason: needs jsdom component rendering (out of Run B scope) (legacy tests/check_kinds.js)
   it.skip(`${L} drawer chip is coloured: needs jsdom component rendering (out of Run B scope)`, () => {});
 });

@@ -98,6 +98,7 @@ describe("check_pi_live.js — PI workers on the live list", () => {
   // Legacy: getComputedStyle(piBadge).color !== hermesBadge colour (.pv-badge
   // tinted per kind). GAP: apps/web styles/home-live-table.css gives .lv-kind a
   // single colour for every kind, so this is not implemented in Next yet.
+  // skip-reason: GAP: Next .lv-kind has no per-kind colour (legacy tests/check_pi_live.js)
   it.skip("PI and Hermes badges are different colours (GAP: Next .lv-kind has no per-kind colour; legacy tests/check_pi_live.js:117-120)", () => {});
 
   it("an empty pi_live leaves no PI rows; sessions again bring them back", () => {

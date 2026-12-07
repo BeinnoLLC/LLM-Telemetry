@@ -44,6 +44,7 @@ describe("check_names.js — sizes", () => {
   });
   // FINDING: .lv-model-name is var(--fs-sm) = 14px in Next (legacy .lvmodel >= 15px).
   // Threshold kept, not lowered: skipped until the style is fixed.
+  // skip-reason: FINDING: Next .lv-model-name uses --fs-sm, floor 14px (legacy tests/check_names.js)
   it.skip(`live names >= 15px (FINDING: Next .lv-model-name uses --fs-sm, floor 14px; legacy ${L}:74)`, () => {
     const css = read("styles/home-live-table.css");
     const tok = fsOf(css, /\.lv-model-name\{[^}]*font-size:var\(--fs-(\w+)\)/);
@@ -62,6 +63,7 @@ describe("check_names.js — sizes", () => {
   it("detail names >= 14px", () => {
     expect(floor(fsOf(read("styles/detail-view.css"), /\.dt-modelname\{font-size:var\(--fs-(\w+)\)/)!)).toBeGreaterThanOrEqual(14);
   });
+  // skip-reason: GAP: no nav drawer .evm log lines in Next (legacy tests/check_names.js)
   it.skip(`drawer model names / drawer names >= 12.5px (GAP: no nav drawer .evm log lines in Next; legacy ${L}:98-105)`, () => {});
 });
 
@@ -75,7 +77,9 @@ describe("check_names.js — colour", () => {
   it("detail names coloured", () => {
     expect(read("components/detail/ModelTable.tsx")).toMatch(/dt-modelname" style=\{\{ color: colorOfModel\(/);
   });
+  // skip-reason: GAP: .lv-model-name inherits the row colour, no per-model colour (legacy tests/check_names.js)
   it.skip(`live names coloured (GAP: .lv-model-name inherits the row colour, no per-model colour; legacy ${L}:75)`, () => {});
+  // skip-reason: GAP: no drawer surface (legacy tests/check_names.js)
   it.skip(`drawer names coloured (GAP: no drawer surface; legacy ${L}:106)`, () => {});
 
   it("fixture has model names to check", () => expect(MODELS.length).toBeGreaterThan(0));
@@ -87,6 +91,7 @@ describe("check_names.js — colour", () => {
   });
   // FINDING: colorOfModel sends unmatched families (stepfun, big-pickle, local-small,
   // cloud-large, dead, nonexistent-local) to ONE --prov-unknown; legacy hashed them.
+  // skip-reason: FINDING: 6 fixture models fall back to --prov-unknown (legacy tests/check_names.js)
   it.skip(`no model uses the shared fallback grey (FINDING: 6 fixture models fall back to --prov-unknown; legacy ${L}:125)`, () => {
     expect(MODELS.filter((m) => colorOfModel(m) === FALLBACK)).toEqual([]);
   });

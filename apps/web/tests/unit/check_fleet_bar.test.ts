@@ -82,5 +82,6 @@ describe("check_fleet_bar.js — fleet bar component (absent in Next)", () => {
     ["hostile profile name is text in chip and dialog, no handler runs (4)", "273-281"],
     ["bot vs profile groups, group checkbox, search-filtered toggle, indeterminate, setSelectionRange, logo input (8)", "284-321"],
   ];
+  // skip-reason: GAP: no fleet bar component in apps/web (legacy tests/check_fleet_bar.js)
   for (const [what, lines] of skips) it.skip(`${what} (${GAP}; legacy ${L}:${lines})`, () => {});
 });

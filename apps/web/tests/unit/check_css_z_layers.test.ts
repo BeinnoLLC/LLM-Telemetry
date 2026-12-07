@@ -57,6 +57,7 @@ describe("check_css_z_layers (legacy port)", () => {
   it("apps/web TS/TSX: no raw zIndex >= 10, no undefined --layer-*", () => {
     expect(webCodeFiles().flatMap((f) => scan(rel(f), read(f)))).toEqual([]);
   });
+  // skip-reason: blocked-for-cutover, Next.js sets layers in CSS not via inline JS styles (legacy tests/check_css_z_layers.js)
   it.skip("tests/check_css_z_layers.js '--layer-* tokens are used in js': blocked-for-cutover, Next.js sets layers in CSS not via inline JS styles", () => {});
   it("--layer-* tokens are used in apps/web CSS", () => {
     const hits = webCssFiles().reduce(

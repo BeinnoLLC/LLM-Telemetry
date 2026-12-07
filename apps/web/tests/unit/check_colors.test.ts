@@ -40,11 +40,14 @@ describe("check_colors (legacy port)", () => {
   // provider family token, so models of one family share a colour
   // (e.g. claude-opus-4-8 and claude-opus-5 both get var(--prov-anthropic)).
   // `.fails` pins it: the test flips red once models get distinct colours.
+  // skip-reason: KNOWN VIOLATION: colours are per-family in apps/web (legacy tests/check_colors.js)
   it.fails("no two models share a colour (KNOWN VIOLATION: colours are per-family in apps/web)", () => {
     const rev: Record<string, string[]> = {};
     for (const m of MODELS) (rev[colorOfModel(m)] ||= []).push(m);
     expect(Object.values(rev).filter((ms) => ms.length > 1)).toEqual([]);
   });
+  // skip-reason: blocked-for-cutover, apps/web model colours are var(--prov-* (legacy tests/check_colors.js)
   it.skip(`${L} 'each model sits in its family hue' (hsl hue windows): blocked-for-cutover, apps/web model colours are var(--prov-*) tokens, not generated hsl() hues`, () => {});
+  // skip-reason: blocked-for-cutover, rendered-page assertion on dashboard.html (legacy tests/check_colors.js)
   it.skip(`${L} cost pulse (.costpulse wrapper, @keyframes cost-pulse): blocked-for-cutover, rendered-page assertion on dashboard.html; needs component rendering (out of Run B scope)`, () => {});
 });

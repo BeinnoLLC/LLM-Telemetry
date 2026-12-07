@@ -292,6 +292,7 @@ describe("project filter — tests/check_project_filter.js", () => {
   // that used to persist across Usage/Cost/Health, and the location.hash
   // project= round-trip are gone: filters now live in URL search params, which
   // Next.js owns. Re-adding dashboard chrome is a product change, not a port.
+  // skip-reason: no apps/web counterpart, see comment above (legacy tests/check_project_filter.js)
   it.skip("keeps the project filter select and chips across tabs (legacy tests/check_project_filter.js)", () => {
     expect(filterRows(rows, { project: "ahwa" })).toHaveLength(15);
   });

@@ -244,6 +244,7 @@ describe("re-sent context — tests/check_resend.js", () => {
   // Legacy check_resend.js sorts rows by re-sent cost itself; sessionResends()
   // renders the collector's payload order instead. Sorting is a product
   // change, not a test port, so the gap is recorded rather than papered over.
+  // skip-reason: no apps/web counterpart, see comment above (legacy tests/check_resend.js)
   it.skip("sorts unsorted payloads worst-first (legacy tests/check_resend.js)", () => {
     expect(resendModel([resendSession("a", 20, 1), resendSession("b", 20, 9)]).resend[0].id).toBe(
       "b",

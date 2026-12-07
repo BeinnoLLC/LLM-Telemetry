@@ -44,8 +44,12 @@ describe("check_live_fanout.js — fan-out summary", () => {
     expect(fanouts.some((f) => f.parentId === "sess_lonely_parent")).toBe(false);
   });
 
+  // skip-reason: GAP: no fan-out strip component in apps/web (legacy tests/check_live_fanout.js)
   it.skip("the #livefanout strip element exists (GAP: no fan-out strip component in apps/web; legacy tests/check_live_fanout.js:39)", () => {});
+  // skip-reason: GAP: no strip (legacy tests/check_live_fanout.js)
   it.skip("the strip is visible when a fan-out exists (GAP: no strip; legacy tests/check_live_fanout.js:40)", () => {});
+  // skip-reason: GAP: no strip (legacy tests/check_live_fanout.js)
   it.skip("the chip is a real <button type=button> (GAP: no strip; legacy tests/check_live_fanout.js:46-47)", () => {});
+  // skip-reason: GAP: no transcript buttons in Next live rows (legacy tests/check_live_fanout.js)
   it.skip("the chip reuses the live-row .ttitlebtn transcript wiring (GAP: no transcript buttons in Next live rows; legacy tests/check_live_fanout.js:54-55)", () => {});
 });

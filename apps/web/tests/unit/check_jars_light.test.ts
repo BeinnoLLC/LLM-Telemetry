@@ -53,10 +53,15 @@ describe("check_jars_light (legacy port)", () => {
   });
 
   const R = "blocked-for-cutover, apps/web home-jars.css has no 'task queue, LIGHT theme material' #qcard rule block";
+  // skip-reason: blocked-for-cutover, apps/web home-jars.css has no 'task queue, LIGHT theme material' #qcard rule block (legacy tests/check_jars_light.js)
   it.skip(`${L} every light rule is scoped to :root:not([data-theme="dark"]) #qcard (>20 rules): ${R}`, () => {});
+  // skip-reason: blocked-for-cutover, apps/web home-jars.css has no 'task queue, LIGHT theme material' #qcard rule block (hex is banned in all apps/web CSS by tokens-guard.test.ts (legacy tests/check_jars_light.js)
   it.skip(`${L} light rules use no hex literals: ${R} (hex is banned in all apps/web CSS by tokens-guard.test.ts)`, () => {});
+  // skip-reason: blocked-for-cutover, apps/web home-jars.css has no 'task queue, LIGHT theme material' #qcard rule block (legacy tests/check_jars_light.js)
   it.skip(`${L} ring is a 2px dashed outline; glow and ring legend swatches restyled: ${R}`, () => {});
+  // skip-reason: blocked-for-cutover, apps/web home-jars.css has no 'task queue, LIGHT theme material' #qcard rule block (legacy tests/check_jars_light.js)
   it.skip(`${L} soft grounding shadow under each jar base (--jar-shadow): ${R}`, () => {});
+  // skip-reason: blocked-for-cutover, apps/web home-jars.css has no 'task queue, LIGHT theme material' #qcard rule block (legacy tests/check_jars_light.js)
   it.skip(`${L} count cap .qt-lid 1.5px --jar-edge border + inset highlight: ${R}`, () => {});
   it("--tint is #ffffff (half of the legacy count-cap check)", () => expect(/--tint:#ffffff\b/.test(tokens)).toBe(true));
 

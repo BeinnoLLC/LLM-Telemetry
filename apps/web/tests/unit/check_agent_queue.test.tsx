@@ -69,11 +69,17 @@ describe("check_agent_queue.js — running jar", () => {
     expect(k("claude") === 2 && k("codex") === 1 && k("pi") === 1).toBe(true);
   });
 
+  // skip-reason: GAP: Next balls carry provider icons and the title as aria-label, no --k kind colour (legacy tests/check_agent_queue.js)
   it.skip(`ball has the Claude colour and names the agent in its aria-label (GAP: Next balls carry provider icons and the title as aria-label, no --k kind colour; legacy ${L}:66-67)`, () => {});
+  // skip-reason: GAP: no carTip(), title is the session title (legacy tests/check_agent_queue.js)
   it.skip(`tooltip names the engine (GAP: no carTip(); title is the session title; legacy ${L}:69)`, () => {});
+  // skip-reason: GAP: React reconciles by key, not observable as node identity across fresh mounts (legacy tests/check_agent_queue.js)
   it.skip(`car node reused across polls (GAP: React reconciles by key, not observable as node identity across fresh mounts; legacy ${L}:73)`, () => {});
+  // skip-reason: GAP: see above (legacy tests/check_agent_queue.js)
   it.skip(`<kind> ball aria-label names the kind ×3 (GAP: see above; legacy ${L}:119-120)`, () => {});
+  // skip-reason: GAP: no --k on Next balls (legacy tests/check_agent_queue.js)
   it.skip(`<kind> ball takes its kind colour ×3 (GAP: no --k on Next balls; legacy ${L}:121)`, () => {});
+  // skip-reason: GAP: no --k profile hue (legacy tests/check_agent_queue.js)
   it.skip(`Hermes ball shows a provider svg, in the profile colour (GAP: no --k profile hue; provider svg covered by check_qt_ball_provider_icons; legacy ${L}:124)`, () => {});
 });
 
@@ -124,18 +130,32 @@ describe("check_agent_queue.js — Sessions in flight KPI", () => {
   });
 
   const GAP = "GAP: Next chips are {letter,text}, no marble/brand-logo DOM";
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`PI/Hermes chips lead with the family marble (${GAP}; legacy ${L}:93)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`the marble shows the family initial (${GAP}; legacy ${L}:94-95)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`the marble is coloured from the profile hue (${GAP}; legacy ${L}:96-97)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`the marble is decorative (${GAP}; legacy ${L}:98-99)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`Claude/Codex chips swap the dot/marble for the brand mark (${GAP}; legacy ${L}:100)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`claude/codex KPI chip carries its brand logo ×2 (${GAP}; legacy ${L}:107)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`claude/codex logo markup ×2 (${GAP}; legacy ${L}:108)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`claude/codex chip title unchanged ×2 (${GAP}; legacy ${L}:109)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`PI/Hermes chips have no brand logo (${GAP}; legacy ${L}:111)`, () => {});
+  // skip-reason: duplicate of the labelled-text check above (legacy tests/check_agent_queue.js)
   it.skip(`KPI text still says "N Claude"/"N Codex" (duplicate of the labelled-text check above; legacy ${L}:112)`, () => {});
+  // skip-reason: covered by check_agent_live .lv-kind (legacy tests/check_agent_queue.js)
   it.skip(`live rows carry claude and codex logos (covered by check_agent_live .lv-kind; svg logos GAP; legacy ${L}:127-128)`, () => {});
+  // skip-reason: covered by check_pi_live (legacy tests/check_agent_queue.js)
   it.skip(`PI live row keeps its glyph (covered by check_pi_live; legacy ${L}:129)`, () => {});
+  // skip-reason: GAP: Next chips are {letter,text}, no marble/brand-logo DOM (legacy tests/check_agent_queue.js)
   it.skip(`every Claude logo uses the one shared path (${GAP}; legacy ${L}:130)`, () => {});
+  // skip-reason: jsdom has no layout (legacy tests/check_agent_queue.js)
   it.skip(`KPI chip / live row logos render >= 15px (jsdom has no layout; legacy ${L}:134)`, () => {});
 });

@@ -77,14 +77,17 @@ describe("alerts — tests/check_alerts.js", () => {
   // row (#alertslist > div, #alertscount, onclick="pickView('Health')") has no
   // Next.js counterpart: the redesign replaced the card with the alerts KPI.
   // Re-adding the list is a product decision, so the assertions stay skipped.
+  // skip-reason: no apps/web counterpart, see comment above (legacy tests/check_alerts.js)
   it.skip("renders five alert rows with severity icons (legacy tests/check_alerts.js)", () => {
     expect(work.alerts).toHaveLength(5);
   });
 
+  // skip-reason: alert list card has no apps/web counterpart (product decision) (legacy tests/check_alerts.js)
   it.skip("offers a jump-to-Health button per alert (legacy tests/check_alerts.js)", () => {
     expect(alertCard(work).href).toBe("#/health");
   });
 
+  // skip-reason: alert list card has no apps/web counterpart (product decision) (legacy tests/check_alerts.js)
   it.skip("hides the Attention card when no alert is tripped (legacy tests/check_alerts.js)", () => {
     expect(alertCard({ live: [], alerts: [] } as unknown as LiveProfile).display).toBe("0");
   });
