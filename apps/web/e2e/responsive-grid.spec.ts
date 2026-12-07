@@ -9,6 +9,10 @@
 //   * computed gridTemplateColumns: the same regex as legacy, real browser.
 //   * dvh/vh counts and #flowwrap: scanned in apps/web/styles +
 //     app/globals.css (Next's flow container is .flowwrap on /flow).
+//   * min-width:0 on .grid-2 children: legacy jsdom grid min-width 0px;
+//     Chromium computes auto for grid items (e.g. #ctxcard .grid-2), so that
+//     check is test.fail (when any child computes auto, e.g. when #ctxcard
+//     renders) at the unchanged legacy value.
 //   * Known real deviations at the exact legacy threshold are test.fail with
 //     the reason, so they flip red once fixed.
 import { expect, test, type Page } from "@playwright/test";
@@ -51,6 +55,10 @@ test.describe("check_responsive_grid.js", () => {
 
   test(".grid-2 children carry min-width:0", async ({ page }) => {
     const kids = (await grid2(page)).flatMap((g) => g.kids);
+    test.fail(
+      kids.some((k) => k === "auto"),
+      "legacy jsdom grid min-width 0px; Chromium computes auto for grid items (#ctxcard .grid-2)",
+    );
     expect(kids.length > 0 && kids.every((k) => k === "0px")).toBe(true);
   });
 
