@@ -19,3 +19,7 @@
 - Build with `.venv/bin/python -m llm_telemetry.build_dashboard OUT.html`.
 - JS suite on Node 24 is `npm ci --prefix tests` then `NODE_PATH=tests/node_modules node tests/run-all.js`.
 - Stage files by name, never `git add -A`.
+
+## Work location rule (Hazem, family-generic)
+
+All work lives inside this project directory: worktrees at .worktrees/<task-id>, builds, scripts and scratch files under the project umbrella. Never /tmp, sibling folders, or home-level directories. (Scratch under ~/.hermes profile cache is the agent harness's own TMPDIR and is allowed for throwaway probes only; nothing project-lived goes there.)
