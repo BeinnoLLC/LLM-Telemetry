@@ -35,16 +35,24 @@ test.describe("check_tablet_pass.js", () => {
     test.use({ viewport: { width: 800, height: 1100 } });
     test("portrait tablet (<=899px) collapses chart pairs to a single column", async ({ page }) => {
       await page.goto("/detail");
+      // Wait until the page and its route stylesheet (styles/detail-view.css)
+      // are loaded and hydration/streaming has settled: under CI load the
+      // shell injected into React-owned <main> before that point was wiped by
+      // React's reconciliation, leaving 0 matches (CI run 47887875874).
+      await page.waitForLoadState("networkidle");
       // The e2e fixture has no context data, so ContextCards renders nothing;
       // mount the exact ContextCards shell (#ctxcard > .grid-2 > 2 cells) so
-      // the shipped stylesheet rule is what gets measured.
+      // the shipped stylesheet rule is what gets measured. It is appended to
+      // <body>, outside the React root, so a late re-render cannot remove it;
+      // the rule (#ctxcard .grid-2) has no <main> ancestor requirement.
       await page.evaluate(() => {
         if (document.querySelector("#ctxcard .grid-2")) return;
         const card = document.createElement("div");
         card.id = "ctxcard";
         card.innerHTML = '<div class="grid-2 mb-3"><div>a</div><div>b</div></div>';
-        document.querySelector("main")!.appendChild(card);
+        document.body.appendChild(card);
       });
+      await expect(page.locator("#ctxcard .grid-2")).toHaveCount(1);
       const tracks = await page.locator("#ctxcard .grid-2").evaluateAll((els) =>
         els.map((e) => getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length),
       );
