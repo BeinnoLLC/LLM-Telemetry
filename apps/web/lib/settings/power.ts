@@ -12,6 +12,12 @@ export const LOCAL_TPS: ReadonlyArray<readonly [string, number]> = [
 
 export const LOCAL_TPS_DEFAULT = 40;
 
+/** energy.py TPS_NAME_PINS: model names pinned to a LOCAL_TPS size key. */
+export const TPS_NAME_PINS: Readonly<Record<string, string>> = {
+  "ornith:latest": "9b",
+  "clef:latest": "27b",
+};
+
 export const PREFILL_SPEEDUP = 12;
 
 export const CACHE_SPEEDUP = 60;
