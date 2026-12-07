@@ -72,8 +72,13 @@ jobs:
           NODE_PATH: tests/node_modules
         run: node tests/run-all.js
 
-      - name: Python suites
-        run: python3 -m pytest tests/test_pytest_wrapper.py -v
+      # T-27 (LLMTELEMET-298): the full tests/test_*.py pytest run moved to the
+      # `web` job, where scripts/run-tests.mjs runs `pytest -q tests` after
+      # vitest, parity and the leak gate. Moved, not removed: every Python
+      # suite still gates every push, once instead of twice. This job keeps
+      # what gates only the Python stack: ruff, mypy, web lint, the leak gate,
+      # schema check, sample render, goldens, the legacy DOM suites and the
+      # real-Chrome quota layout probe.
 
       - name: Quota view layout probe (#115)
         # Real geometry in real Chrome: every card sized, every bar drawn inside
@@ -118,10 +123,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
-  # T-0 (LST-281): Next.js workspace gate. Purely additive — the `test` job
-  # above is the unchanged Python + legacy-web gate (docs/plans/
-  # node-nextjs-migration.md §8: "Keep: Python job during overlap") and runs
-  # in full; nothing here weakens it.
+  # T-0 (LST-281): Next.js workspace gate. Since T-27 it also owns the full
+  # tests/test_*.py pytest run (via scripts/run-tests.mjs), moved from the
+  # `test` job above, which keeps the Python-stack-only gates
+  # (docs/plans/node-nextjs-migration.md §8: "Keep: Python job during overlap").
   web:
     runs-on: ubuntu-latest
     steps:
@@ -133,9 +138,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
 
-      - name: Install Python stack for the collector parity suites
+      - name: Install Python stack (parity oracle + pytest for run-tests.mjs)
         run: |
           pip install -e .
+          pip install "pytest>=7.0"
           echo "LLM_TELEMETRY_PARITY_PYTHON=$(which python)" >> "$GITHUB_ENV"
 
       - name: Install workspace (root lockfile pins apps/web deps)
@@ -150,18 +156,21 @@ jobs:
       - name: Build (next build)
         run: npm run build -w apps/web
 
-      - name: Unit tests (vitest, jsdom)
-        run: npm run test -w apps/web
+      - name: Install pinned jsdom (some Python suites drive node)
+        run: npm ci --prefix tests
 
-      - name: serve.py response parity (T-19, Python oracle)
-        run: npm run test:parity -w apps/web
+      # T-27: one entrypoint, the same command developers run locally. In
+      # order, stopping at the first failure: apps/web vitest, apps/web
+      # test:parity (T-19 serve.py response parity, Python oracle), the leak
+      # gate (scripts/check-leaks.mjs), then `pytest -q tests` (every
+      # tests/test_*.py, moved here from the `test` job).
+      - name: Tests (scripts/run-tests.mjs — vitest + parity + leak gate + pytest)
+        run: node scripts/run-tests.mjs
 
       - name: E2E smoke (Playwright, system Chrome — no browser download)
         run: npm run test:e2e -w apps/web
 
-      # T-4 (LST-283): collector platform gate. Still purely additive — the
-      # `test` job above is the unchanged Python + legacy-web gate and runs in
-      # full; nothing here weakens it (migration plan §8).
+      # T-4 (LST-283): collector platform gate (migration plan §8).
       - name: Lint collectors (ESLint, flat config)
         run: npm run lint -w packages/collectors
 

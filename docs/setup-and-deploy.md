@@ -3,9 +3,11 @@
 ## Requirements
 
 - Python 3.10 or newer (`pyproject.toml`: `requires-python = ">=3.10"`; CI uses 3.12).
-- PyYAML (the only runtime dependency). Everything else is the standard library.
+- PyYAML (the only runtime dependency of the Python stack). Everything else is the standard library.
 - Optional: `nvidia-smi` for GPU telemetry, `jq` for Ollama capability probing.
-- Node 24 and Chrome are needed only for development and QA, never at runtime.
+- Node 24 and Chrome are needed for development and QA, and to run the Next.js
+  app (`apps/web/`) and Node collectors (`packages/collectors/`) locally. The
+  live Python dashboard does not need Node at runtime.
 
 ## Install
 
@@ -145,9 +147,14 @@ experiments.
 
 ## Deploy after a merge to main
 
-Project rule: after every merge to `main`, deploy locally. The detailed
-procedure is kept in the team's `llm-telemetry-repo` skill (not in this repo,
-**to confirm**); the steps are:
+A merge to `main` deploys **nothing** by itself: CI only tests. Deploying is a
+manual local step.
+
+### Python stack (the only live dashboard)
+
+This is the **Python stack** procedure. Python is still the only live
+dashboard, served by `hermes-dash-http.service` on port 8477. Project rule:
+after every merge to `main`, deploy locally:
 
 1. In the main checkout, fast-forward to `origin/main` (`git fetch origin`,
    `git merge --ff-only origin/main`).
@@ -158,6 +165,21 @@ procedure is kept in the team's `llm-telemetry-repo` skill (not in this repo,
 
 Because collectors are timers that call the installed code, the next minute's
 build already uses the new version; only the server needs the restart.
+
+### Next.js app and Node collectors (no deploy path yet)
+
+`apps/web/` and `packages/collectors/` have **no deploy path** until Hazem
+makes the cutover decision (migration plan §12). Until then they run only
+locally for development and parity checks:
+
+- `npm run dev -w apps/web` on port 8480, or `npm run build -w apps/web &&
+  npm run start -w apps/web` (production preview) on port 8481. Never bind
+  8477.
+- Node collectors write to `LLM_TELEMETRY_NODE_REPORTS_DIR` (default
+  `~/.local/share/llm-telemetry/reports-node`) and refuse the Python
+  `reports_dir`. `LLM_TELEMETRY_SHARED_REPORTS=1` is the deliberate cutover
+  switch and must not be set before the cutover. The scheduler examples in
+  `packages/collectors/scheduler/` are templates and are not installed.
 
 ## Samples without touching real data
 
