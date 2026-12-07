@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { blankComments, read, rel, tokensCss, webCssFiles } from "./legacy-scan/helpers";
 
-const ALLOWED_RAW = new Set(["0", "0 0 30px 30px", "50%", "999px"]);
+const ALLOWED_RAW = new Set(["0", "0 0 30px 30px"]);
 
 function isAllowed(val: string): boolean {
   const v = val.trim();

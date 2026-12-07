@@ -4,7 +4,7 @@ const path = require('path');
 
 const CSS_DIR = path.join(__dirname, '..', 'src', 'llm_telemetry', 'web', 'css');
 const FILES = ['dashboard.css','hive.css','utilities.css'];
-const ALLOWED_RAW = new Set(['0','0 0 30px 30px','50%','999px']);
+const ALLOWED_RAW = new Set(['0','0 0 30px 30px']);
 // Older suites pin literal values for these three selectors:
 // .qt-ball { border-radius: 50% }, .qt-ball.qt-run { border-radius: 999px },
 // .qt-gl::before { border-radius: 50% }

@@ -47,7 +47,7 @@
 .qt-ball{position:absolute;z-index:calc(2 + var(--zr,0));display:flex;align-items:center;justify-content:center;
   min-width:18px;min-height:18px;width:var(--sz,28px);height:var(--sz,28px);
   margin:calc(var(--sz,28px) / -2) 0 0 calc(var(--sz,28px) / -2);
-  padding:0;border:0;border-radius:50%;cursor:pointer;color:inherit;rotate:var(--rz,0deg);
+  padding:0;border:0;border-radius:var(--r-full);cursor:pointer;color:inherit;rotate:var(--rz,0deg);
   background:radial-gradient(circle at 32% 26%,var(--w95) 0,var(--w92) 8%,transparent 21%),
     radial-gradient(circle at 36% 30%,var(--w30),transparent 50%),
     radial-gradient(circle at 70% 80%,var(--s38),transparent 60%),
@@ -64,7 +64,7 @@
 /* User rule: an SVG brand mark and a contrast disc, never a letter. */
 .qt-gl{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;
   rotate:calc(var(--rz,0deg) * -1)}
-.qt-gl::before{content:"";position:absolute;width:82%;height:82%;border-radius:50%;background:var(--w88);
+.qt-gl::before{content:"";position:absolute;width:82%;height:82%;border-radius:var(--r-full);background:var(--w88);
   box-shadow:0 1px 2px var(--s35)}
 .qt-gl svg{width:60%;height:60%;position:relative;fill:var(--jar-ink)}
 .qt-overflow{position:absolute;z-index:var(--layer-overflow);top:2px;right:2px;min-width:40px;height:26px;padding:0 9px;border-radius:var(--r-lg);
