@@ -1,0 +1,272 @@
+[
+  {
+    "path": "apps/web/app/globals.css",
+    "line": 15,
+    "matched": "font-size: 14px"
+  },
+  {
+    "path": "apps/web/styles/health-view.css",
+    "line": 21,
+    "matched": "font-size:22px"
+  },
+  {
+    "path": "apps/web/styles/health-view.css",
+    "line": 53,
+    "matched": "font-size:9px"
+  },
+  {
+    "path": "apps/web/styles/health-view.css",
+    "line": 87,
+    "matched": "font-size:24px"
+  },
+  {
+    "path": "apps/web/styles/home-base.css",
+    "line": 4,
+    "matched": "font-size: 0.875rem"
+  },
+  {
+    "path": "apps/web/styles/home-base.css",
+    "line": 5,
+    "matched": "font-size: 0.6875rem"
+  },
+  {
+    "path": "apps/web/styles/logs-view.css",
+    "line": 24,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/logs-view.css",
+    "line": 34,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/logs-view.css",
+    "line": 148,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/logs-view.css",
+    "line": 189,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/project-charts.css",
+    "line": 72,
+    "matched": "font-size: 11px"
+  },
+  {
+    "path": "apps/web/styles/project-charts.css",
+    "line": 77,
+    "matched": "font-size: 11px"
+  },
+  {
+    "path": "apps/web/styles/project-drawer.css",
+    "line": 60,
+    "matched": "font-size: 1.05rem"
+  },
+  {
+    "path": "apps/web/styles/project-drawer.css",
+    "line": 107,
+    "matched": "font-size: 0.8rem"
+  },
+  {
+    "path": "apps/web/styles/router-view.css",
+    "line": 61,
+    "matched": "font-size:1.2rem"
+  },
+  {
+    "path": "apps/web/styles/sessions-matrix.css",
+    "line": 26,
+    "matched": "font-size: 0.85rem"
+  },
+  {
+    "path": "apps/web/styles/sessions-matrix.css",
+    "line": 31,
+    "matched": "font-size: 0.85rem"
+  },
+  {
+    "path": "apps/web/styles/sessions-matrix.css",
+    "line": 48,
+    "matched": "font-size: 0.85rem"
+  },
+  {
+    "path": "apps/web/styles/sessions-matrix.css",
+    "line": 74,
+    "matched": "font-size: 0.9rem"
+  },
+  {
+    "path": "apps/web/styles/sessions-matrix.css",
+    "line": 130,
+    "matched": "font-size: 0.8em"
+  },
+  {
+    "path": "apps/web/styles/sessions-matrix.css",
+    "line": 150,
+    "matched": "font-size: 0.85rem"
+  },
+  {
+    "path": "apps/web/styles/settings-view.css",
+    "line": 208,
+    "matched": "font-size: 11px"
+  },
+  {
+    "path": "apps/web/styles/transcript-modal.css",
+    "line": 56,
+    "matched": "font-size: 1rem"
+  },
+  {
+    "path": "apps/web/styles/transcript-modal.css",
+    "line": 61,
+    "matched": "font-size: 0.8rem"
+  },
+  {
+    "path": "apps/web/styles/transcript-modal.css",
+    "line": 91,
+    "matched": "font-size: 0.8rem"
+  },
+  {
+    "path": "apps/web/styles/transcript-modal.css",
+    "line": 115,
+    "matched": "font-size: 0.85rem"
+  },
+  {
+    "path": "apps/web/styles/transcript-modal.css",
+    "line": 139,
+    "matched": "font-size: 1.5rem"
+  },
+  {
+    "path": "apps/web/styles/transcript-modal.css",
+    "line": 148,
+    "matched": "font-size: 0.85rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 10,
+    "matched": "font-size: 0.875rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 30,
+    "matched": "font-size: 0.9375rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 52,
+    "matched": "font-size: 11px"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 95,
+    "matched": "font-size: 0.875rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 103,
+    "matched": "font-size: 0.75rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 146,
+    "matched": "font-size: 0.875rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 163,
+    "matched": "font-size: 0.875rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 169,
+    "matched": "font-size: 0.75rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 188,
+    "matched": "font-size: 1.125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 202,
+    "matched": "font-size: 1.25rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 208,
+    "matched": "font-size: 0.75rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 215,
+    "matched": "font-size: 0.75rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 234,
+    "matched": "font-size: 1.125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 242,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 246,
+    "matched": "font-size: 0.75rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 269,
+    "matched": "font-size: 0.75rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 327,
+    "matched": "font-size: 0.6875rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 334,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 344,
+    "matched": "font-size: 0.75rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 377,
+    "matched": "font-size: 0.75rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 428,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 479,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 517,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 581,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 635,
+    "matched": "font-size: 0.8125rem"
+  },
+  {
+    "path": "apps/web/styles/usage-cost-charts.css",
+    "line": 652,
+    "matched": "font-size: 0.875rem"
+  }
+]
