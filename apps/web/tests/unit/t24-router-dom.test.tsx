@@ -1,3 +1,4 @@
+// Legacy suite: tests/check_router_view.js (T-26 RUN D cross-check).
 // T-24 B4: router parity fixture. Pins the derived numbers the Python page
 // computes (routerview.js): the fleet scope (every profile renders — there is
 // no per-profile router view to deep-link), chain/primary endpoint rows,

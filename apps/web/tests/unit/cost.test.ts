@@ -1,5 +1,9 @@
 // LLMTELEMET-293 (T-22 RUN C): Cost derivations, exercised with hand-built
 // rows that use only fields the collector emits. No page or browser required.
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 import {
   RESEND_MIN,
@@ -15,6 +19,8 @@ import {
   taskCosts,
   unpricedModels,
 } from "../../lib/usage-cost/cost";
+import { analyticsTotals } from "../../lib/home-board/kpis";
+import type { AnalyticsProfile } from "../../lib/home-board/types";
 import type { AnalyticsRow, UsageSnapshot } from "../../lib/usage-cost/types";
 
 const row = (values: Partial<AnalyticsRow>): AnalyticsRow => ({
@@ -207,5 +213,187 @@ describe("attribution and the stale-price chip", () => {
     expect(model.taskCosts[0].cost).toBe(2);
     expect(model.resend).toHaveLength(1);
     expect(model.stale.visible).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T-26 RUN D — full port of tests/check_cost_attribution.js (#95/P10-07).
+// The legacy suite drives dashboard.html; here the same shipped fixture
+// (examples/reports/analytics-data.json) goes through attributionPanel(), so
+// the by-source / by-root / by-cron / by-tool breakdown and both negative
+// controls are asserted without a browser.
+// ---------------------------------------------------------------------------
+const reports = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../examples/reports/analytics-data.json"), "utf8"),
+) as { profiles: Record<string, { attribution?: Parameters<typeof attributionPanel>[0] }> };
+
+describe("cost attribution — tests/check_cost_attribution.js", () => {
+  const sample = reports.profiles.work.attribution;
+  const model = attributionPanel(sample);
+
+  it("shows the card when by_source has data", () => {
+    expect(model.hidden).toBe(false);
+  });
+
+  it("lists desktop/tui/cron by source and keeps real precision", () => {
+    const sources = model.bySource.map((row) => row.source);
+    expect(sources).toEqual(expect.arrayContaining(["desktop", "tui", "cron"]));
+    expect(model.bySource.find((row) => row.source === "desktop")!.costText).toBe("$409.2000");
+  });
+
+  it("preserves the collector's cost-descending order (tui first)", () => {
+    expect(model.bySource[0].source).toBe("tui");
+    expect(model.bySource.map((row) => row.costText)).toEqual([
+      "$573.4000",
+      "$409.2000",
+      "$61.1500",
+      "$4.0200",
+    ]);
+  });
+
+  it("shows the real session title and root id for by-root", () => {
+    expect(model.byRoot[0].title).toBe("Migrate billing to the new pricing table");
+    expect(model.byRoot[0].id).toBe("sess_parent01");
+    expect(model.byRoot[0].ownText).toMatch(/^own \$/);
+    expect(model.byRoot[0].descendantsText).toMatch(/^\+desc \$/);
+  });
+
+  it("groups the 30 nightly-backup runs under one job name", () => {
+    const cron = model.byCron.find((row) => row.name === "nightly-backup")!;
+    expect(cron.runsText).toBe("30 runs");
+    expect(model.byCron.length).toBeGreaterThan(0);
+  });
+
+  it("lists read_file by tool", () => {
+    expect(model.byTool.map((row) => row.tool)).toContain("read_file");
+    expect(model.byTool[0].tokensText).toMatch(/ tok$/);
+  });
+
+  it("states the own-pricing caveat in the footer", () => {
+    expect(model.footer).toMatch(/own.*pricing/i);
+  });
+
+  it("cron section disappears when the fixture has no cron sessions", () => {
+    const noCron = attributionPanel({
+      by_source: [{ source: "desktop", cost: 1, tokens: 100, sessions: 1 }],
+      by_root: [],
+      by_cron: [],
+      by_tool: [],
+    });
+    expect(noCron.hidden).toBe(false);
+    expect(noCron.byCron).toHaveLength(0);
+  });
+
+  it("hides the whole card when by_source is empty", () => {
+    const empty = attributionPanel({ by_source: [], by_root: [], by_cron: [], by_tool: [] });
+    expect(empty.hidden).toBe(true);
+    expect(empty.bySource).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// tests/check_project_filter.js on the Cost view: ?project= narrows the rows
+// deriveCost() prices, and clearing it restores the full set. The legacy
+// dashboard drove the same narrowing through #projfiltersel; here the filter
+// arrives as a UsageFilters object from app/cost/page.tsx.
+// ---------------------------------------------------------------------------
+describe("project filter narrows Cost — tests/check_project_filter.js", () => {
+  const snap = {
+    analytics: reports,
+    costs: { models: [] as never[], generated: "2026-11-25T10:00:00" },
+    dir: "/artifacts",
+  } as unknown as UsageSnapshot;
+
+  it("prices only the chosen project's rows", () => {
+    const all = deriveCost(snap, {});
+    const ahwa = deriveCost(snap, { project: "ahwa" });
+    expect(ahwa.rowCount).toBe(15);
+    expect(ahwa.rowCount).toBeLessThan(all.rowCount);
+    expect(ahwa.modelCosts.reduce((s, p) => s + Number(p.value ?? 0), 0)).toBeLessThan(
+      all.modelCosts.reduce((s, p) => s + Number(p.value ?? 0), 0),
+    );
+  });
+
+  it("returns the full set again when the project is cleared", () => {
+    const all = deriveCost(snap, {});
+    expect(deriveCost(snap, { project: "" }).rowCount).toBe(all.rowCount);
+    expect(deriveCost(snap, {}).rowCount).toBe(all.rowCount);
+  });
+
+  it("treats an unknown project as an empty view, not as no filter", () => {
+    const none = deriveCost(snap, { project: "no-such-project" });
+    expect(none.rowCount).toBe(0);
+    expect(none.empty).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T-26 RUN D — full port of tests/check_local_cost.js (#94/P10-06). Local
+// models are billed at $0 but do consume electricity; the payload and the
+// model table must show that rather than a bare "$0.00". Asserted against the
+// shipped fixture through modelCostRows(), which is what the Cost table maps.
+// ---------------------------------------------------------------------------
+describe("local electricity cost — tests/check_local_cost.js", () => {
+  const work = (reports as { profiles: Record<string, { rows: AnalyticsRow[] }> }).profiles.work;
+  const rows = work.rows;
+  const local = rows.filter((row) => row.cost_class === "local");
+  const modelRows = modelCostRows(rows);
+
+  it("carries local rows, bills nothing, and reports real electricity", () => {
+    expect(local.length).toBe(41);
+    expect(local.every((row) => Number(row.billed_usd ?? 0) === 0)).toBe(true);
+    expect(local.every((row) => Number(row.energy_usd ?? 0) >= 0)).toBe(true);
+    expect(local.some((row) => Number(row.energy_usd ?? 0) > 0)).toBe(true);
+    expect(
+      local.every(
+        (row) => Math.abs(Number(row.market_value_usd ?? 0) - Number(row.energy_usd ?? 0)) < 1e-9,
+      ),
+    ).toBe(true);
+  });
+
+  it("only tags :free models as the free tier, and prices them at $0", () => {
+    expect(rows.some((row) => row.cost_class === "free" && !/:free$/i.test(String(row.model)))).toBe(false);
+    const free = rows.filter((row) => row.cost_class === "free");
+    expect(free.length).toBeGreaterThan(0);
+    expect(free.every((row) => Number(row.market_value_usd ?? 0) === 0)).toBe(true);
+  });
+
+  it("marks every local model row as local in the model table", () => {
+    const localRows = modelRows.filter((row) => row.costKind === "local");
+    expect(localRows.length).toBeGreaterThanOrEqual(1);
+    expect(localRows.map((row) => row.model)).toContain("gpt-oss:20b");
+  });
+
+  it("shows an electricity figure for every local row, never a bare $0.00", () => {
+    const localRows = modelRows.filter((row) => row.costKind === "local");
+    expect(localRows.every((row) => /electricity/.test(row.costText))).toBe(true);
+    expect(localRows.every((row) => row.costText !== "$0.00")).toBe(true);
+    expect(localRows.some((row) => /\$0\.0[1-9]/.test(row.costText))).toBe(true);
+  });
+
+  it("keeps the electricity marker off billed and subscription rows", () => {
+    const others = modelRows.filter((row) => row.costKind === "billed");
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.some((row) => /electricity/.test(row.costText))).toBe(false);
+  });
+
+  it("matches the payload's electricity figure to the cent", () => {
+    const gptOss = modelRows.find((row) => row.model === "gpt-oss:20b")!;
+    const payload = local
+      .filter((row) => row.model === "gpt-oss:20b")
+      .reduce((sum, row) => sum + Number(row.energy_usd ?? 0), 0);
+    expect(gptOss.costKind).toBe("local");
+    expect(Number(gptOss.costText.replace(/[^0-9.]/g, ""))).toBeCloseTo(Number(payload.toFixed(4)), 2);
+    expect(gptOss.costTitle).toMatch(/electric/i);
+  });
+
+  // legacy tests/check_local_cost.js:73 asserted the KPI strip text matches
+  // /incl\. ~\$[\d,.]+ electricity/ ("Est. cost KPI states how much of it is
+  // electricity"). analyticsTotals() is what renders that strip; kpis.ts:393
+  // emits the subline for the estCost card.
+  it("prints the KPI subline incl. ~$ electricity (legacy tests/check_local_cost.js:73)", () => {
+    const workProfile = (reports as { profiles: Record<string, AnalyticsProfile> }).profiles.work;
+    const estCost = analyticsTotals(workProfile).find((card) => card.key === "estCost")!;
+    expect(estCost.sub).toMatch(/incl\. ~\$[\d,.]+ electricity/);
   });
 });

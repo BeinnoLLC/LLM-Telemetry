@@ -536,3 +536,75 @@ describe("snapshot integration and the six edge cases", () => {
     expect(markup).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });
+
+// ---------------------------------------------------------------------------
+// T-26 RUN D — full port of tests/check_latency.js (#111). The legacy suite
+// pinned the dashboard.html latency card against the shipped fixture; here the
+// same examples/reports/analytics-data.json buckets go through deriveLatency()
+// so every percentile, endpoint row and slowest turn is asserted verbatim. The
+// idle-session card it also checked does not exist in the Next.js shell.
+// ---------------------------------------------------------------------------
+describe("latency fixture coverage — tests/check_latency.js", () => {
+  const reports = JSON.parse(
+    readFileSync(join(webRoot, "../../examples/reports/analytics-data.json"), "utf8"),
+  ) as { profiles: Record<string, AnalyticsProfile> };
+  const lat = reports.profiles.work.latency;
+  const panel = deriveLatency(lat);
+
+  it("keeps the collector's four model buckets, sorted by p90", () => {
+    expect(panel.byModel.map((row) => row.name)).toEqual([
+      "qwen3-coder:30b", // 11.8s
+      "claude-opus", // 6.4s
+      "claude-haiku", // 2.1s
+      "deepseek-v4.1-flash", // 1.9s
+    ]);
+  });
+
+  it("prints p50/p90/p99 seconds exactly as reported", () => {
+    const opus = panel.byModel.find((row) => row.name === "claude-opus")!;
+    expect(opus.n).toBe(4210);
+    expect(opus.p50).toBe("1.8s");
+    expect(opus.p90).toBe("6.4s");
+    expect(opus.p99).toBe("24.1s");
+    expect(opus.tokS).toBe("38.2 tok/s");
+  });
+
+  it("renders a 42s p99 and 14.7 tok/s for the local 30b model", () => {
+    const local = panel.byModel[0];
+    expect(local.p99).toBe("42s");
+    expect(local.tokS).toBe("14.7 tok/s");
+  });
+
+  it("leaves tok/s blank when the collector reported null", () => {
+    const flash = panel.byModel.find((row) => row.name === "deepseek-v4.1-flash")!;
+    expect(flash.n).toBe(3);
+    expect(flash.tokS).toBe("");
+  });
+
+  it("lists the three endpoints worst-first with their own percentiles", () => {
+    expect(panel.byEndpoint.map((row) => row.name)).toEqual([
+      "http://gpu-01.example.internal:11434",
+      "https://api.anthropic.com/v1",
+      "https://ollama.com/v1",
+    ]);
+    expect(panel.byEndpoint[1].n).toBe(14030);
+    expect(panel.byEndpoint[1].p90).toBe("4.2s");
+    expect(panel.byEndpoint[1].tokS).toBe("45.1 tok/s");
+  });
+
+  it("lists the slowest turns in collector order with their sessions", () => {
+    expect(panel.slowest.map((row) => [row.session, row.model, row.secondsText])).toEqual([
+      ["sess_sample_slow1", "qwen3-coder:30b", "187.4s"],
+      ["sess_sample_slow2", "claude-opus", "142s"],
+      ["sess_sample_slow3", "claude-opus", "98.6s"],
+    ]);
+  });
+
+  // check_latency.js also asserted the idle-session line ("41 sessions over
+  // 600s idled"). The Next.js usage page has no idle card: LatencyData still
+  // carries idle_n/idle_threshold_s but no panel reads them yet.
+  it.skip("reports 41 sessions idle beyond the 600s threshold (legacy tests/check_latency.js)", () => {
+    expect(lat!.idle_n).toBe(41);
+    expect(lat!.idle_threshold_s).toBe(600);
+  });
+});

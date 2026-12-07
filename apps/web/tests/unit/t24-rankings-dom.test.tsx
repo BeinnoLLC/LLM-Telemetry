@@ -1,3 +1,4 @@
+// Legacy suite: tests/check_rankings.js (T-26 RUN D cross-check).
 // T-24 B4: rankings parity fixture. Same fixture the parity oracle would
 // serve; the assertions pin the derived numbers the Python page computes
 // (views.js renderRankings): window default (week), row order/shares/counts,
