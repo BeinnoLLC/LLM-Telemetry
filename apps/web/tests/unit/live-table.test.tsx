@@ -130,6 +130,45 @@ describe("Home live table (RUN D2)", () => {
   });
 });
 
+describe("live-row bandwidth — tests/check_bandwidth.js", () => {
+  it("prints ↑ up and ↓ down bytes as binary units, not decimals", () => {
+    mount(home({
+      profiles: {
+        work: {
+          live: [
+            { id: "b1", title: "busy", up_bytes: 1_258_291, down_bytes: 12_582_912 },
+          ],
+        },
+      },
+    }));
+    expect(rows()[0].textContent).toContain("↑ 1.20 MB ↓ 12.0 MB");
+  });
+
+  it("shows a single arrow when the collector only reported one direction", () => {
+    mount(home({
+      profiles: { work: { live: [{ id: "b2", title: "half", up_bytes: 0, down_bytes: 2048 }] } },
+    }));
+    expect(rows()[0].textContent).toContain("↑ 0 B ↓ 2.00 KB");
+  });
+
+  it("falls back to the tool count when no byte totals were reported", () => {
+    mount(home({
+      profiles: {
+        work: { live: [{ id: "b3", title: "quiet", up_bytes: null, down_bytes: null, tools: ["Read", "Edit"] }] },
+      },
+    }));
+    expect(rows()[0].textContent).toContain("2 tools");
+  });
+
+  // The legacy card showed the shipped fixture's 41.2GB down / 3.8GB up for the
+  // work profile and totalled every open session. The live table is per-session
+  // now (no aggregate byte card) and the fixture carries no live sessions, so
+  // there is nothing to total without inventing data.
+  it.skip("totals open-session transfer against the fixture (legacy tests/check_bandwidth.js)", () => {
+    expect(true).toBe(true);
+  });
+});
+
 describe("home-live-table.css contract", () => {
   it("keeps the roomy 52-64px, two-line grid with token-only sizing", () => {
     const web = process.cwd();

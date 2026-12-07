@@ -232,3 +232,67 @@ describe("ChartCard rendering", () => {
     expect(css).toContain("var(--card)");
   });
 });
+
+// ---------------------------------------------------------------------------
+// T-26 RUN D — full port of tests/check_project_filter.js (#137). The legacy
+// suite drove the dashboard.html project <select>, removable chips on Usage /
+// Cost / Health and the #project= hash. The Next.js shell replaced all of that
+// with URL query filters (app/usage/page.tsx -> filterRows), so the filtering
+// behaviour is asserted against the shipped fixture and the removed chrome is
+// recorded as explicit skips.
+// ---------------------------------------------------------------------------
+describe("project filter — tests/check_project_filter.js", () => {
+  const reports = JSON.parse(
+    readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../examples/reports/analytics-data.json"), "utf8"),
+  ) as { profiles: Record<string, { rows: AnalyticsRow[] }> };
+  const rows = reports.profiles.work.rows;
+
+  it("populates real projects from the data, not a single All entry", () => {
+    const projects = new Set(rows.map((row) => row.project || "Unattributed"));
+    expect([...projects].sort()).toEqual(["LLM-Telemetry", "Nowinv", "Unattributed", "ahwa"]);
+    expect(rows).toHaveLength(91);
+  });
+
+  it("narrows the usage table to one project", () => {
+    const filtered = filterRows(rows, { project: "ahwa" });
+    expect(filtered).toHaveLength(15);
+    expect(filtered.every((row) => row.project === "ahwa")).toBe(true);
+    expect(filtered.length).toBeLessThan(rows.length);
+  });
+
+  it("counts unattributed rows under the Unattributed label", () => {
+    const unattr = filterRows(rows, { project: "Unattributed" });
+    expect(unattr).toHaveLength(45);
+    expect(unattr.every((row) => !row.project)).toBe(true);
+  });
+
+  it("composes the project with date and provider filters", () => {
+    const both = filterRows(rows, { project: "LLM-Telemetry", provider: "anthropic" });
+    expect(both.length).toBeGreaterThan(0);
+    expect(both.every((row) => row.project === "LLM-Telemetry" && row.provider === "anthropic")).toBe(
+      true,
+    );
+    const dates = [...new Set(rows.map((row) => String(row.date)))].sort();
+    const mid = dates[Math.floor(dates.length / 2)];
+    const ranged = filterRows(rows, { project: "ahwa", from: mid });
+    expect(ranged.every((row) => String(row.date) >= mid)).toBe(true);
+  });
+
+  it("clearing the project filter returns every project's rows", () => {
+    expect(filterRows(rows, { project: "" })).toHaveLength(rows.length);
+    expect(filterRows(rows, {})).toHaveLength(rows.length);
+  });
+
+  it("shows an empty state, not stale rows, for a project with no data in range", () => {
+    expect(filterRows(rows, { project: "no-such-project" })).toEqual([]);
+    expect(filterRows(rows, { project: "ahwa", from: "2999-01-01" })).toEqual([]);
+  });
+
+  // The <select id="projfiltersel">, the removable chip (#fbactive/#fbcombos)
+  // that used to persist across Usage/Cost/Health, and the location.hash
+  // project= round-trip are gone: filters now live in URL search params, which
+  // Next.js owns. Re-adding dashboard chrome is a product change, not a port.
+  it.skip("keeps the project filter select and chips across tabs (legacy tests/check_project_filter.js)", () => {
+    expect(filterRows(rows, { project: "ahwa" })).toHaveLength(15);
+  });
+});

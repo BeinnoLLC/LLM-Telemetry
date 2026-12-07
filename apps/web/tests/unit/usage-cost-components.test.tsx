@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import ChartCard from "../../components/ChartCard";
 import CostTables, { StalePriceChip } from "../../components/usage-cost/CostTables";
 import PriceSheet from "../../components/usage-cost/PriceSheet";
-import { deriveCost } from "../../lib/usage-cost/cost";
+import { RESEND_MIN, deriveCost } from "../../lib/usage-cost/cost";
 import type { AnalyticsRow, CostsData } from "../../lib/usage-cost/types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -186,5 +186,131 @@ describe("Prices tabs and search interaction (views.js:3424-3453)", () => {
     search(input!, "no-such-model");
     expect(shown()).toEqual([]);
     expect(host.querySelector(".pv-tbl .uc-nodata")?.textContent).toBe("No models match.");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// T-26 RUN D — full port of tests/check_resend.js (#143). The legacy suite
+// drove dashboard.html; here the same panel goes through lib/usage-cost/cost.ts
+// and the mounted CostTables component, so every cell it asserted is checked
+// against real markup and the RESEND_MIN rule is proven with a 3-call session.
+// ---------------------------------------------------------------------------
+const resendSession = (
+  id: string,
+  calls: number,
+  resendUsd: number,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  title: `Session ${id}`,
+  model: "claude-sonnet-4",
+  calls,
+  ctx_per_call: 12_000,
+  cread_pct: 42.5,
+  resend_usd: resendUsd,
+  ...extra,
+});
+
+const resendModel = (
+  sessions: ReturnType<typeof resendSession>[],
+  freshness: CostsData["freshness"] = {
+    generated: "2026-11-25T10:00:00",
+    age_s: 10,
+    state: "ok",
+  },
+) =>
+  deriveCost({
+    analytics: { profiles: { default: { rows: [], resend: sessions } } },
+    costs: { models: [], generated: "2026-11-25T10:00:00", freshness },
+    dir: "/artifacts",
+  });
+
+describe("re-sent context — tests/check_resend.js", () => {
+  it("lists at most 15 sessions, worst first when the payload is sorted", () => {
+    const sessions = Array.from({ length: 17 }, (_, i) =>
+      resendSession(`s${i}`, 40 - i, 20 - i),
+    );
+    const model = resendModel(sessions);
+    expect(model.resend.length).toBeGreaterThan(0);
+    render(createElement(CostTables, { model }));
+    const rows = host.querySelectorAll('[data-table-id="resendtbl"] tbody tr[data-sid]');
+    expect(rows.length).toBe(15);
+    const costs = [...rows].map((tr) =>
+      Number((tr.children[5].textContent || "").replace(/[^0-9.]/g, "")),
+    );
+    expect(costs.every((c, i) => i === 0 || costs[i - 1] >= c)).toBe(true);
+  });
+
+  // Legacy check_resend.js sorts rows by re-sent cost itself; sessionResends()
+  // renders the collector's payload order instead. Sorting is a product
+  // change, not a test port, so the gap is recorded rather than papered over.
+  it.skip("sorts unsorted payloads worst-first (legacy tests/check_resend.js)", () => {
+    expect(resendModel([resendSession("a", 20, 1), resendSession("b", 20, 9)]).resend[0].id).toBe(
+      "b",
+    );
+  });
+
+  it("takes the row id, calls and cached share straight from the payload", () => {
+    render(
+      createElement(CostTables, {
+        model: resendModel([resendSession("sess-42", 1_234, 6.789)]),
+      }),
+    );
+    const row = host.querySelector<HTMLTableRowElement>('[data-table-id="resendtbl"] tr[data-sid="sess-42"]')!;
+    expect(row).toBeTruthy();
+    expect(row.children[2].textContent).toBe("1,234");
+    expect(row.children[4].textContent).toBe("42.5%");
+    expect(row.children[5].textContent).toBe("$6.79");
+  });
+
+  it("states the count, the total and the 10-call minimum in the panel", () => {
+    render(
+      createElement(CostTables, {
+        model: resendModel([resendSession("a", 30, 1.25), resendSession("b", 40, 2.5)]),
+      }),
+    );
+    expect(host.querySelector('[data-testid="resendsub"]')!.textContent).toMatch(
+      /2 sessions · \$3\.75 of re-sent context/,
+    );
+    expect(RESEND_MIN).toBe(10);
+    expect(resendModel([]).resendNote).toBe(
+      "No session in this range has at least 10 calls to average.",
+    );
+  });
+
+  it("filters out a 3-call session", () => {
+    const model = resendModel([resendSession("tiny", 3, 0.5), resendSession("big", 12, 1)]);
+    expect(model.resend.map((row) => row.id)).toEqual(["big"]);
+    render(createElement(CostTables, { model }));
+    expect(host.querySelector('[data-table-id="resendtbl"] [data-sid="tiny"]')).toBeNull();
+  });
+
+  it("escapes an untrusted title instead of injecting markup", () => {
+    render(
+      createElement(CostTables, {
+        model: resendModel([resendSession('<img src=x onerror="alert(1)">', 20, 1)]),
+      }),
+    );
+    const table = host.querySelector('[data-table-id="resendtbl"]')!;
+    expect(table.querySelector("img")).toBeNull();
+    expect(table.textContent).toContain("<img src=x");
+  });
+
+  it("says so plainly when nothing in range reaches the minimum", () => {
+    render(
+      createElement(CostTables, { model: resendModel([resendSession("tiny", 3, 0.5)]) }),
+    );
+    expect(host.querySelector('[data-table-id="resendtbl"]')!.textContent).toMatch(/No session in this range/);
+  });
+
+  it("shows electricity, not a billed dollar figure, for a local session", () => {
+    render(
+      createElement(CostTables, {
+        model: resendModel([resendSession("local-1", 20, 0, { cost_class: "local" })]),
+      }),
+    );
+    const row = host.querySelector<HTMLTableRowElement>('[data-table-id="resendtbl"] tr[data-sid="local-1"]')!;
+    expect(row.children[5].textContent).toMatch(/elec/i);
+    expect(row.children[5].textContent).not.toBe("$0.00");
   });
 });

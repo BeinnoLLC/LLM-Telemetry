@@ -1,3 +1,4 @@
+// Legacy suite: tests/check_quota_view.js (T-26 RUN D cross-check).
 // T-24 B4: quota parity fixture. Pins the derived numbers the Python page
 // computes (quotaview.js): worst-first provider order, KPI counts, the
 // freshness wording — and the B2 epoch regression: collected_at is epoch
