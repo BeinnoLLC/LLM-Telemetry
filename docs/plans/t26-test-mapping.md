@@ -13,7 +13,7 @@ Base: `origin/main` at `a569cb9`. Audit only: no test or source file was changed
 | `tests/` | `unit_*.mjs` (module units via `tests/lib/isolate.mjs`) | 21 |
 | `tests/` | **JS suites run by `run-all.js`** | **178** |
 | `tests/` | `test_*.py` (pytest) | **67** (the ticket said 66; 67 files exist at `a569cb9`) |
-| `apps/web/tests/unit/` | vitest jsdom `*.test.ts(x)` | 55 files (the ticket said 43; 55 exist at `a569cb9`) |
+| `apps/web/tests/unit/` | vitest jsdom `*.test.ts(x)` | 55 files at `a569cb9` (the ticket said 43); 84 at `19c45ac` after Runs B/C/D/G |
 | `apps/web/tests/parity/` | vitest parity vs Python oracle (`serve-reports`, `serve-responses`) + own `vitest.config.mts` | 2 test files |
 | `apps/web/e2e/` | Playwright specs (smoke, sound, 6 parity specs) | 8 |
 | `packages/collectors/tests/unit/` | vitest for the Node collectors | 23 |
@@ -30,47 +30,47 @@ Matching was done on each legacy suite's header comment and imports against each
 
 ### 2a. JS suites (178)
 
-PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
+PORTED 54 · PARTIAL 65 · GAP 54 · RETIRE? 5 (refreshed at `19c45ac` after Runs B/C/D/G; at Run A it was PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5). A PARTIAL row from Runs B–D has a dedicated port whose remaining `it.skip`/`it.fails` each carry a skip-reason naming the legacy suite; the note gives the count.
 
 | Legacy suite | Status | New home | Note |
 |---|---|---|---|
-| `check_accent2_text_contrast.js` | GAP | — | vitest static: parse tokens.css (shared) and compute --accent2 contrast |
+| `check_accent2_text_contrast.js` | PORTED | None | Run B #312; no skips |
 | `check_agent_cost_covered.js` | PARTIAL | apps/web/tests/unit/live-table.test.tsx (covered label), live-rows.test.ts | add per-agent "sub" cost cell cases |
-| `check_agent_live.js` | PARTIAL | apps/web/tests/unit/live-rows.test.ts (merge of 3 sources) | add Claude/Codex glyph badge cases to live-table |
-| `check_agent_queue.js` | PARTIAL | apps/web/tests/unit/queue.test.ts | add agent-worker/Pi cars in queue + In-progress KPI |
+| `check_agent_live.js` | PORTED | None | Run C #313; no skips |
+| `check_agent_queue.js` | PARTIAL | None | Run C #313; 20 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_agents_alive.js` | GAP | — | vitest jsdom on home-board agents-alive panel (if rendered) |
 | `check_agents_alive_poll.js` | PARTIAL | apps/web/tests/unit/use-live-home.test.ts (fetch path) | assert agents merged from fetched payload |
-| `check_alerts.js` | PARTIAL | apps/web/tests/unit/kpis.test.ts (alert severities, worst rule) | port Attention card per-rule rendering |
+| `check_alerts.js` | PARTIAL | None | Run C #313; 3 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_arc_gauge.js` | GAP | — | vitest jsdom for gauge component once ported (no Next gauge yet) |
-| `check_bandwidth.js` | PARTIAL | apps/web/tests/unit/usage-panels.test.ts (transfer panel) | add live-row up/down arrows |
+| `check_bandwidth.js` | PARTIAL | apps/web/tests/unit/live-table.test.tsx, apps/web/tests/unit/usage-panels.test.ts | Run D #314; 1 it.skip with skip-reason (removed dashboard chrome) |
 | `check_bandwidth_panel.js` | PARTIAL | apps/web/tests/unit/usage-panels.test.ts, t25-detail-dom.test.tsx | add trend series + re-send panel shape |
 | `check_brand.js` | GAP | — | vitest jsdom on AppShell: logo before title, inline SVG, no network |
-| `check_breakpoint_scale.js` | GAP | — | vitest static scan of apps/web/styles breakpoints |
+| `check_breakpoint_scale.js` | PORTED | None | Run B #312; no skips |
 | `check_bundle_boot_z.js` | RETIRE? | — | legacy single-script build ordering; obsolete once web/ deleted (Next bundles modules) |
 | `check_chart_no_reanimate.js` | GAP | — | playwright: refresh twice, assert no re-animation (or vitest on ChartCard props) |
-| `check_chip_family.js` | GAP | — | vitest static CSS scan of chip selectors in apps/web/styles |
+| `check_chip_family.js` | PARTIAL | None | Run B #312; 5 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_cloud_badge.js` | PARTIAL | apps/web/tests/unit/t24-provider-marks.test.tsx, provider-icons.test.ts (cloud vs local) | add Ollama-Cloud row never LOCAL badge case |
-| `check_colors.js` | GAP | — | vitest: model colour stable across views (palette port) |
+| `check_colors.js` | PARTIAL | None | Run B #312; 2 it.skip, 1 it.fails with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_completion_sound.js` | PORTED | apps/web/tests/unit/sound.test.ts, sound-toggle.test.tsx, e2e/sound.spec.ts |  |
 | `check_concurrency_band.js` | PARTIAL | apps/web/tests/unit/usage-panels.test.ts | add peak label + subagent split cases |
 | `check_context_compaction.js` | PARTIAL | apps/web/tests/unit/t25-detail-dom.test.tsx (ContextCards) | add yield / reasoning-share assertions |
-| `check_cost_attribution.js` | PARTIAL | apps/web/tests/unit/cost.test.ts, e2e/usage-cost-prices-parity.spec.ts | add by source/root/cron/tool breakdown |
-| `check_css_elevation_tokens.js` | GAP | — | vitest static scan of apps/web CSS for raw box-shadow |
+| `check_cost_attribution.js` | PORTED | apps/web/tests/unit/cost.test.ts | Run D #314; no skips |
+| `check_css_elevation_tokens.js` | PARTIAL | None | Run B #312; 1 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_css_motion_tokens.js` | PARTIAL | apps/web/tests/unit/tokens-guard.test.ts (reduced motion only) | add transition-duration var(--motion-*) scan |
 | `check_css_no_raw_rgb.js` | PARTIAL | apps/web/tests/unit/tokens-guard.test.ts (hex only) | extend scan to rgb()/hsl() literals |
-| `check_css_radius_tokens.js` | GAP | — | vitest static scan for raw border-radius |
-| `check_css_spacing_tokens.js` | GAP | — | vitest static scan for raw spacing |
-| `check_css_z_layers.js` | GAP | — | vitest static scan for z-index outside --layer-* |
+| `check_css_radius_tokens.js` | PORTED | None | Run B #312; no skips |
+| `check_css_spacing_tokens.js` | PORTED | None | Run B #312; no skips |
+| `check_css_z_layers.js` | PARTIAL | None | Run B #312; 1 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_dark_reload_theme.js` | GAP | — | playwright: reload in dark, read chart colours |
-| `check_delegations.js` | PARTIAL | apps/web/tests/unit/t24-health-dom.test.tsx (delegation counters) | add child-entry outcome panel cases |
+| `check_delegations.js` | PORTED | apps/web/tests/unit/t24-health-dom.test.tsx | Run D #314; no skips |
 | `check_design_tokens.js` | PARTIAL | apps/web/tests/unit/tokens-guard.test.ts | port ratchet (colour literals only in tokens.css) to all apps/web css+tsx |
-| `check_design_typography.js` | GAP | — | vitest static scan for raw font-size/family |
-| `check_distinct.js` | GAP | — | vitest: perceptual distance between model colours (pure palette) |
+| `check_design_typography.js` | PORTED | None | Run B #312; no skips |
+| `check_distinct.js` | PARTIAL | None | Run B #312; 1 it.fails with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_drawer_geom.js` | GAP | — | playwright: drawer real geometry (jsdom cannot) |
 | `check_entry.js` | GAP | — | vitest jsdom smoke of entry page / playwright smoke covers boot |
 | `check_explore_strip.js` | PORTED | apps/web/tests/unit/explore-cards.test.ts |  |
-| `check_failures.js` | PARTIAL | apps/web/tests/unit/t24-health-dom.test.tsx | add grouped failure list cases |
-| `check_fleet_bar.js` | GAP | — | vitest jsdom: kind filter counts, chip states, Manage dialog |
+| `check_failures.js` | PORTED | apps/web/tests/unit/t24-health-dom.test.tsx | Run D #314; no skips |
+| `check_fleet_bar.js` | PARTIAL | None | Run C #313; 1 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_flow.js` | PORTED | apps/web/tests/unit/flow.test.ts, flow-graph.test.tsx, e2e/life-flow-parity.spec.ts |  |
 | `check_flow_touch.js` | GAP | — | playwright (touch emulation) pan/zoom/drag on FlowGraph |
 | `check_flowdrag.js` | GAP | — | playwright drag-to-reposition + glow; vitest for glow scale |
@@ -79,7 +79,7 @@ PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
 | `check_golden_fixtures.js` | PARTIAL | packages/collectors/parity/tests/*.test.ts | port key-drift detection against tests/fixtures/golden |
 | `check_grafana_theme.js` | GAP | — | vitest: dark default + accent token in tokens forwarding |
 | `check_graph_wheel_zoom.js` | PARTIAL | apps/web/tests/unit/orch-graph.test.tsx (wheel zoom) | add wheel zoom on FlowGraph |
-| `check_health_layout.js` | PARTIAL | apps/web/tests/unit/t24-health-dom.test.tsx | add headline strip + labelled filters |
+| `check_health_layout.js` | PORTED | apps/web/tests/unit/t24-health-dom.test.tsx | Run D #314; no skips |
 | `check_heatmap.js` | PORTED | apps/web/tests/unit/t25-detail-dom.test.tsx (Heatmap), detail-derive.test.ts |  |
 | `check_heatmap_placement.js` | PARTIAL | apps/web/tests/unit/t25-detail-dom.test.tsx | assert heatmap only on /detail route |
 | `check_hidden_alerts.js` | GAP | — | playwright hidden-tab (page.evaluate visibility) + sound on |
@@ -96,22 +96,22 @@ PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
 | `check_icon_button_aria.js` | GAP | — | vitest static/jsdom: every button has accessible name across components |
 | `check_inline_sized_elements.js` | GAP | — | vitest static lint over components |
 | `check_jars_glass.js` | PARTIAL | apps/web/tests/unit/jar-scene.test.tsx | add reduced-motion + fly path cases |
-| `check_jars_light.js` | GAP | — | vitest contrast from --jar-* tokens |
+| `check_jars_light.js` | PARTIAL | None | Run B #312; 5 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_js_modules.js` | RETIRE? | — | legacy ES-module packaging of web/js; TS compile + next build replace it |
 | `check_js_no_raw_hex.js` | PORTED | apps/web/tests/unit/flow-graph.test.tsx (no hex in Flow), tokens-guard.test.ts | extend no-hex scan to all .tsx |
 | `check_js_order.js` | RETIRE? | — | web/js/order.json is legacy-only |
-| `check_kinds.js` | GAP | — | vitest: failure-kind colour consistency |
+| `check_kinds.js` | PARTIAL | None | Run B #312; 3 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_kpi_dials.js` | PARTIAL | apps/web/tests/unit/home-kpi-cards.test.tsx | dials/sparklines not ported yet |
 | `check_kpi_title_overflow.js` | PORTED | apps/web/tests/unit/home-kpi-cards.test.tsx (long label wrapping class) |  |
 | `check_labels.js` | GAP | — | vitest jsdom chart label assertions |
-| `check_latency.js` | PARTIAL | apps/web/tests/unit/usage-panels.test.ts | add p50/p90/p99 per endpoint, idle excluded |
+| `check_latency.js` | PARTIAL | apps/web/tests/unit/usage-panels.test.ts | Run D #314; 1 it.skip with skip-reason (removed dashboard chrome) |
 | `check_layout_pass2.js` | GAP | — | playwright layout assertions at phone width |
 | `check_legend_tables.js` | GAP | — | vitest jsdom legend tables under time charts |
 | `check_lifecycle_panel.js` | GAP | — | vitest jsdom Health lifecycle (compression pressure) panel |
-| `check_live_badges.js` | PARTIAL | apps/web/tests/unit/live-table.test.tsx, live-rows.test.ts | add per-family owner badge cases |
-| `check_live_fanout.js` | PARTIAL | apps/web/tests/unit/live-rows.test.ts (fan-out parents) | add fan-out strip collapse rendering |
+| `check_live_badges.js` | PARTIAL | None | Run C #313; 7 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
+| `check_live_fanout.js` | PARTIAL | None | Run C #313; 4 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_live_kpis_real_shape.js` | PORTED | apps/web/tests/unit/kpis.test.ts, home-kpi-cards.test.tsx |  |
-| `check_live_models.js` | PARTIAL | apps/web/tests/unit/live-rows.test.ts | assert "N models used" names the models |
+| `check_live_models.js` | PARTIAL | None | Run C #313; 24 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_live_table.js` | PORTED | apps/web/tests/unit/live-table.test.tsx, live-rows.test.ts |  |
 | `check_livegrid.js` | GAP | — | vitest CSS contract scan or playwright layout |
 | `check_lnmodal_close.js` | GAP | — | vitest jsdom once session timeline modal is ported |
@@ -122,8 +122,8 @@ PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
 | `check_mobile_overflow.js` | GAP | — | playwright 390x844 walk every route (already playwright in legacy) |
 | `check_mobile_pass.js` | GAP | — | playwright mobile viewport pass |
 | `check_modal_shell.js` | PARTIAL | apps/web/tests/unit/transcript-modal.test.ts, project-drawer.test.tsx | assert one modal+scrim shell pattern across overlays |
-| `check_mono_token.js` | GAP | — | vitest static scan for monospace via token |
-| `check_names.js` | PARTIAL | apps/web/tests/unit/flow.test.ts (naming) | add model short-name cases |
+| `check_mono_token.js` | PORTED | None | Run B #312; no skips |
+| `check_names.js` | PARTIAL | None | Run C #313; 5 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_nav_collapse.js` | GAP | — | vitest jsdom NavRail collapse + persistence |
 | `check_nav_groups.js` | PORTED | apps/web/tests/unit/nav.test.ts (NAV_GROUPS) |  |
 | `check_nav_offcanvas.js` | GAP | — | playwright mobile viewport off-canvas drawer |
@@ -132,11 +132,11 @@ PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
 | `check_ollama.js` | PARTIAL | apps/web/tests/unit/usage-panels.test.ts (ollama artifact) | add fleet panel rendering |
 | `check_one_drawer.js` | GAP | — | vitest: single Drawer component class/ids |
 | `check_one_tooltip.js` | PARTIAL | apps/web/tests/unit/flow-graph.test.tsx (FlowTip) | assert single tooltip shell |
-| `check_outcomes.js` | PARTIAL | apps/web/tests/unit/t24-health-dom.test.tsx (outcome) | add end_reason/orphan KPI |
+| `check_outcomes.js` | PORTED | apps/web/tests/unit/t24-health-dom.test.tsx | Run D #314; no skips |
 | `check_overlay.js` | GAP | — | vitest jsdom overlay chart assertions |
 | `check_pdhead_rule.js` | GAP | — | vitest static CSS scan for .pdhead rule (or ProjectDrawer header) |
 | `check_pdrawer_fixed.js` | PARTIAL | apps/web/tests/unit/project-drawer.test.tsx | assert portal to body (fixed positioning) |
-| `check_pi_live.js` | PARTIAL | apps/web/tests/unit/live-rows.test.ts | add Pi badge cases |
+| `check_pi_live.js` | PARTIAL | None | Run C #313; 1 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_price_sheet.js` | PORTED | apps/web/tests/unit/prices.test.ts, e2e/usage-cost-prices-parity.spec.ts |  |
 | `check_price_whatif.js` | PORTED | apps/web/tests/unit/prices.test.ts (what-if), e2e/usage-cost-prices-parity.spec.ts |  |
 | `check_profile_logos.js` | GAP | — | vitest jsdom + api route for logo upload |
@@ -145,7 +145,7 @@ PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
 | `check_profile_toggle.js` | PARTIAL | apps/web/tests/unit/t24-health-dom.test.tsx (merged scope) | add toggle chips, no "All" tab |
 | `check_project_distribution.js` | PORTED | apps/web/tests/unit/project-distribution.test.ts, e2e/sessions-parity.spec.ts |  |
 | `check_project_drilldown.js` | PORTED | apps/web/tests/unit/project-drawer.test.tsx |  |
-| `check_project_filter.js` | PARTIAL | apps/web/tests/unit/usage.test.ts (project filter composition) | assert filter narrows Cost/Flow/Health too |
+| `check_project_filter.js` | PARTIAL | apps/web/tests/unit/usage.test.ts, apps/web/tests/unit/cost.test.ts, apps/web/tests/unit/t24-health-dom.test.tsx | Run D #314; 1 it.skip with skip-reason (removed dashboard chrome) |
 | `check_project_matrix.js` | PORTED | apps/web/tests/unit/project-matrix.test.ts, project-matrix.test.tsx |  |
 | `check_project_nav.js` | PARTIAL | apps/web/tests/unit/nav.test.ts | add Sessions entry on rail + home card |
 | `check_project_trend.js` | PORTED | apps/web/tests/unit/project-trend.test.ts |  |
@@ -160,7 +160,7 @@ PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
 | `check_refresh_coverage.js` | GAP | — | vitest: every /api/data artifact fetched has a producer in packages/collectors cli |
 | `check_refresh_intervals.js` | PARTIAL | apps/web/tests/unit/api-settings.test.ts, t25-settings-dom.test.tsx | add apply-immediately behaviour |
 | `check_repo_branch.js` | GAP | — | vitest jsdom repo & branch cost panel |
-| `check_resend.js` | PARTIAL | apps/web/tests/unit/usage-panels.test.ts, cost.test.ts | add per-session re-send panel rows |
+| `check_resend.js` | PARTIAL | apps/web/tests/unit/usage-cost-components.test.tsx | Run D #314; 1 it.skip with skip-reason (removed dashboard chrome) |
 | `check_responsive_grid.js` | GAP | — | playwright (dvh, .grid-2) or CSS scan |
 | `check_router_refresh.js` | GAP | — | vitest: router view survives refresh payload swap |
 | `check_router_view.js` | PORTED | apps/web/tests/unit/t24-router-dom.test.tsx |  |
@@ -174,12 +174,12 @@ PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
 | `check_settings.js` | PORTED | apps/web/tests/unit/t25-settings-dom.test.tsx, api-settings.test.ts |  |
 | `check_single_appbar.js` | GAP | — | vitest: exactly one app bar in AppShell |
 | `check_tablet_pass.js` | GAP | — | playwright tablet viewports |
-| `check_titles_not_models.js` | PARTIAL | apps/web/tests/unit/live-rows.test.ts | assert queue lanes lead with title |
-| `check_tool_reliability.js` | PARTIAL | apps/web/tests/unit/t24-health-dom.test.tsx (tool fail rates) | add trend + top failing commands |
-| `check_tools.js` | GAP | — | vitest: one stable colour per tool |
+| `check_titles_not_models.js` | PARTIAL | None | Run C #313; 3 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
+| `check_tool_reliability.js` | PARTIAL | apps/web/tests/unit/t24-health-dom.test.tsx | Run D #314; 1 it.skip with skip-reason (removed dashboard chrome) |
+| `check_tools.js` | PARTIAL | None | Run B #312; 8 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_transcript_modal.js` | PORTED | apps/web/tests/unit/transcript-modal.test.ts |  |
 | `check_transfer_totals.js` | PORTED | apps/web/tests/unit/usage-panels.test.ts (transfer panel sums) |  |
-| `check_type_scale.js` | GAP | — | vitest static scan for fluid type tokens |
+| `check_type_scale.js` | PARTIAL | None | Run B #312; 1 it.skip, 3 it.fails with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `check_ui_a.js` | GAP | — | playwright: one h1 + heading levels per route, a11y |
 | `check_ui_u1.js` | PARTIAL | apps/web/tests/unit/home-kpi-cards.test.tsx | 12-col grid / equal heights need playwright |
 | `check_ui_u2.js` | GAP | — | vitest jsdom filter bar (segmented radiogroup + popover) |
@@ -189,7 +189,7 @@ PORTED 42 · PARTIAL 60 · GAP 71 · RETIRE? 5
 | `check_view_nesting.js` | PORTED | apps/web/tests/unit/nav.test.ts (Prices/Rankings top-level routes) |  |
 | `check_visual_polish.js` | GAP | — | vitest jsdom shared empty-state pattern + playwright hover |
 | `check_wide_tables.js` | GAP | — | playwright mobile width table stacking |
-| `check_zfg_contrast.js` | GAP | — | vitest token contrast |
+| `check_zfg_contrast.js` | PARTIAL | None | Run B #312; 2 it.skip with skip-reason (legacy-only chrome/markup or pinned violations) |
 | `drive_drawer.js` | PARTIAL | apps/web/tests/unit/transcript-modal.test.ts, session-load.test.ts | drawer driving flow -> playwright |
 | `unit_charts.mjs` | PARTIAL | apps/web/tests/unit/cost.test.ts, usage.test.ts | port remaining aggregation/SVG primitives |
 | `unit_costs.mjs` | PORTED | apps/web/tests/unit/prices.test.ts |  |
@@ -291,36 +291,27 @@ PYTEST 63 · RETIRE? 4. Every Python suite still runs green under pytest (baseli
 
 | | JS | Python | Total |
 |---|---|---|---|
-| Mapped (PORTED + PARTIAL + PYTEST) | 102 | 63 | 165 |
-| of which fully PORTED | 42 | — | 42 |
-| GAP | 71 | 0 | 71 |
+| Mapped (PORTED + PARTIAL + PYTEST) | 119 | 63 | 182 |
+| of which fully PORTED | 54 | — | 54 |
+| GAP | 54 | 0 | 54 |
 | RETIRE? (needs explicit sign-off) | 5 | 4 | 9 |
 | **Total** | 178 | 67 | 245 |
 
 ## 3. Gap list (JS suites with no new home)
 
+Refreshed at `19c45ac`: the 17 suites ported by Runs B/C (now PORTED or PARTIAL in 2a) are removed; 54 rows remain.
+
 Port types: **vitest** = jsdom unit or static source scan in `apps/web/tests/unit/`; **playwright** = `apps/web/e2e/` against `next dev`/`next start` (needed for real layout, viewport, touch, audio and hidden-tab behaviour); effort S ≈ under 1 h, M ≈ half a day, L ≈ a day or more / blocked on a page port.
 
 | Suite | How to port | Effort |
 |---|---|---|
-| `check_accent2_text_contrast.js` | vitest static: parse tokens.css (shared) and compute --accent2 contrast | S |
 | `check_agents_alive.js` | vitest jsdom on home-board agents-alive panel (if rendered) | S |
 | `check_arc_gauge.js` | vitest jsdom for gauge component once ported (no Next gauge yet) | M |
 | `check_brand.js` | vitest jsdom on AppShell: logo before title, inline SVG, no network | S |
-| `check_breakpoint_scale.js` | vitest static scan of apps/web/styles breakpoints | S |
 | `check_chart_no_reanimate.js` | playwright: refresh twice, assert no re-animation (or vitest on ChartCard props) | M |
-| `check_chip_family.js` | vitest static CSS scan of chip selectors in apps/web/styles | S |
-| `check_colors.js` | vitest: model colour stable across views (palette port) | S |
-| `check_css_elevation_tokens.js` | vitest static scan of apps/web CSS for raw box-shadow | S |
-| `check_css_radius_tokens.js` | vitest static scan for raw border-radius | S |
-| `check_css_spacing_tokens.js` | vitest static scan for raw spacing | S |
-| `check_css_z_layers.js` | vitest static scan for z-index outside --layer-* | S |
 | `check_dark_reload_theme.js` | playwright: reload in dark, read chart colours | M |
-| `check_design_typography.js` | vitest static scan for raw font-size/family | S |
-| `check_distinct.js` | vitest: perceptual distance between model colours (pure palette) | S |
 | `check_drawer_geom.js` | playwright: drawer real geometry (jsdom cannot) | M |
 | `check_entry.js` | vitest jsdom smoke of entry page / playwright smoke covers boot | S |
-| `check_fleet_bar.js` | vitest jsdom: kind filter counts, chip states, Manage dialog | M |
 | `check_flow_touch.js` | playwright (touch emulation) pan/zoom/drag on FlowGraph | M |
 | `check_flowdrag.js` | playwright drag-to-reposition + glow; vitest for glow scale | M |
 | `check_forced_colors.js` | playwright with forcedColors emulation | M |
@@ -336,8 +327,6 @@ Port types: **vitest** = jsdom unit or static source scan in `apps/web/tests/uni
 | `check_hour_range.js` | vitest: 1h/6h/12h hour-grain filter in usage derive | S |
 | `check_icon_button_aria.js` | vitest static/jsdom: every button has accessible name across components | S |
 | `check_inline_sized_elements.js` | vitest static lint over components | S |
-| `check_jars_light.js` | vitest contrast from --jar-* tokens | S |
-| `check_kinds.js` | vitest: failure-kind colour consistency | S |
 | `check_labels.js` | vitest jsdom chart label assertions | S |
 | `check_layout_pass2.js` | playwright layout assertions at phone width | M |
 | `check_legend_tables.js` | vitest jsdom legend tables under time charts | M |
@@ -348,7 +337,6 @@ Port types: **vitest** = jsdom unit or static source scan in `apps/web/tests/uni
 | `check_logs_sheet.js` | playwright mobile bottom sheet (drag, scroll lock, back) | M |
 | `check_mobile_overflow.js` | playwright 390x844 walk every route (already playwright in legacy) | M |
 | `check_mobile_pass.js` | playwright mobile viewport pass | M |
-| `check_mono_token.js` | vitest static scan for monospace via token | S |
 | `check_nav_collapse.js` | vitest jsdom NavRail collapse + persistence | S |
 | `check_nav_offcanvas.js` | playwright mobile viewport off-canvas drawer | M |
 | `check_one_drawer.js` | vitest: single Drawer component class/ids | S |
@@ -364,14 +352,11 @@ Port types: **vitest** = jsdom unit or static source scan in `apps/web/tests/uni
 | `check_session_finder.js` | vitest jsdom command palette ("/" opens) once ported | M |
 | `check_single_appbar.js` | vitest: exactly one app bar in AppShell | S |
 | `check_tablet_pass.js` | playwright tablet viewports | M |
-| `check_tools.js` | vitest: one stable colour per tool | S |
-| `check_type_scale.js` | vitest static scan for fluid type tokens | S |
 | `check_ui_a.js` | playwright: one h1 + heading levels per route, a11y | M |
 | `check_ui_u2.js` | vitest jsdom filter bar (segmented radiogroup + popover) | M |
 | `check_vcenter.js` | playwright layout (vertical centering) | S |
 | `check_visual_polish.js` | vitest jsdom shared empty-state pattern + playwright hover | M |
 | `check_wide_tables.js` | playwright mobile width table stacking | M |
-| `check_zfg_contrast.js` | vitest token contrast | S |
 | `unit_hive.mjs` | vitest after Hive port | M |
 | `unit_hive_fx.mjs` | vitest pure units after Hive port | S |
 
@@ -447,3 +432,8 @@ Suite counts at Run G (vitest reports after `describe`/loop expansion, the guard
 | apps/web test:parity | 2 files; 24 passed, 2 skipped |
 | leak gate | passed, 31 files scanned |
 | pytest | 66 passed |
+
+### Mapping refresh (after Runs B/C/D/G, `19c45ac`)
+
+Section 2a was re-checked against the port files in `apps/web/tests/unit` (each names its legacy suite in a header or skip-reason). 36 rows changed: 6 GAP → PORTED, 11 GAP → PARTIAL, 6 PARTIAL → PORTED, 13 PARTIAL rows got their new home and skip count. Section 1 legacy counts are unchanged (178 JS, 67 pytest). #316 (radius tokens) made `check_css_radius_tokens` pass with no skips. Hive-gap suites stay GAP until the Hive page is ported.
+
