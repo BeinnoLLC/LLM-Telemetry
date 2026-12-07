@@ -51,3 +51,6 @@ examples/reports/_*.html
 # Local dashboard build artifacts
 out-test.html
 out-*.html
+
+# T-28 dual-run soak output (shadow artifacts + soak-log.jsonl), never committed.
+reports-node/
