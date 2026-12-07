@@ -137,6 +137,15 @@ describe("KanbanBoard", () => {
     const select = host.querySelector<HTMLSelectElement>("select#kb-board")!;
     expect(select.value).toBe("other");
     expect(host.querySelectorAll("section.kb-lane")).toHaveLength(5);
+
+    // The guard must also persist the reset: module selection is now "other",
+    // so a later mount with boards [second, other] keeps "other". Without the
+    // guard the module still holds the stale name and the DOM falls back to
+    // the first option ("second").
+    act(() => root.unmount());
+    root = createRoot(host);
+    mount({ schema_version: 3, boards: [second, { ...board.boards[0], name: "other" }] });
+    expect(host.querySelector<HTMLSelectElement>("select#kb-board")!.value).toBe("other");
   });
 
   it("renders `+N more` only on lanes whose count exceeds their task list", () => {

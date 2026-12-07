@@ -186,7 +186,12 @@ export default function OrchestrationGraph({ data }: { data: OrchestrationData }
   }
 
   const maxc = Math.max(1, ...edges.map((e) => e.count));
-  const paths = edges.map((e, i) => {
+  // Occurrence counter per from|to|type keeps keys unique and stable on reorder.
+  const seen = new Map<string, number>();
+  const paths = edges.map((e) => {
+    const id = `${e.from}|${e.to}|${e.type}`;
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
     const a = lane[e.from];
     const b = lane[e.to];
     if (!a || !b) return null;
@@ -199,7 +204,7 @@ export default function OrchestrationGraph({ data }: { data: OrchestrationData }
     const my = (y1 + y2) / 2;
     const w = 1 + 3 * e.count / maxc;
     return (
-      <g key={`${i}:${e.from}|${e.to}|${e.type}`}>
+      <g key={n ? `${id}#${n}` : id}>
         <path
           className="orch-edge"
           d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`}
