@@ -62,8 +62,8 @@ chk(/prefers-reduced-motion: reduce\)\{[^]*?\.qt-body::before,\.qt-body::after,[
 chk(/prefers-reduced-motion: reduce\)\{[^]*?\.qt-ball\.qt-arrive,\.qt-ball\.qt-land\{animation:qt-ball-fade[^]*?\.qt-run \.qt-ball-g\{box-shadow:0 0 0 3px[^]*?\.qt-ghost\{display:none\}/.test(html), 'reduced motion: no bounce or flight, a static halo on running balls');
 
 // ---- balls: material, no scrolling anywhere in a jar, hit target, popover shell
-chk(/\.qt-ball\{[^}]*border-radius:50%[^}]*radial-gradient\(circle at 32% 26%[^}]*box-shadow:0 0 0 1px[^}]*inset 0 -2px 3px/.test(html), 'a ball is a glossy marble (specular dot, darker rim, core shadow, drop shadow)');
-chk(/\.qt-ball\.qt-run\{[^}]*border-radius:999px/.test(html) && /\.qt-ball\.qt-run::after\{/.test(html) && /@keyframes qt-ball-pulse\b/.test(html), 'running = a glowing capsule clip with a pulsing halo');
+chk(/\.qt-ball\{[^}]*border-radius:(?:50%|var\(--r-full\))[^}]*radial-gradient\(circle at 32% 26%[^}]*box-shadow:0 0 0 1px[^}]*inset 0 -2px 3px/.test(html), 'a ball is a glossy marble (specular dot, darker rim, core shadow, drop shadow)');
+chk(/\.qt-ball\.qt-run\{[^}]*border-radius:(?:999px|var\(--r-pill\))/.test(html) && /\.qt-ball\.qt-run::after\{/.test(html) && /@keyframes qt-ball-pulse\b/.test(html), 'running = a glowing capsule clip with a pulsing halo');
 chk(/\.qt-ball\.qt-warn\{[^}]*0 0 0 2px var\(--z-warn\)/.test(html), 'waiting/stuck = a thin ring');
 chk(!/\.qt-(?:cars|body|jar|sec)\{[^}]*overflow(?:-y)?:(?:auto|scroll)/.test(html), 'no jar rule scrolls');
 chk(/\.qt-overflow\{[^}]*font-size:14px/.test(html), 'the +N chip is 14px');

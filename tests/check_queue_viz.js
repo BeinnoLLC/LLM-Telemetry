@@ -173,7 +173,7 @@ setTimeout(() => {
     const leg = d.querySelector('.qt-legend .qt-sw-wait .qt-gl');
     chk(!!leg && !!leg.querySelector('svg') && leg.querySelector('path').getAttribute('d') === ollamaPath, 'legend swatch shows the same Ollama icon');
     chk(!!leg && leg.textContent.trim().length !== 1, 'legend swatch shows no letter glyph');
-    chk(/\.qt-gl\{[^}]*display:flex/.test(html) && /\.qt-gl::before\{[^}]*border-radius:50%/.test(html), 'icons sit on a white contrast disc and scale with the ball');
+    chk(/\.qt-gl\{[^}]*display:flex/.test(html) && /\.qt-gl::before\{[^}]*border-radius:(?:50%|var\(--r-full\))/.test(html), 'icons sit on a white contrast disc and scale with the ball');
     chk(/\.qt-cars\{[^}]*overflow:hidden/.test(html) && w.eval('QT_MAX') === 28 && w.eval('QT_MIN') === 18, 'no scrolling in a jar; ball ladder 28px -> 18px');
     chk(cars(db).every(c => c.tabIndex === 0), 'yard: every tile is focusable');
     cars(db)[3].dispatchEvent(new w.MouseEvent('mouseover', { bubbles: true }));

@@ -1026,7 +1026,7 @@ opacity:var(--wv,1);transition:bottom .8s cubic-bezier(.22,1,.36,1);animation:qt
 .qt-cars{position:relative;z-index:1;flex:1;min-width:0;min-height:0;overflow:hidden}
 .qt-cars:not(:has(.qt-ball))::after{content:attr(data-empty);position:absolute;left:0;right:0;bottom:14px;text-align:center;color:var(--jar-label-soft);font-size:var(--fs-sm)}
 .qt-ball{position:absolute;z-index:calc(2 + var(--zr,0));min-width:0;min-height:0;width:var(--sz,28px);height:var(--sz,28px);margin:calc(var(--sz,28px) / -2) 0 0 calc(var(--sz,28px) / -2);
-padding:0;border:0;border-radius:50%;cursor:pointer;color:inherit;rotate:var(--rz,0deg);
+padding:0;border:0;border-radius:var(--r-full);cursor:pointer;color:inherit;rotate:var(--rz,0deg);
 background:radial-gradient(circle at 32% 26%,white 0,var(--w92) 8%,transparent 21%),
 radial-gradient(circle at 36% 30%,var(--w30),transparent 50%),
 radial-gradient(circle at 70% 80%,var(--s38),transparent 60%),
@@ -1037,18 +1037,18 @@ transition:transform var(--motion-fast) cubic-bezier(.2,.8,.2,1),box-shadow var(
 box-shadow:0 0 0 1px color-mix(in srgb,var(--k,var(--qk-wait)) 45%,black),inset 0 -2px 3px var(--s35),inset 0 1px 1.5px var(--w45),0 5px 8px -2px var(--s70)}
 .qt-ball:focus-visible,.qt-ball.qt-tip-on{outline:2px solid var(--accent);outline-offset:2px}
 .qt-ball.qt-run{width:calc(var(--sz,28px) * .8);height:calc(var(--sz,28px) * 1.14);margin:calc(var(--sz,28px) * -.57) 0 0 calc(var(--sz,28px) * -.4);
-border-radius:999px;rotate:calc(var(--rz,0deg) + 8deg);
+border-radius:var(--r-pill);rotate:calc(var(--rz,0deg) + 8deg);
 box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 45%,black),0 0 9px 1px color-mix(in srgb,var(--k) 70%,transparent),inset 0 -2px 3px var(--s35),inset 0 1px 1.5px var(--w40),0 3px 3px -1px var(--s65)}
-.qt-ball.qt-run::after{content:"";position:absolute;left:14%;right:14%;top:10%;bottom:10%;border-radius:999px;border:1.5px solid var(--w40);pointer-events:none}
+.qt-ball.qt-run::after{content:"";position:absolute;left:14%;right:14%;top:10%;bottom:10%;border-radius:var(--r-pill);border:1.5px solid var(--w40);pointer-events:none}
 .qt-gl{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;
 rotate:calc(var(--rz,0deg) * -1)}
-.qt-gl::before{content:"";position:absolute;width:82%;height:82%;border-radius:50%;background:var(--w88);
+.qt-gl::before{content:"";position:absolute;width:82%;height:82%;border-radius:var(--r-full);background:var(--w88);
 box-shadow:0 1px 2px var(--s35)}
 .qt-gl svg{width:60%;height:60%;position:relative}
 .qt-run .qt-gl{rotate:calc(var(--rz,0deg) * -1 - 8deg)}
 .qt-run .qt-gl svg{width:50%;height:50%}
 .qt-ghost .qt-gl{rotate:0deg}
-.qt-ball-g{position:absolute;inset:-5px;border-radius:50%;pointer-events:none;display:none}
+.qt-ball-g{position:absolute;inset:-5px;border-radius:var(--r-full);pointer-events:none;display:none}
 .qt-run .qt-ball-g{display:block;box-shadow:0 0 0 0 color-mix(in srgb,var(--k) 55%,transparent);animation:qt-ball-pulse 1.8s ease-out infinite}
 .qt-run.qt-sm .qt-ball-g{inset:-3px;animation-name:qt-ball-pulse-sm}
 .qt-ball.qt-warn{box-shadow:inset 0 -2px 3px var(--s35),inset 0 1px 1.5px var(--w40),0 3px 3px -1px var(--s65),0 0 0 2px var(--z-warn)}
@@ -1688,7 +1688,7 @@ border-bottom:1px solid var(--border)}
 .pv-wrap{overflow:auto;max-height:70vh;border:1px solid var(--border);position:relative}
 .pv-wrap::after{content:'';position:absolute;top:0;right:0;bottom:0;width:26px;
 background:linear-gradient(to right,transparent,var(--card));
-pointer-events:none;border-radius:0 0 var(--radius,8px) 0}
+pointer-events:none;border-radius:0 0 var(--r-md) 0}
 .pv-tbl th:first-child,.pv-tbl td:first-child{position:sticky;left:0;
 background:var(--card);z-index:2;box-shadow:6px 0 8px -6px var(--border)}
 .pv-tbl tr:hover td:first-child{background:var(--accent-wash)}

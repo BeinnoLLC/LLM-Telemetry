@@ -681,10 +681,24 @@ component shell; `--layer-*` is used 27 times). Guarded by `tests/check_css_z_la
 | `--r-pill` | `999px` | pills, capsule buttons (24 uses) |
 | `--r-full` | `50%` | circles, avatars, dots (10 uses) |
 
-- Raw radii are down to 9 declarations: `50%` ×3, `999px` ×2, `0` ×1 and three jar
-  silhouette compounds (`0 0 var(--r-md) var(--r-md)`, `0 0 30px 30px`,
-  `0 0 var(--radius,8px) 0`). Pills/circles now use `--r-pill`/`--r-full`; the leftover
-  raw values are mismatch 16 and should migrate to the named tokens.
+- LLMTELEMET-345 closed the 9 raw radii re-measured after LST-321 (dashboard.css):
+
+  | # | Line | Selector | Was | Now |
+  |---|---|---|---|---|
+  | 1 | 886 | `.qt-ball` | `50%` | `var(--r-full)` |
+  | 2 | 905 | `.qt-gl::before` | `50%` | `var(--r-full)` |
+  | 3 | 911 | `.qt-ball-g` | `50%` | `var(--r-full)` |
+  | 4 | 898 | `.qt-ball.qt-run` | `999px` | `var(--r-pill)` |
+  | 5 | 900 | `.qt-ball.qt-run::after` | `999px` | `var(--r-pill)` |
+  | 6 | 1292 | `.modal-md` (mobile full-screen) | `0` | **exception**: intentional square edge-to-edge sheet |
+  | 7 | 375 | `.lmpanel` | `0 0 var(--r-md) var(--r-md)` | **exception**: compound, already tokenised; square top joins the row above |
+  | 8 | 852 | `.qt-jar` | `0 0 30px 30px` | **exception**: jar silhouette artwork (see below) |
+  | 9 | 1807 | `.pv-wrap::after` | `0 0 var(--radius,8px) 0` | `0 0 var(--r-md) 0` (`--radius` is undefined, so the fallback 8px = `--r-md`); compound shape kept as an exception |
+
+  apps/web got the same mapping (home-jars, project-charts, settings-view,
+  usage-cost-charts). Both radius guards (`tests/check_css_radius_tokens.js` and its
+  vitest port) now allow only `0` and `0 0 30px 30px` raw; `50%`/`999px` must use the
+  tokens. The apps/web `2px` radii stay pinned as known violations in the vitest port.
 - The jar silhouette (`clip-path` quarter-ellipse shoulders + `0 0 30px 30px` bottom,
   dashboard.css:870-874) is artwork, not the radius scale — keep it.
 
@@ -1225,10 +1239,9 @@ sections cite these numbers. `RESOLVED` means verified in this wave; do not re-o
     duplicate is removed and `tokens.css` is the single source; **188 raw px
     padding/margin/gap declarations** (plus 7 `--gap`/`--pad` custom properties) remain vs
     241 `--sp-*` uses. *tracked as an open ticket*
-16. **Radius one-offs** — **OPEN (reduced)** — 6 named radii ship (`--r-sm/md/lg`,
-    `--radius-ctl`, `--r-pill`, `--r-full`; 72/44/16/4/24/10 uses); **9 raw
-    `border-radius` declarations** remain (`50%` ×3, `999px` ×2, `0` ×1, three jar
-    compounds). *tracked as an open ticket*
+16. **Radius one-offs** — **RESOLVED (LLMTELEMET-345)** — the 9 raw radii: `50%` ×3 →
+    `--r-full`, `999px` ×2 → `--r-pill`, `var(--radius,8px)` → `--r-md`; `0` and the
+    remaining jar compounds are documented exceptions (see Shapes).
 17. **Shadows off the `--elev-*` scale** — **OPEN** — **43 `box-shadow` declarations**
     (36 literal, 7 `none`/custom-property) vs **10 `--elev-*` uses**; `--elev-0` does not
     exist. Map popovers → `--elev-2`, modals/tooltips → `--elev-3`.

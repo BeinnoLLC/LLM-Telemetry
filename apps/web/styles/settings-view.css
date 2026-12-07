@@ -178,7 +178,7 @@
 .setdot {
   width: 14px;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   display: inline-block;
 }
 
@@ -193,13 +193,13 @@
 }
 
 .setlogo {
-  border-radius: 999px;
+  border-radius: var(--r-pill);
 }
 
 .setlogo-fallback {
   width: 18px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;
