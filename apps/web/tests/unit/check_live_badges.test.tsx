@@ -55,6 +55,7 @@ describe("check_live_badges.js — every live row names its owner", () => {
   // Legacy: rows.filter(r => !owner(r)).length === 0. In Next the login-less
   // Codex row has no owner (see the fallback skip), so the strict all-rows
   // check cannot pass yet and is not loosened into a partial one.
+  // skip-reason: GAP: login-less Codex row has no owner (legacy tests/check_live_badges.js)
   it.skip("every row has a profile/owner badge (GAP: login-less Codex row has no owner; legacy tests/check_live_badges.js:46-47)", () => {});
 
   it("Hermes rows show their profile names", () => {
@@ -69,11 +70,17 @@ describe("check_live_badges.js — every live row names its owner", () => {
     expect(owner(rows.find((r) => r.dataset.key?.startsWith("claude:"))!)).toBe("beinno");
   });
 
+  // skip-reason: GAP: live-rows.ts owner = login ?? agent, null here (legacy tests/check_live_badges.js)
   it.skip("login-less Codex row falls back to the agent name 'codex' (GAP: live-rows.ts owner = login ?? agent, null here; legacy tests/check_live_badges.js:63)", () => {});
+  // skip-reason: GAP: no per-profile hue in apps/web LiveRow (legacy tests/check_live_badges.js)
   it.skip("owner badge coloured with profileHue() (GAP: no per-profile hue in apps/web LiveRow; legacy tests/check_live_badges.js:52-53)", () => {});
+  // skip-reason: GAP: LiveRow renders no source field (legacy tests/check_live_badges.js)
   it.skip("Hermes source tag (.lvsrc 'TUI') shown (GAP: LiveRow renders no source field; legacy tests/check_live_badges.js:55)", () => {});
+  // skip-reason: GAP: LiveRow shows the full id in the detail line (legacy tests/check_live_badges.js)
   it.skip("short id = last 6 chars with full id in title= (GAP: LiveRow shows the full id in the detail line; legacy tests/check_live_badges.js:56-57)", () => {});
+  // skip-reason: GAP: no transcript button on Next live rows (legacy tests/check_live_badges.js)
   it.skip("short id opens the transcript like the title (GAP: no transcript button on Next live rows; legacy tests/check_live_badges.js:58)", () => {});
+  // skip-reason: GAP: no timeline chip on Next live rows (legacy tests/check_live_badges.js)
   it.skip("Timeline chip still present (GAP: no timeline chip on Next live rows; legacy tests/check_live_badges.js:59)", () => {});
 
   it("hostile profile/login/source/id strings render as literal text", () => {

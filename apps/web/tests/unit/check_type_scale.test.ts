@@ -29,6 +29,7 @@ describe("check_type_scale (legacy port)", () => {
     const bad = webCodeFiles().flatMap((f) => (read(f).match(/text-\[[0-9.]+px\]/g) || []).map((m) => `${rel(f)}: ${m}`));
     expect(bad).toEqual([]);
   });
+  // skip-reason: blocked-for-cutover, apps/web has no built single-file page (covered by the source scan above (legacy tests/check_type_scale.js)
   it.skip(`${L} no literal text-[Npx] in examples/reports/dashboard.html / build_dashboard.py: blocked-for-cutover, apps/web has no built single-file page (covered by the source scan above)`, () => {});
 
   const declared = (tok: string): string | undefined =>
@@ -37,15 +38,18 @@ describe("check_type_scale (legacy port)", () => {
   // (see KNOWN_UNDECLARED); `.fails` keeps them honest: they flip red the
   // moment the scale is declared, forcing conversion back to a plain `it`.
   for (const tok of ["--fs-md", "--fs-lg", "--fs-xl"]) {
+    // skip-reason: KNOWN VIOLATION: not declared in apps/web (legacy tests/check_type_scale.js)
     it.fails(`${tok} is defined as a clamp() (KNOWN VIOLATION: not declared in apps/web)`, () => {
       expect(declared(tok) ?? "").toMatch(/^clamp\(/);
     });
   }
+  // skip-reason: KNOWN VIOLATION: not declared in apps/web (legacy tests/check_type_scale.js)
   it.fails("--fs-xs floor >= 13px and --fs-sm floor >= 14px (KNOWN VIOLATION: not declared in apps/web)", () => {
     const xs = loadedCss.match(/--fs-xs:\s*(\d+)px/);
     const sm = loadedCss.match(/--fs-sm:\s*(\d+)px/);
     expect(!!xs && +xs[1] >= 13 && !!sm && +sm[1] >= 14).toBe(true);
   });
+  // skip-reason: KNOWN VIOLATION: not declared in apps/web (legacy tests/check_type_scale.js)
   it.fails("--fs-2xl is declared (KNOWN VIOLATION: not declared in apps/web)", () => {
     expect(/--fs-2xl\s*:/.test(loadedCss)).toBe(true);
   });

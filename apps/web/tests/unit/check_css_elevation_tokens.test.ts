@@ -83,6 +83,7 @@ describe("check_css_elevation_tokens (legacy port)", () => {
     });
   }
   for (const [sel, tok] of [[".fb-pop", "--elev-2"], [".respop", "--elev-2"], [".combo-pop", "--elev-2"], [".fbdlg", "--elev-3"], ["#helppanel", "--elev-3"], [".qtip", "--elev-3"]]) {
+    // skip-reason: blocked-for-cutover, selector not in apps/web CSS (legacy tests/check_css_elevation_tokens.js)
     it.skip(`${L} ${sel} uses ${tok}: blocked-for-cutover, selector not in apps/web CSS`, () => {});
   }
 

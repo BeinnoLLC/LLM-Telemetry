@@ -603,6 +603,7 @@ describe("latency fixture coverage — tests/check_latency.js", () => {
   // check_latency.js also asserted the idle-session line ("41 sessions over
   // 600s idled"). The Next.js usage page has no idle card: LatencyData still
   // carries idle_n/idle_threshold_s but no panel reads them yet.
+  // skip-reason: no apps/web counterpart, see comment above (legacy tests/check_latency.js)
   it.skip("reports 41 sessions idle beyond the 600s threshold (legacy tests/check_latency.js)", () => {
     expect(lat!.idle_n).toBe(41);
     expect(lat!.idle_threshold_s).toBe(600);

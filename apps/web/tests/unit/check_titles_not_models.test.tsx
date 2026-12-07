@@ -62,6 +62,7 @@ describe("check_titles_not_models.js — task queue balls", () => {
 
   // Legacy: untitled running car label === model ('deepseek-v4p1-flash').
   // Next live-rows.ts liveTitle() prefers the owner: "Hermes session · work".
+  // skip-reason: GAP: Next labels it '<Kind> session · <owner>' before the model (legacy tests/check_titles_not_models.js)
   it.skip("untitled running session falls back to the model name (GAP: Next labels it '<Kind> session · <owner>' before the model; legacy tests/check_titles_not_models.js:80-81)", () => {});
 
   it("yard balls lead with the title, untitled ones fall back to the model", () => {
@@ -91,6 +92,8 @@ describe("check_titles_not_models.js — Workers rows", () => {
     expect(!!modelEl && modelEl.textContent!.trim() === "claude-opus-5").toBe(true);
   });
 
+  // skip-reason: GAP: Next .lv-s1 inherits --fs-sm (legacy tests/check_titles_not_models.js)
   it.skip("title is styled as the prominent element, --fs-md + semibold (GAP: Next .lv-s1 inherits --fs-sm; legacy tests/check_titles_not_models.js:101-102)", () => {});
+  // skip-reason: GAP: Next .lv-model-name is --fs-sm, not muted (legacy tests/check_titles_not_models.js)
   it.skip("model name is the smaller, muted element (GAP: Next .lv-model-name is --fs-sm, not muted; legacy tests/check_titles_not_models.js:106-107)", () => {});
 });

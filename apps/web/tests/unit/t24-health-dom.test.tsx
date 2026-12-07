@@ -393,6 +393,7 @@ describe("tool reliability — tests/check_tool_reliability.js", () => {
   // tool (#143). toolRows() never surfaced those two columns, and the Health
   // card renders no byte column; adding it is a product change, not a test
   // port. Left as an explicit skip so the gap stays visible.
+  // skip-reason: no apps/web counterpart, see comment above (legacy tests/check_tool_reliability.js)
   it.skip("renders p50/p95 payload bytes per tool (legacy tests/check_tool_reliability.js)", () => {
     expect(workHtml).toContain("6,200");
   });

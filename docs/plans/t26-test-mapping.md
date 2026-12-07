@@ -428,3 +428,22 @@ Keep the run-all guarantees with vitest config rather than a custom runner: a `t
 
 Not run in this pass: `test:parity`, `test:e2e`, `packages/collectors` tests.
 
+
+## 7. Status addendum (Run G, 2026-12-07)
+
+Landed on `main`: Runs A+B (#312, mapping audit and 16 static scan suites), Run C (#313, live/queue/fleet/names partial closures), Run D (#314, usage/cost/health partial closures) and Run F (#311, Node leak gate and bundle weight budget).
+
+Run G adds the section 5 successor in its first form:
+
+- `node scripts/run-tests.mjs [--keep-going]` runs apps/web vitest, apps/web `test:parity`, `scripts/check-leaks.mjs` and pytest (`PYTHONPATH=src`, the project `.venv` python), prints rc and time per section and stops at the first failure unless `--keep-going`. Lint, typecheck, e2e and the collectors package are still separate commands.
+- `apps/web/tests/unit/skip-inventory.test.ts` fails when an `it.skip`/`test.skip`/`it.fails`/`test.fails` in `tests/unit` has no adjacent `// skip-reason: ... (legacy tests/<file>)` comment. Every existing skip now carries one.
+
+Suite counts at Run G (vitest reports after `describe`/loop expansion, the guard counts source call sites):
+
+| Suite | Result |
+|---|---|
+| apps/web vitest | 84 files; 827 passed, 8 expected fail, 125 skipped (960) |
+| skip guard (source call sites) | 101 skip, 5 expected-fail, all with a skip-reason |
+| apps/web test:parity | 2 files; 24 passed, 2 skipped |
+| leak gate | passed, 31 files scanned |
+| pytest | 66 passed |

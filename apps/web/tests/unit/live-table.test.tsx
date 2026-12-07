@@ -164,6 +164,7 @@ describe("live-row bandwidth — tests/check_bandwidth.js", () => {
   // work profile and totalled every open session. The live table is per-session
   // now (no aggregate byte card) and the fixture carries no live sessions, so
   // there is nothing to total without inventing data.
+  // skip-reason: no apps/web counterpart, see comment above (legacy tests/check_bandwidth.js)
   it.skip("totals open-session transfer against the fixture (legacy tests/check_bandwidth.js)", () => {
     expect(true).toBe(true);
   });

@@ -49,28 +49,52 @@ describe("check_live_models.js — multi-model live sessions", () => {
   });
 
   const GAP = "GAP: apps/web ModelBadge has no models button/panel";
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`the models badge is a button (${GAP}; legacy tests/check_live_models.js:23-24)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel, its title is the count note (legacy tests/check_live_models.js)
   it.skip(`tooltip names every model (${GAP}, its title is the count note; legacy tests/check_live_models.js:29-30)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`panel closed by default (${GAP}; legacy tests/check_live_models.js:31)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`clicking opens the per-model panel (${GAP}; legacy tests/check_live_models.js:34)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`one row per model (${GAP}; legacy tests/check_live_models.js:36)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`rows name each model in payload order, main first (${GAP}; legacy tests/check_live_models.js:37-38)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`each row lists what the model was used for (${GAP}; legacy tests/check_live_models.js:39-40)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`the current model is marked "(now)" (${GAP}; legacy tests/check_live_models.js:41)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`aria-expanded reflects state (${GAP}; legacy tests/check_live_models.js:42)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`panel stays open across a live re-render (${GAP}; legacy tests/check_live_models.js:45)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`clicking again closes it (${GAP}; legacy tests/check_live_models.js:47)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`the panel draws a proportional share bar (${GAP}; legacy tests/check_live_models.js:53)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`one segment per model with usage (${GAP}; legacy tests/check_live_models.js:56-57)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`segment widths sum to 100% within 0.5 (${GAP}; legacy tests/check_live_models.js:60)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`each width matches the token share within 0.05 (${GAP}; legacy tests/check_live_models.js:64-65)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`every segment names its model and share on hover (${GAP}; legacy tests/check_live_models.js:66-67)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`legend lists every model (${GAP}; legacy tests/check_live_models.js:69)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`legend marks the current model (${GAP}; legacy tests/check_live_models.js:70)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`each table row carries its own share bar (${GAP}; legacy tests/check_live_models.js:71-72)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`metric toggle offers calls and tokens (${GAP}; legacy tests/check_live_models.js:76)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`tokens is the default metric (${GAP}; legacy tests/check_live_models.js:77)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`clicking switches the active metric and redraws with different proportions (${GAP}; legacy tests/check_live_models.js:81-83)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`call-share widths match the data within 0.05 (${GAP}; legacy tests/check_live_models.js:86)`, () => {});
+  // skip-reason: GAP: apps/web ModelBadge has no models button/panel (legacy tests/check_live_models.js)
   it.skip(`toggle switches back (${GAP}; legacy tests/check_live_models.js:88)`, () => {});
 });
