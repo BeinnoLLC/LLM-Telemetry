@@ -1,0 +1,118 @@
+/*
+ * T-25 RUN A: Detail view styles (apps/web page port). Blocks are carried
+ * over from src/llm_telemetry/web/css/dashboard.css with the legacy line
+ * refs in each section header: the card/muted/chip basics (35-38, 188-190),
+ * the csv export control (43-47), the activity heatmap (738-756), the
+ * bandwidth accent colours (585-586) and the sessions tree (1505-1518).
+ * The per-model table classes (dt-*) mirror the legacy #tbl markup, which
+ * was styled only by the shared card/table defaults. Colours come from
+ * tokens.css via var()/color-mix() — no hex literals.
+ */
+
+/* ---- Card + text basics (dashboard.css 35-38) ---------------------------- */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-ctl);box-shadow:var(--elev-1)}
+.muted{color:var(--muted)}
+
+/* ---- Chip (dashboard.css 188-190) ---------------------------------------- */
+.chip{border:1px solid var(--border);border-radius:var(--radius-ctl);padding:6px var(--sp-3);
+  font-size:var(--fs-md);cursor:pointer;color:var(--muted);user-select:none;white-space:nowrap;
+  background:transparent;font:inherit}
+.chip:hover{color:var(--fg);border-color:var(--accent)}
+
+/* ---- CSV export (dashboard.css 43-47) ------------------------------------ */
+.csvbtn{font-size:var(--fs-xs);text-transform:none;letter-spacing:normal;
+  color:var(--accent);background:transparent;border:1px solid var(--border);
+  border-radius:var(--radius-ctl);padding:2px var(--sp-2);cursor:pointer}
+.csvbtn:hover{border-color:var(--accent)}
+.csvbtn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* ---- Activity heatmap (dashboard.css 738-756) ---------------------------- */
+.hm-scroll{padding-bottom:3px;width:100%}
+.hm-months{display:flex;gap:3px;margin-bottom:3px;padding-left:1px;width:100%}
+.hm-mon{flex:1 1 0;min-width:0;font-size:var(--fs-xs);color:var(--muted);letter-spacing:.02em}
+.hm-grid{display:flex;gap:3px;width:100%}
+.hm-w{display:flex;flex-direction:column;gap:3px;flex:1 1 0;min-width:0}
+.hm-d{width:100%;aspect-ratio:1;border-radius:var(--r-sm);display:block;
+  background:var(--border);transition:transform var(--motion-fast) ease}
+.hm-d:hover{transform:scale(1.35)}
+.hm-d.hm-pad{visibility:hidden}
+.hm-d.l0{background:color-mix(in srgb,var(--border) 55%,transparent)}
+.hm-d.l1{background:color-mix(in srgb,var(--accent) 22%,var(--border))}
+.hm-d.l2{background:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.hm-d.l3{background:color-mix(in srgb,var(--accent) 68%,var(--border))}
+.hm-d.l4{background:color-mix(in srgb,var(--accent) 85%,var(--border))}
+.hm-d.l5{background:var(--accent)}
+.hm-key{display:flex;align-items:center;gap:3px;margin-top:7px;font-size:var(--fs-xs);flex-wrap:wrap}
+/* Key swatches must NOT stretch like the calendar cells. */
+.hm-key .hm-d{width:11px;height:11px;flex:none;aspect-ratio:auto}
+.hm-lg{display:inline-flex;align-items:center;gap:3px;margin-right:7px}
+.hm-sw{width:9px;height:9px;border-radius:var(--r-sm);display:inline-block;flex:none}
+.hm-sep{width:1px;height:11px;background:var(--border);margin:0 6px}
+
+/* ---- Bandwidth accents (dashboard.css 585-586) --------------------------- */
+.bwup{color:var(--z-warn)}      /* upload: the dominant direction here */
+.bwdown{color:var(--pal-slate)}
+
+/* ---- Sessions tree (dashboard.css 1505-1518) ----------------------------- */
+.sesstree-row{display:flex;align-items:center;gap:.5rem;padding:.4rem .25rem;
+  border-bottom:1px solid var(--border);flex-wrap:wrap}
+.sesstree-row:last-child{border-bottom:none}
+.sesstree-row-failed{background:color-mix(in srgb, var(--z-bad) 6%, transparent)}
+.sesstree-toggle{width:1.25rem;height:1.25rem;flex:0 0 auto;background:none;
+  border:1px solid var(--border);border-radius:var(--radius-ctl);color:var(--foreground);
+  cursor:pointer;line-height:1;font-size:var(--fs-xs);padding:0}
+.sesstree-toggle-spacer{width:1.25rem;flex:0 0 auto;display:inline-block}
+.sesstree-title{font-weight:600;flex:1 1 160px;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.sesstree-chip{font-size:var(--fs-xs)}
+.sesstree-model{font-size:var(--fs-xs);flex:0 0 auto}
+.sesstree-dur{font-size:var(--fs-xs);flex:0 0 auto;min-width:3rem;text-align:right}
+.sesstree-tok{font-size:var(--fs-xs);flex:0 0 auto;min-width:4.5rem;text-align:right}
+.sesstree-cost{font-variant-numeric:tabular-nums;flex:0 0 auto}
+.sesstree-endreason{font-size:var(--fs-xs);flex:0 0 auto}
+.sesstree-endreason-failed{border-color:var(--z-bad);color:var(--z-bad)}
+.sesstree-children{margin-left:.25rem;border-left:1px dashed var(--border)}
+
+/* ---- Timeline chip (dashboard.css 1922, scoped to the tree) --------------- */
+.sesstree .chip.lntimelinebtn{font-size:var(--fs-xs);line-height:16px;padding:0 var(--sp-2);
+  border-radius:var(--r-pill);flex:none}
+
+/* ---- Context & compaction cards -------------------------------------------
+   Markup is the legacy renderContext (views.js 3004-3045) verbatim, which uses
+   Tailwind utility class names. This app has no Tailwind, so the handful of
+   utilities it uses are defined here, scoped to #ctxcard, tokens only. ---- */
+#ctxcard .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
+@media (max-width:900px){#ctxcard .grid-2{grid-template-columns:1fr}}
+#ctxcard .mb-1{margin-bottom:var(--sp-1)}
+#ctxcard .mb-3{margin-bottom:var(--sp-3)}
+#ctxcard .py-1{padding-block:var(--sp-1)}
+#ctxcard .py-2{padding-block:var(--sp-2)}
+#ctxcard .flex{display:flex}
+#ctxcard .flex-1{flex:1 1 0%;min-width:0}
+#ctxcard .items-center{align-items:center}
+#ctxcard .gap-2{gap:var(--sp-2)}
+#ctxcard .gap-3{gap:var(--sp-3)}
+#ctxcard .font-semibold{font-weight:600}
+#ctxcard .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ctxcard [class*="text-[length:var(--fs-xs)]"]{font-size:var(--fs-xs)}
+
+/* ---- Per-model table (legacy #tbl, views.js 896-924) ---------------------- */
+.dtable-wrap{overflow-x:auto}
+.dtable-bar{display:flex;align-items:center;justify-content:space-between;
+  gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.dtable-wrap table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.dt-th-l{text-align:left;font-weight:600;color:var(--muted);font-size:var(--fs-xs);
+  padding:0 var(--sp-2) 6px 0;white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.modelcell{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.mswatch{width:7px;height:7px;border-radius:2px;display:inline-block;flex:none}
+.prov-mark{flex:none}
+.dt-modelname{font-size:var(--fs-md);font-weight:600;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.dt-prov-badge{display:inline-flex;align-items:center;gap:4px;
+  border:1px solid currentColor;border-radius:var(--r-pill);padding:0 var(--sp-2);
+  font-size:var(--fs-xs);white-space:nowrap;
+  background:color-mix(in srgb,currentColor 12%,transparent)}
+.dt-taskcell{display:flex;align-items:center;gap:6px;min-width:0}
+.taskbar{display:inline-block;flex:none}
+.heatsub{font-size:var(--fs-xs);margin:6px 0 0}
