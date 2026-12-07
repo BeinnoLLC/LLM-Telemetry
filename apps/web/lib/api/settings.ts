@@ -12,26 +12,12 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-/** Power-model keys and their inclusive numeric ranges (serve.py SETTINGS). */
-export const SETTINGS: Record<string, [number, number]> = {
-  electricity_rate_kwh: [0.0001, 10.0],
-  gpu_draw_watts: [1.0, 5000.0],
-  host_overhead_watts: [0.0, 5000.0],
-  live_poll_interval_s: [1.0, 60.0],
-  analytics_rebuild_interval_s: [10.0, 600.0],
-};
+// Pure constants moved to lib/settings/bands.ts so client components can
+// import them without dragging node:fs into the browser bundle; re-exported
+// here so existing server-side consumers keep their import path.
+import { SETTINGS, SETTINGS_DEFAULTS, HEADER } from "../settings/bands";
 
-/** Dataclass defaults from config.py Config, used when a key is absent. */
-export const SETTINGS_DEFAULTS: Record<string, number> = {
-  electricity_rate_kwh: 0.047,
-  gpu_draw_watts: 350,
-  host_overhead_watts: 90,
-  live_poll_interval_s: 5.0,
-  analytics_rebuild_interval_s: 60.0,
-};
-
-/** serve.py HEADER — required on every write/refresh request. */
-export const HEADER = "X-LLM-Telemetry";
+export { SETTINGS, SETTINGS_DEFAULTS, HEADER };
 
 export interface FsLike {
   existsSync(p: string): boolean;
