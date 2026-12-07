@@ -163,8 +163,26 @@ attributable to the cutover and not to pre-existing damage.
 
 ## 2. Change window
 
-Total: ~45 min. Every step records evidence into `$WIN`. If a step's `ABORT`
-condition hits, jump to §4 (rollback) — do not improvise.
+Total: ~45 min (default) or ~60 min (overlap variant, §2.7). Every step records
+evidence into `$WIN`. If a step's `ABORT` condition hits, jump to §4 (rollback) —
+do not improvise.
+
+**The order is part of the contract.** The default path is the
+zero-double-write order of package decision 3 (option A, the recommended
+default):
+
+1. §2.2 stop the Python writers and save the cron lines — no writer runs at all;
+2. §2.3 point the Node collectors at the shared reports dir;
+3. §2.4 one full Node cycle, schema-gated at write time;
+4. §2.5 enable the Node timers — the Node side now owns the cadence;
+5. §2.6 build and start the Next app next to the still-serving Python server;
+6. §3 verify, then the app switch of decision 2, if that option was chosen.
+
+At no point in that path do two writers own the same artifact, and the
+single-`pricing`-writer rule is never broken. The price is one planned gap of
+≤ 2 min on the 5 s and 1-minute artifacts between §2.2 and §2.5. Only §2.7 — the
+explicitly labeled alternative — inverts steps 1 and 3–4 to buy a zero-downtime
+window, and only when that variant was chosen on purpose.
 
 ### 2.1 Freeze and record the baseline
 
@@ -181,16 +199,56 @@ systemctl --user cat hermes-live-export.service  hermes-live-export.timer \
 ```
 
 Also capture the ten headline numbers (§3.1) and screenshots of `/`, `/usage`,
-`/cost`, `/life`, `/flow`, `/hive` at 1920×1080 **before** anything changes.
+`/cost`, `/life`, `/flow` at 1920×1080 **before** anything changes. There is no
+`/hive` route to capture: `apps/web/app/` has no `hive` route until P3 (§1.3) is
+green, and the standalone Hive on `:8790` is out of scope (Appendix B).
 
 Freeze rule: no merges to `main` during the window; no `git pull` in `$REPO`
 until §3 passes.
 
 `DECISION: Hazem` — the window time (package decision 1). A quiet hour matters:
-the per-minute cron cycle and the 5 s live/probe timers run through the whole
-window.
+the per-minute cron cycle and the 5 s live/probe timers keep running until §2.2
+stops them, and §2.2 is the first step that changes anything on the host.
 
-### 2.2 Point the Node collectors at the shared reports dir
+### 2.2 Stop the Python writers and save the schedule — default step 1
+
+This is the default order (package decision 3, option A): the Python writers stop
+**first**, so nothing else owns the artifacts while the Node cycle proves itself.
+Cost: a planned gap of ≤ 2 min on the `live`/`probe` (5 s) and 1-minute
+artifacts between this step and §2.5.
+
+Scheduled Python writers on the maintainer host (verified live; the cron copy
+lives outside the repo, which is why it is saved in §2.1):
+
+| What | Where | Cadence |
+|---|---|---|
+| `dashboard` + `quota` + `live` + `logs` + `costs` + `rankings` + `transcripts` + `session-timeline` | crontab: `* * * * * $HOME/.hermes/bin/refresh-dashboard.sh` | 1 min |
+| `pricing --force` | crontab: `17 */6 * * * ... pricing.py --force` | 6 h |
+| `quota` + history | crontab: `0 * * * * ... quota-refresh.sh` | 1 h |
+| `live` | `hermes-live-export.timer` → `llm-telemetry live` | 5 s |
+| `probe` | `hermes-ollama-probe.timer` → `llm-telemetry probe` | 5 s |
+
+```bash
+systemctl --user stop    hermes-live-export.timer hermes-ollama-probe.timer
+systemctl --user disable hermes-live-export.timer hermes-ollama-probe.timer
+systemctl --user is-active hermes-live-export.timer hermes-ollama-probe.timer  # both: inactive
+crontab -l > "$WIN/crontab.before-stop"    # must be identical to $WIN/crontab.before
+crontab -e     # comment the three collector lines; save. Restore file: $WIN/crontab.before
+crontab -l | grep -E '^[^#]*(refresh-dashboard|pricing|quota-refresh)' || echo "no active python collector lines"
+```
+
+Expected: `inactive` twice, then `no active python collector lines`. The
+`pricing` cron line is commented here as well — `pricing-cache.json` /
+`nous-pricing-cache.json` are the one pair of artifacts both stacks write, and
+§2.4 does not run a Node `pricing` at all (`DECISION: Hazem`, package decision 3).
+
+ABORT: a Python collector still fires after this step
+(`journalctl --user -u hermes-live-export.service -n 5 --no-pager` shows a run
+timestamped after the `disable`). Nothing has been written by Node yet, so the
+rollback here is only §4 steps 2–3 (`crontab "$WIN/crontab.before"` and the two
+`enable --now`s) — no artifact can be inconsistent.
+
+### 2.3 Point the Node collectors at the shared reports dir — default step 2
 
 ```bash
 cd "$REPO"
@@ -202,9 +260,10 @@ node packages/collectors/dist/cli.js config | jq -r '.reports_dir, .node_reports
 Expected: both print the deployed reports dir. Without
 `LLM_TELEMETRY_SHARED_REPORTS=1` the writer refuses the Python dir outright
 (`assertSafeOutDir`, single-writer rule) — that refusal is a feature, not a bug
-to work around.
+to work around. On the default path the refusal cannot mask a double write
+anyway: the Python writers were stopped in §2.2.
 
-### 2.3 One full Node cycle, schema-gated at write time
+### 2.4 One full Node cycle, schema-gated at write time — default step 3
 
 ```bash
 cd "$REPO"
@@ -213,7 +272,7 @@ for c in live probe analytics router quota logs costs rankings \
   echo "== $c"; node packages/collectors/dist/cli.js "$c" || { echo "FAIL $c"; break; }
 done | tee "$WIN/node-cycle.log"
 node tests/check_schema.js                        # reading side of the shared contract
-PYTHONPATH=src "$HOME/workspace/beinno/LLM-Telemtry/.venv/bin/python" \
+PYTHONPATH=src "$REPO/.venv/bin/python" \
   -m llm_telemetry.schema_check                    # same four schemas, Python side
 ```
 
@@ -229,8 +288,9 @@ Notes, all verified in the code:
 - `pricing` (6 h cadence) is deliberately **not** in the loop above: both stacks
   write the *same* `pricing-cache.json` / `nous-pricing-cache.json` file names in
   the reports dir (`src/llm_telemetry/pricing.py`, `packages/collectors/src/pricingFetch.ts`).
-  Run exactly one pricing writer at a time — see §2.5 and `DECISION: Hazem`
-  (package decision 3).
+  Its Python cron line was commented out in §2.2; the Node `pricing` is enabled
+  with the rest of the cadence only after §3 is green (`DECISION: Hazem`,
+  package decision 3).
 - `node tests/check_schema.js` and `python -m llm_telemetry.schema_check` validate
   the committed samples (`examples/reports/`), not the production dir: the
   production gate is the write-time check that just ran, per command.
@@ -241,58 +301,14 @@ Notes, all verified in the code:
 ABORT: any command exits non-zero, or `.tmp` files are left behind in `$REPORTS`
 (`find "$REPORTS" -name '*.json.tmp'`).
 
-### 2.4 Build and start the Next app on 8481
+Staleness during this step is expected and is **not** a §4 trigger: the Python
+5 s writers are already off (§2.2), so `live-data.json` ages until the Node
+timers take over in §2.5. The "older than 30 s" rollback clock starts when §2.5
+completes.
 
-```bash
-cd "$REPO"
-ss -ltn | grep -E ':8481\b' || echo "8481 free"
-npm run build -w apps/web
-set -a; LLM_TELEMETRY_REPORTS_DIR="$REPORTS"; set +a
-npm run start -w apps/web -- -H 127.0.0.1 &
-sleep 5
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8481/api/health
-curl -s http://127.0.0.1:8481/api/health | jq -c .
-```
+### 2.5 Enable the Node timers — default step 4, the Node side takes the cadence
 
-`-H 127.0.0.1` keeps the write endpoints loopback-only, exactly as
-`apps/web/README.md` requires; without it the loopback peer guard cannot be
-trusted. **`:8477` is not touched in this step**:
-
-```bash
-systemctl --user is-active hermes-dash-http.service     # must still print: active
-```
-
-`DECISION: Hazem` — access path (package decision 2): keep `:8481` + proxy, or
-swap the port so clients keep `:8477`. The swap is one unit change
-(`hermes-dash-http.service` stops, the Next app binds 8477); until that decision
-this runbook only ever *adds* 8481.
-
-### 2.5 Stop the duplicate Python writers (only after a valid Node cycle)
-
-Order matters: the Node cycle in §2.3 must have produced one complete, schema-
-passing set of artifacts **before** the Python writers are disabled, otherwise a
-gap appears in `live-data.json` / `analytics-data.json`.
-
-Scheduled Python writers on the maintainer host (verified live; the cron copy
-lives outside the repo, which is why it is saved in §2.1):
-
-| What | Where | Cadence |
-|---|---|---|
-| `dashboard` + `quota` + `live` + `logs` + `costs` + `rankings` + `transcripts` + `session-timeline` | crontab: `* * * * * $HOME/.hermes/bin/refresh-dashboard.sh` | 1 min |
-| `pricing --force` | crontab: `17 */6 * * * ... pricing.py --force` | 6 h |
-| `quota` + history | crontab: `0 * * * * ... quota-refresh.sh` | 1 h |
-| `live` | `hermes-live-export.timer` → `llm-telemetry live` | 5 s |
-| `probe` | `hermes-ollama-probe.timer` → `llm-telemetry probe` | 5 s |
-
-```bash
-systemctl --user stop  hermes-live-export.timer hermes-ollama-probe.timer
-systemctl --user disable hermes-live-export.timer hermes-ollama-probe.timer
-crontab -e     # comment the three collector lines; save. Restore file: $WIN/crontab.before
-crontab -l | grep -E 'refresh-dashboard|pricing|quota-refresh'   # expect: only comments
-```
-
-Then install the Node twins from the templates (files only until now —
-`packages/collectors/scheduler/README.md`):
+The templates are files only until now (`packages/collectors/scheduler/README.md`):
 
 ```bash
 cd "$REPO"
@@ -320,19 +336,77 @@ systemctl --user daemon-reload
 systemctl --user enable --now llm-telemetry-node-live.timer llm-telemetry-node-probe.timer
 systemctl --user list-timers --no-pager | grep llm-telemetry-node
 journalctl --user -u llm-telemetry-node-live.service -n 20 --no-pager
+sleep 15 && stat -c '%y %n' "$REPORTS/live-data.json"   # must now be < 30 s old
 ```
 
-`DECISION: Hazem` — collectors dedupe timing (package decision 3): the switch
-above can run *after* the first green verification (§3) instead of before, at the
-cost of a few minutes of two writers on the same paths. Either way, only one
-`pricing` writer may exist at any moment.
+The Python writers are already off, so this step is what closes the gap from
+§2.2: from here on the 5 s `live`/`probe` cadence is Node's, and the 1-minute
+artifacts are Node's again at the next cycle.
 
-ABORT: `live-data.json` older than 30 s at any point, or two writers producing
-the file in the same minute (`grep` both logs).
+ABORT: `live-data.json` still older than 30 s a minute after the timers are
+enabled, a `not yet ported` marker, or a schema error in the unit journal.
 
-### 2.6 Verification — do not announce the cutover before §3 is green
+### 2.6 Build and start the Next app on 8481 — default step 5
 
-Run §3 in full. Ten numbers, both servers, plus the live feed and the Hive page.
+```bash
+cd "$REPO"
+ss -ltn | grep -E ':8481\b' || echo "8481 free"
+npm run build -w apps/web
+set -a; LLM_TELEMETRY_REPORTS_DIR="$REPORTS"; set +a
+npm run start -w apps/web -- -H 127.0.0.1 &
+echo $! > "$WIN/next.pid"          # §4 step 5 stops exactly this process
+sleep 5
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8481/api/health
+curl -s http://127.0.0.1:8481/api/health | jq -c .
+```
+
+`-H 127.0.0.1` keeps the write endpoints loopback-only, exactly as
+`apps/web/README.md` requires; without it the loopback peer guard cannot be
+trusted. **`:8477` is not touched in this step**:
+
+```bash
+systemctl --user is-active hermes-dash-http.service     # must still print: active
+```
+
+`DECISION: Hazem` — access path (package decision 2): keep `:8481` + proxy, or
+swap the port so clients keep `:8477`. The swap is the *last* action of the
+window, after §3 is green; it is one unit change (`hermes-dash-http.service`
+stops, the Next app serves 8477), and until that decision this runbook only ever
+*adds* 8481.
+
+### 2.7 Alternative variant — overlap window (not the default)
+
+> **Do not use this unless it was chosen on purpose.** It applies only when
+> Hazem picked package decision 3 option B *and* accepted 2–10 min of two
+> writers on the same paths, to avoid the §2.2–§2.5 gap. It is the one path on
+> which the "never two writers" rule of Appendix B is knowingly suspended, and it
+> is never allowed for `pricing`.
+
+Order in this variant: §2.1 → §2.3 (point the Node collectors at the dir) →
+§2.4 (one Node cycle) → §2.6 (Next app on 8481) → §3 verification → *then* §2.2
+(stop the Python writers) → §2.5 (enable the Node timers) → §3.1 again.
+
+Rules while the two stacks overlap:
+
+- Leave the three Python cron lines and both 5 s timers running; do **not** run
+  `cli.js pricing` until the Python pricing line is commented out in §2.2.
+- Both stacks write the same files last-writer-wins; every artifact must still
+  parse. After 2 min of overlap, `find "$REPORTS" -name '*.json.tmp'` must print
+  nothing.
+- The staleness ABORT of §4 does not apply during the deliberate overlap, but
+  "two writers, same artifact, same second" does: compare the unit journals and
+  `cron.log` before declaring §3 green.
+
+ABORT the variant immediately — stop whatever Node writer is live (the running
+cycle, or the timers via §4 step 1) and resume on the default order at §2.2 — if
+a `.tmp` file survives a cycle, or if the same artifact is written by both stacks
+within one cadence interval.
+
+### 2.8 Verification — do not announce the cutover before §3 is green
+
+Run §3 in full. Ten numbers, both servers, plus the live feed. (The Hive page is
+verified only once P3, §1.3, is green; the standalone Hive on `:8790` is out of
+scope, Appendix B.)
 
 ---
 
@@ -427,7 +501,10 @@ Trigger immediately, with no debate, if any of these happen (`DECISION: Hazem`,
 package decision 4):
 
 - any headline number in §3.1 differs from the pre-cutover value;
-- `live-data.json` older than 30 s, or any artifact stale past 2× its cadence;
+- `live-data.json` older than 30 s, or any artifact stale past 2× its cadence —
+  measured once §2.5 has completed, or at any time in the §2.7 overlap variant
+  (the planned §2.2–§2.5 gap of the default order is the one exception, and it
+  is bounded by the ABORT in §2.5);
 - any 5xx route, a dead SSE feed, or a console error on a headline page;
 - a collector exit non-zero, or a schema error in a log;
 - Node timers not executing (journal shows no run in 2 cycles).
@@ -452,7 +529,10 @@ systemctl --user list-timers --no-pager | grep -E 'hermes-(live-export|ollama-pr
 systemctl --user is-active hermes-dash-http.service
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8477/dashboard.html
 
-# 5) stop the Next app
+# 5) stop the Next app started in §2.6 and prove the port is closed
+if [ -f "$WIN/next.pid" ]; then kill "$(cat "$WIN/next.pid")"; sleep 2; fi        # npm wrapper
+ss -ltnp | grep -q ':8481' && pkill -f 'next start -p 8481'                        # next-server child
+sleep 2
 ss -ltnp | grep ':8481' || echo "8481 closed"
 ```
 
@@ -513,8 +593,8 @@ never a manual `rm` on the host.
 | # | Decision | Where it bites |
 |---|---|---|
 | 1 | Change-window time | §2.1 freeze |
-| 2 | Access path: keep `:8481` + proxy, or swap the port so clients stay on `:8477` | §2.4 |
-| 3 | Collectors dedupe timing (stop Python first vs verify Node first) and the single `pricing` writer | §2.3, §2.5 |
+| 2 | Access path: keep `:8481` + proxy, or swap the port so clients stay on `:8477` | §2.6 |
+| 3 | Collectors dedupe timing (default: stop Python first, zero double-writing; variant: overlap) and the single `pricing` writer | §2.2–§2.5 (default), §2.7 (variant) |
 | 4 | Rollback trigger criteria — confirm or tighten the list above | §4 |
 | 5 | 14-day cleanup authority (who signs off the removal PR) | §5 |
 | 6 | Hive scope: block the cutover on P3, or cut Hive out explicitly | §1.3 |
@@ -552,6 +632,8 @@ the Node command from `packages/collectors/src/cli.ts`.
 - It does not install, enable, or edit anything until §1 is fully green.
 - It does not touch the standalone Hive on `:8790`.
 - It does not run two `pricing` writers, two `live` writers, or two `probe`
-  writers at the same time — not even for a minute.
+  writers at the same time — not even for a minute — except inside the
+  explicitly labeled overlap variant (§2.7), which exists only for a
+  zero-downtime window chosen on purpose. The default path never overlaps.
 - It does not delete the Python tree; that is §5, 14 days later, as a reviewed
   PR.

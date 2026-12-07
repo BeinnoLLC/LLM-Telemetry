@@ -20,9 +20,12 @@ same schema — no data migration is involved. The Python dashboard keeps servin
 | Weekday 22:00–23:00 | more traffic in flight, you are tired if it breaks |
 | Best effort, no fixed window | freeze rule and rollback timing become ad hoc — don't |
 
-Consequence of any choice: the 5 s `live`/`probe` writers are stopped for the
-duration, so `/life` and `/flow` show a gap for the window; the 1-minute
-artifacts lose one sample.
+Consequence of any choice under the default order (option A, runbook §2.2–§2.5):
+the Python `live`/`probe` 5 s timers and the 1-minute cron set are stopped at the
+**start** of the window, and their Node twins are enabled only after the first
+validated Node cycle — so `/life` and `/flow` show a gap of ≤ 2 min and the
+1-minute artifacts lose at most one sample. Option B (§2.7 variant) keeps the gap
+near zero at the cost of a few minutes in which both stacks write the same files.
 
 **Recommendation: Sunday 03:00, rollback decision due 03:45, window closed 04:00.**
 
@@ -47,15 +50,15 @@ The swap is a *second* binding change at the end of the window, after §3 passes
 
 | Option | Cost |
 |---|---|
-| **A. Stop the Python writers first, run one Node cycle, verify, then enable the Node timers** | ≤2 min gap on 1-minute artifacts, zero minutes of double writing (single-writer rule held throughout) |
-| B. Start Node writers next to Python, verify, then stop Python | 2–10 min of two writers on the same paths; `pricing-cache.json` is last-writer-wins — acceptable but sloppy |
+| **A (default, runbook §2.2–§2.5). Stop the Python writers first, save the cron lines, point the Node collectors at the shared dir, run one schema-gated Node cycle, then enable the Node timers, then start the Next app** | ≤2 min gap on the 5 s and 1-minute artifacts, zero minutes of double writing (single-writer rule held throughout) |
+| B (runbook §2.7 variant, only if you want the gap near zero). Start the Node writers next to Python, verify, then stop Python | 2–10 min of two writers on the same paths; `pricing-cache.json` is last-writer-wins — acceptable only if explicitly chosen, and never for `pricing` |
 | C. Hazem edits crontab and units personally, brain only watches | removes the credential question, adds a human in the loop at 03:00 |
 
 Either way **only one `pricing` writer may exist**: both stacks use
 `pricing-cache.json` / `nous-pricing-cache.json` in the reports dir
 (`pricing.py`, `fetchCatalog`).
 
-**Recommendation: A, executed from the runbook by the brain, with the crontab diff approved by you before the window.**
+**Recommendation: A — the zero-double-write order the runbook makes the default; B exists only as the labeled overlap variant for a zero-downtime window.**
 
 ---
 
@@ -64,7 +67,9 @@ Either way **only one `pricing` writer may exist**: both stacks use
 Proposed list (runbook §4), any one is sufficient, no consultation:
 
 - any of the ten headline numbers differs from the pre-cutover capture;
-- `live-data.json` older than 30 s, or any artifact stale past 2× its cadence;
+- `live-data.json` older than 30 s, or any artifact stale past 2× its cadence —
+  measured once the Node timers are enabled (runbook §2.5); the planned ≤ 2 min
+  gap of the default order is the only exception;
 - any 5xx, dead SSE feed, or console error on a headline page;
 - any collector exit non-zero or schema error in a log;
 - Node timers not firing for 2 consecutive cycles.
