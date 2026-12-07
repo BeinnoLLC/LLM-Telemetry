@@ -161,7 +161,8 @@ export default function OrchestrationGraph({ data }: { data: OrchestrationData }
     svg.addEventListener("pointerup", onUp);
     svg.addEventListener("pointercancel", onUp);
     svg.addEventListener("pointerleave", onUp);
-    svg.addEventListener("dblclick", () => fitView());
+    const onDbl = (): void => fitView();
+    svg.addEventListener("dblclick", onDbl);
     return () => {
       svg.removeEventListener("wheel", onWheel);
       svg.removeEventListener("pointerdown", onDown);
@@ -169,7 +170,7 @@ export default function OrchestrationGraph({ data }: { data: OrchestrationData }
       svg.removeEventListener("pointerup", onUp);
       svg.removeEventListener("pointercancel", onUp);
       svg.removeEventListener("pointerleave", onUp);
-      svg.removeEventListener("dblclick", () => fitView());
+      svg.removeEventListener("dblclick", onDbl);
     };
     // The listener closure reads zoom/h through refs; geometry only changes
     // with `data`, which also re-runs laneFor above.
@@ -185,7 +186,7 @@ export default function OrchestrationGraph({ data }: { data: OrchestrationData }
   }
 
   const maxc = Math.max(1, ...edges.map((e) => e.count));
-  const paths = edges.map((e) => {
+  const paths = edges.map((e, i) => {
     const a = lane[e.from];
     const b = lane[e.to];
     if (!a || !b) return null;
@@ -198,7 +199,7 @@ export default function OrchestrationGraph({ data }: { data: OrchestrationData }
     const my = (y1 + y2) / 2;
     const w = 1 + 3 * e.count / maxc;
     return (
-      <g key={`${e.from}-${e.to}-${e.type}`}>
+      <g key={`${i}:${e.from}|${e.to}|${e.type}`}>
         <path
           className="orch-edge"
           d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`}

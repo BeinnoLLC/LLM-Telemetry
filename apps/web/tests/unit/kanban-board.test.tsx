@@ -121,4 +121,31 @@ describe("KanbanBoard", () => {
     });
     expect(host.querySelector<HTMLSelectElement>("select#kb-board")!.value).toBe("demo");
   });
+
+  it("resets a stale module selection to boards[0] on a fresh mount", () => {
+    const second = { ...board.boards[0], name: "second", total: 0, counts: {}, columns: [] };
+    mount({ ...board, boards: [board.boards[0], second] });
+    act(() => {
+      const select = host.querySelector<HTMLSelectElement>("select#kb-board")!;
+      select.value = "second";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    act(() => root.unmount());
+    root = createRoot(host);
+    // Module state still says "second", which no longer exists.
+    mount({ schema_version: 3, boards: [{ ...board.boards[0], name: "other" }, board.boards[0]] });
+    const select = host.querySelector<HTMLSelectElement>("select#kb-board")!;
+    expect(select.value).toBe("other");
+    expect(host.querySelectorAll("section.kb-lane")).toHaveLength(5);
+  });
+
+  it("renders `+N more` only on lanes whose count exceeds their task list", () => {
+    const b = board.boards[0];
+    const columns = b.columns.map((c) =>
+      c.status === "running" ? { ...c, count: 12 } : c.status === "done" ? { ...c, count: 1 } : c);
+    mount({ schema_version: 3, boards: [{ ...b, columns }] });
+    const more = [...host.querySelectorAll("section.kb-lane")].map(
+      (l) => l.querySelector(".kb-more")?.textContent ?? null);
+    expect(more).toEqual([null, null, "+10 more", null, null]);
+  });
 });
