@@ -19,6 +19,8 @@ import {
   taskCosts,
   unpricedModels,
 } from "../../lib/usage-cost/cost";
+import { analyticsTotals } from "../../lib/home-board/kpis";
+import type { AnalyticsProfile } from "../../lib/home-board/types";
 import type { AnalyticsRow, UsageSnapshot } from "../../lib/usage-cost/types";
 
 const row = (values: Partial<AnalyticsRow>): AnalyticsRow => ({
@@ -385,10 +387,13 @@ describe("local electricity cost — tests/check_local_cost.js", () => {
     expect(gptOss.costTitle).toMatch(/electric/i);
   });
 
-  // legacy also asserted the Cost tab's KPI subline ("incl. ~$X electricity")
-  // and that no prose called local models free. The Next.js cost page renders
-  // neither sentence, so there is no element to assert against.
-  it.skip("prints the KPI subline incl. ~$ electricity (legacy tests/check_local_cost.js)", () => {
-    expect(modelRows.some((row) => row.costKind === "local")).toBe(true);
+  // legacy tests/check_local_cost.js:73 asserted the KPI strip text matches
+  // /incl\. ~\$[\d,.]+ electricity/ ("Est. cost KPI states how much of it is
+  // electricity"). analyticsTotals() is what renders that strip; kpis.ts:393
+  // emits the subline for the estCost card.
+  it("prints the KPI subline incl. ~$ electricity (legacy tests/check_local_cost.js:73)", () => {
+    const workProfile = (reports as { profiles: Record<string, AnalyticsProfile> }).profiles.work;
+    const estCost = analyticsTotals(workProfile).find((card) => card.key === "estCost")!;
+    expect(estCost.sub).toMatch(/incl\. ~\$[\d,.]+ electricity/);
   });
 });
