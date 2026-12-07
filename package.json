@@ -16,7 +16,8 @@
     "lint:spacing": "node tests/check_css_spacing_tokens.js",
     "lint:design-tokens": "node tests/check_design_tokens.js && node tests/check_design_typography.js",
     "parity": "node packages/collectors/parity/dist/parity/cli.js",
-    "lint:elevation": "node tests/check_css_elevation_tokens.js"
+    "lint:elevation": "node tests/check_css_elevation_tokens.js",
+    "check:leaks": "node scripts/check-leaks.mjs"
   },
   "devDependencies": {
     "eslint": "^9.13.0",
