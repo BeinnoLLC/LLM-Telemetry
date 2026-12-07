@@ -9,6 +9,29 @@ routing, and a provider→model→task flow graph.
 
 **Full documentation:** [docs/README.md](docs/README.md) — overview, architecture, data sources, dashboard guide, setup and deploy, development, glossary, roadmap.
 
+> **Two stacks, one live.** The repo is midway through the Node/Next.js
+> migration ([plan](docs/plans/node-nextjs-migration.md)). The Python stack
+> (`src/llm_telemetry/`) is the only live dashboard, served on port 8477. The
+> Next.js 15 app (`apps/web/`, ports 8480 dev / 8481 preview) and the Node
+> collectors (`packages/collectors/`) run side by side for parity but are
+> **not cut over**. A merge to `main` deploys nothing by itself. See
+> [Repository layout](#repository-layout) and
+> [docs/architecture.md](docs/architecture.md).
+
+## Repository layout
+
+| Path | What lives there |
+|---|---|
+| `src/llm_telemetry/` | Python collectors, dashboard builder, `serve.py`, CLI, schemas (`schema/*.schema.json`): the live stack |
+| `apps/web/` | Next.js 15 + TypeScript app (the successor dashboard), `lib/` loaders reading the same JSON artifacts |
+| `apps/web/tests/`, `apps/web/e2e/` | Vitest (jsdom) unit and legacy-suite ports; Playwright smoke and parity specs |
+| `packages/collectors/` | Node ports of the collectors (`src/`), the Python↔Node parity harness (`parity/`), scheduler examples (`scheduler/`) |
+| `scripts/run-tests.mjs` | One test entrypoint: apps/web vitest → test:parity → leak gate → `pytest -q tests` |
+| `scripts/check-leaks.mjs` | Leak gate over committed samples and build outputs |
+| `tests/` | Legacy JS DOM suites (`run-all.js`) and Python `test_*.py` suites |
+| `examples/` | Synthetic sample config, agent home, payloads and generators |
+| `.github/workflows/ci.yml` | `test` job (Python stack) and `web` job (Node/Next + all pytest) |
+
 ## Why
 
 If you run models across several providers and a couple of GPU boxes, the
@@ -159,10 +182,14 @@ shows as stale instead of silently serving a confident old snapshot.
 
 ```bash
 python3 examples/make_sample_data.py   # synthetic payloads
-node tests/run-all.js                  # DOM suites (jsdom)
-for t in tests/test_*.py; do python3 "$t"; done   # Python suites
+npm ci && npm ci --prefix tests        # workspace deps + pinned jsdom
+node scripts/run-tests.mjs             # vitest + parity + leak gate + pytest
+NODE_PATH=tests/node_modules node tests/run-all.js   # legacy DOM suites (jsdom)
 python3 examples/check_no_leaks.py     # nothing identifying in samples
 ```
+
+The `apps/web` gates are `npm run lint|typecheck|build|test|test:parity|test:e2e
+-w apps/web`; see [apps/web/README.md](apps/web/README.md).
 
 ### Rendering the samples without touching your real data
 

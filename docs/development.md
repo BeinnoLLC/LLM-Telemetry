@@ -4,7 +4,7 @@
 
 ```
 src/llm_telemetry/        Python package (stdlib + PyYAML)
-  collect_*.py            15 collectors (see data-sources.md)
+  collect_*.py            16 collectors (see data-sources.md)
   build_dashboard.py      inline assets + payloads -> dashboard.html
   webassets.py            reads web/ and inlines JS modules in order.json order
   serve.py cli.py doctor.py config.py pricing.py alerts.py ...
@@ -13,21 +13,25 @@ src/llm_telemetry/        Python package (stdlib + PyYAML)
     dashboard.html        HTML shell with __PLACEHOLDER__ slots
     css/tokens.css        the one shared palette (dark + light themes)
     css/dashboard.css     page styles
-    js/*.js               11 ES modules + order.json (load order manifest)
+    js/*.js               ES modules + order.json (load order manifest)
+apps/web/                 Next.js 15 + TypeScript successor app (not cut over)
+  tests/                  vitest (jsdom) unit + legacy-suite ports
+  e2e/                    Playwright smoke and parity specs
+packages/collectors/      Node collector ports, parity/ harness, scheduler/ examples
 examples/                 synthetic samples, sample config, generators, leak gate
   reports/                committed sample payloads and rendered dashboard.html
 tests/                    JS suites (check_*, drive_*, unit_*), Python test_*.py, bless.js, fixtures/golden
 tools/                    run_py_tests.py, gen_schemas.py, breakpoint_shots.py, probes, module-graph check
 systemd/                  user units and timers
-scripts/                  refresh-dashboard.sh (cron alternative), strip_comments.py
-docs/                     this documentation, adr/, breakpoint-qa.md
+scripts/                  run-tests.mjs, check-leaks.mjs, refresh-dashboard.sh, strip_comments.py
+docs/                     this documentation, adr/, plans/, breakpoint-qa.md
 shots/                    projfilter_overflow.py (no image files at present)
-.github/workflows/ci.yml  CI pipeline
+.github/workflows/ci.yml  CI pipeline (`test` and `web` jobs)
 ```
 
-Counts at `04259f1`: 45 Python modules in `src/llm_telemetry/`; 116
-`tests/check_*.js` + 1 `tests/drive_drawer.js` + 18 `tests/unit_*.mjs` JS
-suites; 60 `tests/test_*.py` Python suites.
+Suite counts change often. Count them with `ls` instead of trusting a number
+here. The legacy-to-new suite mapping is in
+[plans/t26-test-mapping.md](plans/t26-test-mapping.md).
 
 ## Setup for development
 
@@ -49,7 +53,10 @@ installed (`pip install -e .`).
 |---|---|
 | JS suites (jsdom on the built sample page) | `NODE_PATH=tests/node_modules node tests/run-all.js` |
 | Python suites (fast local loop) | `python3 tools/run_py_tests.py` (`-v` for output) |
-| Python suites via pytest (what CI runs) | `python3 -m pytest tests/test_pytest_wrapper.py -v` |
+| Python suites via pytest (what CI runs, inside run-tests.mjs) | `PYTHONPATH=src python3 -m pytest -q tests` |
+| All Node + pytest gates in one go (CI `web` job) | `node scripts/run-tests.mjs` |
+| apps/web gates | `npm run lint\|typecheck\|build\|test\|test:parity\|test:e2e -w apps/web` |
+| Collector gates | `npm run lint\|typecheck\|build\|test -w packages/collectors` |
 | Ruff | `ruff check src/` |
 | mypy | `mypy src/` |
 | Leak gate | `python3 examples/check_no_leaks.py` |
@@ -67,11 +74,16 @@ non-zero on failure; `tests/test_pytest_wrapper.py` runs them as subprocesses so
 `check_*/drive_*.js` and `unit_*.mjs` in its own child process (200 s timeout
 each) and sums the "N passed, M failed" lines.
 
-The CI order (`.github/workflows/ci.yml`): install → ruff + mypy → `npm run lint`
-→ leak gate → schema check → render sample dashboard → leak gate on rendered
-pages → `bless.js --check` → DOM suites → Python suites → quota layout probe
-(plus two control runs that must fail/pass as designed) → non-blocking
-breakpoint screenshots.
+CI (`.github/workflows/ci.yml`) has two jobs. **`test`** (Python stack):
+install → ruff + mypy → `npm run lint` → leak gate → schema check → render
+sample dashboard → leak gate on rendered pages → `bless.js --check` → DOM
+suites → quota layout probe (plus two control runs that must fail/pass as
+designed) → non-blocking breakpoint screenshots. **`web`** (Node/Next):
+`npm ci` → apps/web lint, typecheck, build → `node scripts/run-tests.mjs`
+(apps/web vitest, test:parity, leak gate, then `pytest -q tests`, which runs
+every `tests/test_*.py`) → Playwright e2e → packages/collectors lint, typecheck,
+build, test. The pytest run moved from `test` to `web` in T-27. It moved
+rather than being dropped, so every Python suite still gates every push.
 
 There is no markdown linter configured and no test that covers `docs/`; the
 docs are checked by review. `npm run lint` does not lint Markdown.

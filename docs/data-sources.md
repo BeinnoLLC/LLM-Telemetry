@@ -52,7 +52,44 @@ profile gives a data-less face. Nothing is estimated.
 Other modules `collect_context_compaction.py`, `collect_repo_branch.py` and
 `collect_session_index.py` are called by `collect_analytics.py` and add the
 context & compaction, repo/branch and session-finder sections to the analytics
-payload. The repo has 15 `collect_*.py` modules in total.
+payload. The repo has 16 `collect_*.py` modules in total.
+
+## Artifact inventory: who writes, who reads (dual-run)
+
+Every file the dashboards read, which stack writes it today, and which stack
+reads it. **Python** = `src/llm_telemetry/` (live, port 8477). **Node** =
+`packages/collectors/` (writes only to `LLM_TELEMETRY_NODE_REPORTS_DIR`, default
+`$HOME/.local/share/llm-telemetry/reports-node`, and refuses the Python
+`reports_dir`, until the `LLM_TELEMETRY_SHARED_REPORTS=1` cutover).
+**Next** = `apps/web/` (reads the Python `reports_dir`, or
+`LLM_TELEMETRY_REPORTS_DIR`, through `lib/api/reports.ts`,
+`lib/live-feed/artifacts.ts` and the per-page `lib/*/load.ts` loaders).
+
+| Artifact (in `reports_dir` unless noted) | Python writer | Node writer (own dir) | Readers |
+|---|---|---|---|
+| `analytics-data.json` | `collect_analytics.py` | `collectAnalytics.ts` | Python page, Next, Hive (`hive.py`) |
+| `live-data.json` | `collect_live.py` (+ PI / agent-worker live) | `collectLive.ts`, `collectPiLive.ts`, `collectAgentLive.ts` | Python page, Next, Hive |
+| `ollama-data.json` | `probe_hosts.py` | `collectProbe.ts` | Python page, Next, Hive |
+| `router-data.json` | `collect_router.py` | `collectRouter.ts` | Python page, Next |
+| `quota-data.json`, `quota-history.json` | `collect_quota.py` | `collectQuota.ts` | Python page, Next |
+| `rankings-data.json` | `collect_rankings.py` | `collectRankings.ts` | Python page, Next |
+| `logs-data.json` | `collect_logs.py` | `collectLogs.ts` | Python page, Next |
+| `transcripts.json` | `collect_transcripts.py` | `collectTranscripts.ts` | Python page, Next (sessions/logs) |
+| `costs-data.json` | `build_costs.py` | `collectCosts.ts` | Python page, Next (usage/cost), Hive |
+| `kanban-data.json` | `collect_kanban.py` | none yet (Python only) | Python page, Next (`lib/t25/load.ts`) |
+| `bandwidth-history.json` | `bandwidth_history.py` | `bandwidthHistory.ts` | Python page, Next |
+| `pricing-cache.json`, `nous-pricing-cache.json` (caches) | `pricing.py` | `pricing.ts`, `pricingFetch.ts` | both collectors (cost math) |
+| `quota_cache.json` (cache) | `collect_quota.py` | `collectQuota.ts` | quota collectors |
+| `ollama-caps.json` (cache) | `probe_hosts.py` | `collectProbe.ts` | probe collectors |
+| `catalog.json` (model catalog) | external, config `catalog` / `LLM_TELEMETRY_CATALOG` | read only | collectors, Next |
+| `config.json` (dashboard settings) | `serve.py` settings endpoint | read only | Python page, Next, collectors |
+| Analytics SQLite store | `ingest`, `ingest-pi` | `ingestAll.ts`, `ingestPi.ts` (own store) | analytics collectors |
+| `examples/sample-config.json`, `examples/agent-home/`, `examples/reports/*` | committed synthetic samples (`examples/make_*.py`) | read only | CI sample render, tests, parity fixtures |
+
+The `schema_version` constant is shared by `src/llm_telemetry/schema.py` and
+`packages/collectors/src/schema.ts`. The collector parity suite
+(`npm run parity -w packages/collectors`) and `test:parity -w apps/web` hold the
+Node side byte- or shape-equal to Python on the committed samples.
 
 ## Per-collector detail
 

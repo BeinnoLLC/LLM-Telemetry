@@ -9,25 +9,56 @@ them. This is the decision recorded in
 on timers and write static JSON and HTML, and any HTTP server (or `file://`)
 can show the result.
 
+**Current state (Node/Next.js migration in progress).** The
+[migration plan](plans/node-nextjs-migration.md) adds a second stack beside
+this one: Node ports of the collectors in `packages/collectors/` and a Next.js
+15 TypeScript app in `apps/web/`. Both read the same versioned JSON contract
+(same `SCHEMA_VERSION`, same `schema/*.schema.json`). Today the Python stack
+described below is the **only live dashboard** (port 8477). The Next app runs
+only locally (8480 `npm run dev`, 8481 `npm run start` preview) and is checked
+for parity against Python, but it is **not cut over**. The Node collectors write
+to their own non-production directory (see [data-sources.md](data-sources.md)).
+Merging to `main` deploys neither stack. Deploying is a manual local step
+([setup-and-deploy.md](setup-and-deploy.md#deploy-after-a-merge-to-main)).
+
+### Where each subsystem lives
+
+| Subsystem | Location | Status |
+|---|---|---|
+| Python collectors, builder, server, CLI | `src/llm_telemetry/` | Live (port 8477) |
+| Legacy front end (inlined into one HTML page) | `src/llm_telemetry/web/` | Live |
+| Next.js app (pages, `app/api/*` routes, `lib/` loaders) | `apps/web/` | Dual-run; not cut over |
+| Next app tests | `apps/web/tests/` (vitest, jsdom), `apps/web/e2e/` (Playwright) | CI-gated |
+| Node collectors + CLI (`dist/cli.js`) | `packages/collectors/src/` | Dual-run; writes a separate reports dir |
+| Python↔Node collector parity harness | `packages/collectors/parity/` | CI-gated (Python is the oracle) |
+| Test entrypoint | `scripts/run-tests.mjs` (vitest → parity → leak gate → pytest) | CI `web` job |
+| Leak gate | `scripts/check-leaks.mjs` (Node), `examples/check_no_leaks.py` (Python) | CI |
+| Legacy suites | `tests/` (`run-all.js` DOM suites, `test_*.py`) | CI |
+
+The rest of this page documents the Python stack, which is still the source of
+truth for behaviour. The Node and Next code ports it and is held to it by the
+parity suites.
+
 ## Components
 
 | Component | Location | Role |
 |---|---|---|
 | Config | `src/llm_telemetry/config.py` | Resolves config file, agent home, profiles (autodiscovery + config + exclude) |
-| Collectors | `src/llm_telemetry/collect_*.py` (15 modules), `probe_hosts.py`, `pricing.py` | Read sources, write JSON payloads to the reports dir |
+| Collectors | `src/llm_telemetry/collect_*.py` (16 modules), `probe_hosts.py`, `pricing.py` | Read sources, write JSON payloads to the reports dir |
 | Pure helpers | `alerts.py`, `bandwidth.py`, `context_compaction.py`, `cost_attribution.py`, `delegations.py`, `energy.py`, `failures.py`, `latency.py`, `session_timeline.py`, `tool_outcomes.py`, `agents_alive.py`, `projects.py` | Math and rules, unit-tested without a database |
 | Analytics store | `analytics_store.py`, `ingest_all.py`, `ingest_pi.py` | Durable SQLite store filled by the `ingest` commands |
 | Schema | `src/llm_telemetry/schema.py`, `schema/*.schema.json`, `schema_check.py` | `SCHEMA_VERSION = 3`; JSON-schema subset validated at write time |
 | Builder | `build_dashboard.py`, `webassets.py` | Inlines CSS, JS and payloads into one HTML file |
-| Front end | `src/llm_telemetry/web/` (`dashboard.html` shell, `css/`, `js/`) | Static assets; 11 ES modules in `web/js/` |
+| Front end | `src/llm_telemetry/web/` (`dashboard.html` shell, `css/`, `js/`) | Static assets; ES modules in `web/js/` |
 | Server | `serve.py` | Static server with no-store headers, one settings write endpoint, and the read-only Hive endpoints `/api/hive` (snapshot, `?since=` replay) and `/api/hive/stream` (SSE, at most 8 streams) |
 | Hive collector | `src/llm_telemetry/hive.py` | Stdlib-only reader of the family graph, live workers, comms and per-face model/spend; feeds the Hive page through `serve.py` (not a timer-driven report file) |
 | CLI | `cli.py` (`llm-telemetry`) | One entry point mapping subcommands to modules |
 | Preflight | `doctor.py` | Read-only health check of the whole chain |
 | Timers | `systemd/*.service`, `*.timer` | Schedules for build, probe, router, quota, rankings, serve |
 
-Front-end modules (`web/js/`): `palette`, `charts`, `views`, `flow`, `drawer`,
-`diffdom`, `live`, `routerview`, `quotaview`, `router`, `main`. They are plain
+Front-end modules (`web/js/`, the authoritative list and order is
+`web/js/order.json`) include `palette`, `charts`, `views`, `flow`, `drawer`,
+`diffdom`, `live`, `routerview`, `quotaview`, `router` and `main`. They are plain
 ES modules; `webassets.py` inlines them in the order in
 `web/js/order.json`, dropping imports and `export` keywords, so the shipped page
 is one file with no bundler and no network dependency for its own code.
@@ -145,6 +176,9 @@ residency and queue depth change inside a single request. Telemetry carries an
 ## Why static files
 
 ADR 0001 rejected a dynamic server (FastAPI/Flask), a bundler and a Node
-rewrite. Collectors are fast (the ADR measured 0.36 s for analytics against a
+rewrite. That still describes the live Python stack. The later migration plan
+([plans/node-nextjs-migration.md](plans/node-nextjs-migration.md)) reopened
+the Node question, and that work is the dual-run described at the top of this
+page. Collectors are fast (the ADR measured 0.36 s for analytics against a
 2.2 GB database), so there is no need for request-time queries, and a static
 artifact keeps "clone and open" true.
