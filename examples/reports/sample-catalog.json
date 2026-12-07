@@ -30,9 +30,14 @@
    "completion": "0.0000016",
    "prompt": "0.0000008"
   },
+  "amazon/ergo-1.0": {
+   "completion": "0.000003",
+   "input_cache_read": "0.00000003",
+   "prompt": "0.000001"
+  },
   "amazon/nova-2-lite-v1": {
-   "completion": "0.0000025",
-   "prompt": "0.0000003"
+   "completion": "0.00000275",
+   "prompt": "0.00000033"
   },
   "amazon/nova-lite-v1": {
    "completion": "0.00000024",
@@ -50,10 +55,6 @@
   "amazon/nova-pro-v1": {
    "completion": "0.0000032",
    "prompt": "0.0000008"
-  },
-  "anthracite-org/magnum-v4-72b": {
-   "completion": "0.000005",
-   "prompt": "0.0000025"
   },
   "anthropic/claude-fable-5": {
    "completion": "0.00005",
@@ -79,6 +80,22 @@
    "prompt": "0.000005",
    "web_search": "0.01"
   },
+  "anthropic/claude-fable-5.2": {
+   "completion": "0.00004",
+   "input_cache_read": "0.0000002",
+   "input_cache_write": "0.00001",
+   "input_cache_write_1h": "0.000016",
+   "prompt": "0.000008",
+   "web_search": "0.01"
+  },
+  "anthropic/claude-fable-5.2:batch": {
+   "completion": "0.00002",
+   "input_cache_read": "0.0000001",
+   "input_cache_write": "0.000005",
+   "input_cache_write_1h": "0.000008",
+   "prompt": "0.000004",
+   "web_search": "0.01"
+  },
   "anthropic/claude-fable-5:batch": {
    "completion": "0.000025",
    "input_cache_read": "0.0000005",
@@ -95,20 +112,46 @@
    "prompt": "0.000001",
    "web_search": "0.01"
   },
-  "anthropic/claude-haiku-4.5:batch": {
-   "completion": "0.0000025",
-   "input_cache_read": "0.00000005",
-   "input_cache_write": "0.000000625",
-   "input_cache_write_1h": "0.000001",
-   "prompt": "0.0000005",
+  "anthropic/claude-haiku-5.5": {
+   "completion": "0.0000005",
+   "input_cache_read": "0.00000001",
+   "input_cache_write": "0.000000125",
+   "input_cache_write_1h": "0.0000002",
+   "overrides": [
+    {
+     "completion": "0.0000025",
+     "input_cache_read": "0.00000005",
+     "input_cache_write": "0.000000625",
+     "input_cache_write_1h": "0.000001",
+     "min_prompt_tokens": 100000,
+     "prompt": "0.0000005"
+    }
+   ],
+   "prompt": "0.0000001",
    "web_search": "0.01"
   },
-  "anthropic/claude-opus-4.1": {
-   "completion": "0.000075",
-   "input_cache_read": "0.0000015",
-   "input_cache_write": "0.00001875",
-   "input_cache_write_1h": "0.00003",
-   "prompt": "0.000015",
+  "anthropic/claude-mythos-5": {
+   "completion": "0.00005",
+   "input_cache_read": "0.000001",
+   "input_cache_write": "0.0000125",
+   "input_cache_write_1h": "0.00002",
+   "prompt": "0.00001",
+   "web_search": "0.01"
+  },
+  "anthropic/claude-mythos-5.1": {
+   "completion": "0.00005",
+   "input_cache_read": "0.00000025",
+   "input_cache_write": "0.0000125",
+   "input_cache_write_1h": "0.00002",
+   "prompt": "0.00001",
+   "web_search": "0.01"
+  },
+  "anthropic/claude-mythos-5.2": {
+   "completion": "0.00004",
+   "input_cache_read": "0.0000002",
+   "input_cache_write": "0.00001",
+   "input_cache_write_1h": "0.000016",
+   "prompt": "0.000008",
    "web_search": "0.01"
   },
   "anthropic/claude-opus-4.5": {
@@ -164,16 +207,6 @@
    "input_cache_read": "0.0000003",
    "input_cache_write": "0.00000375",
    "input_cache_write_1h": "0.000006",
-   "overrides": [
-    {
-     "completion": "0.0000225",
-     "input_cache_read": "0.0000006",
-     "input_cache_write": "0.0000075",
-     "input_cache_write_1h": "0.000012",
-     "min_prompt_tokens": 200000,
-     "prompt": "0.000006"
-    }
-   ],
    "prompt": "0.000003",
    "web_search": "0.01"
   },
@@ -194,64 +227,67 @@
    "web_search": "0.01"
   },
   "deepseek/deepseek-v4-flash-0731": {
-   "completion": "0.00000032",
-   "input_cache_read": "0.000000016",
-   "prompt": "0.000000021"
+   "completion": "0.00000018",
+   "input_cache_read": "0.000000015",
+   "prompt": "0.00000006"
   },
   "deepseek/deepseek-v4-pro-0813": {
-   "completion": 3.96e-06,
-   "input_cache_read": "0.000000399",
-   "prompt": 1.32e-06
+   "completion": "0.0000044",
+   "input_cache_read": "0.00000013",
+   "prompt": "0.0000001259"
   },
   "deepseek/deepseek-v4.1-flash": {
-   "completion": 6.6e-07,
-   "input_cache_read": "0.000000001",
-   "prompt": 2.2e-07
+   "completion": "0.00000048",
+   "input_cache_read": "0.000000018",
+   "prompt": "0.0000000503"
   },
   "minimax/minimax-m3": {
-   "completion": "1.2e-06",
-   "input_cache_read": "0",
-   "prompt": "3e-07"
+   "completion": "0.0000012",
+   "input_cache_read": "0.00000006",
+   "prompt": "0.0000003"
   },
   "moonshotai/kimi-k2.5": {
-   "completion": "0.00000225",
-   "input_cache_read": "0.00000007",
-   "prompt": "0.00000045"
+   "completion": "0.0000025",
+   "input_cache_read": "0.00000015",
+   "prompt": "0.0000005"
   },
   "moonshotai/kimi-k2.6": {
-   "completion": "0.00000341",
-   "input_cache_read": "0.00000015",
-   "prompt": "0.00000065"
+   "completion": "0.000004",
+   "input_cache_read": "0.00000016",
+   "prompt": "0.00000095"
   },
   "moonshotai/kimi-k2.7-code": {
-   "completion": "0.0000033",
-   "input_cache_read": "0.00000018",
-   "prompt": "0.0000006562"
+   "completion": "0.0000035",
+   "input_cache_read": "0.00000015",
+   "prompt": "0.00000063"
   },
   "moonshotai/kimi-k3": {
-   "completion": "0.000015",
-   "input_cache_read": "0.0000003",
-   "prompt": "0.000003"
+   "completion": "0.0000159",
+   "input_cache_read": "0.000000182",
+   "prompt": "0.000000192"
   },
   "nvidia/nemotron-3-nano-30b-a3b": {
-   "completion": "2.4e-07",
-   "input_cache_read": "0",
-   "prompt": "6e-08"
+   "completion": "0.00000024",
+   "input_cache_read": "0.000000012",
+   "prompt": "0.00000006"
   },
   "nvidia/nemotron-3-super-120b-a12b": {
-   "completion": "2.4e-06",
-   "input_cache_read": "0",
-   "prompt": "3e-07"
+   "completion": "0.0000004",
+   "prompt": "0.000000075"
   },
   "nvidia/nemotron-3-ultra-550b-a55b": {
-   "completion": "2.4e-06",
-   "input_cache_read": "0",
-   "prompt": "6e-07"
+   "completion": "0.00000215",
+   "input_cache_read": "0.0000001",
+   "prompt": "0.0000005"
+  },
+  "nvidia/switchyard": {
+   "completion": "-1",
+   "prompt": "-1"
   },
   "openai/gpt-5.1-codex": {
-   "completion": "1e-05",
-   "input_cache_read": "0",
-   "prompt": "1.25e-06"
+   "completion": "0.00001",
+   "input_cache_read": "0.00000013",
+   "prompt": "0.00000125"
   },
   "openai/gpt-5.3-codex": {
    "completion": "0.000014",
@@ -292,20 +328,23 @@
    "web_search": "0.01"
   },
   "openai/gpt-oss-120b": {
-   "completion": "6e-07",
-   "input_cache_read": "0",
-   "prompt": "1.5e-07"
+   "completion": "0.00000036",
+   "prompt": "0.00000009"
   },
   "openai/gpt-oss-20b": {
-   "completion": "9e-08",
-   "input_cache_read": "0",
-   "prompt": "1.8e-08"
+   "completion": "0.00000013",
+   "input_cache_read": "0.00000003",
+   "prompt": "0.00000003"
   },
   "openrouter/auto": {
    "completion": "-1",
    "prompt": "-1"
   },
   "openrouter/auto-beta": {
+   "completion": "-1",
+   "prompt": "-1"
+  },
+  "openrouter/auto-code": {
    "completion": "-1",
    "prompt": "-1"
   },
@@ -327,25 +366,24 @@
    "prompt": "0.0000003"
   },
   "qwen/qwen3.5-397b-a17b": {
-   "completion": "3.6e-06",
-   "input_cache_read": "0",
-   "prompt": "5e-07"
+   "completion": "0.0000036",
+   "input_cache_read": "0.0000003",
+   "prompt": "0.0000005"
   },
   "qwen/qwen3.7-max": {
-   "completion": "4.425e-06",
-   "input_cache_read": "0",
-   "prompt": "1.475e-06"
+   "completion": "0.000004425",
+   "input_cache_read": "0.000000295",
+   "input_cache_write": "0.00000184375",
+   "prompt": "0.000001475"
   },
   "qwen/qwen3.8-flash": {
    "completion": "0.00000047",
    "input_cache_read": "0.000000016",
-   "input_cache_write": "0.0000002",
    "prompt": "0.00000015"
   },
   "qwen/qwen3.8-max-0902": {
    "completion": "0.000006",
    "input_cache_read": "0.00000025",
-   "input_cache_write": "0.0000025",
    "prompt": "0.000002"
   },
   "qwen/qwen3.8-max-prime": {
@@ -357,25 +395,19 @@
    "completion": "-1",
    "prompt": "-1"
   },
-  "x-ai/grok-code-fast-1": {
-   "completion": "0.0000015",
-   "input_cache_read": "0.00000002",
-   "prompt": "0.0000002"
-  },
-  "x-ai/grok-4": {
-   "completion": "0.000015",
-   "input_cache_read": "0.00000075",
-   "prompt": "0.000003"
-  },
   "z-ai/glm-5.3": {
-   "completion": "0.0000044",
-   "input_cache_read": "0.00000026",
-   "prompt": "0.0000014"
+   "completion": "0.0000014",
+   "input_cache_read": "0.0000000689",
+   "prompt": "0.0000000697"
   },
   "z-ai/glm-5.3-flash": {
-   "completion": "0.0000005",
-   "input_cache_read": "0.00000003",
-   "prompt": "0.00000015"
+   "completion": "0.000000125",
+   "input_cache_read": "0.0000000075",
+   "prompt": "0.0000000375"
+  },
+  "~unbiased/pareto-latest": {
+   "completion": "-1",
+   "prompt": "-1"
   }
  },
  "sample": true

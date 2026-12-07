@@ -194,12 +194,16 @@ WEB_RATES = {
     "nemotron-3-super":       (0.30,  2.40,  0.0),
     "nemotron-3-ultra":       (0.60,  2.40,  0.0),
     "qwen3.5:397b":           (0.60,  3.60,  0.0),
-    # xAI published rates at time of addition (2026-12-03; xAI updates its
-    # price sheet often — re-verify before trusting): grok-4 $3/$15,
-    # grok-code-fast-1 $0.20/$1.50. The cache rates ($0.75/$0.02) came from a
-    # docs.grok.com promo page and are UNVERIFIED against billing data.
+    # xAI published rates (re-verified 2026-12-07 against the current xAI
+    # price sheet as mirrored by models.dev / LiteLLM / aiapiprices; xAI
+    # updates its sheet often — re-verify before trusting). grok-4 stays
+    # $3/$15, cached input $0.75 (carried on models.dev since 2025-09-09).
+    # grok-code-fast-1 was repriced on 2026-08-12 from $0.20/$1.50/$0.02 to
+    # $1.00/$2.00/$0.20 — the old fallback undercounted real usage ~5x.
+    # grok-4 and grok-code-fast-1 no longer appear in the live OpenRouter
+    # catalogue (retired ids), so these built-ins are what real rows price at.
     "grok-4":                 (3.00,  15.00, 0.75),
-    "grok-code-fast-1":       (0.20,  1.50,  0.02),
+    "grok-code-fast-1":       (1.00,  2.00,  0.20),
 }
 
 ALIASES = {

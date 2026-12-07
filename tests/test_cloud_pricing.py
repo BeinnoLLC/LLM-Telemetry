@@ -62,7 +62,10 @@ for model, prov, card_key in CLOUD_CASES:
     chk(f"{model} classed metered", r["cost_class"], "metered")
     chk(f"{model} priced from the rate card", r["priced"], True)
     rt = P.rates_for(model, cat)  # same lookup the row uses (cloud tag is not local)
-    want = 100 * rt[0] + 50 * rt[1]
+    # billed_usd is rounded to 6 decimals inside price_row; mirror that on the
+    # want side so a rate like 0.5/2.15 x (100 in, 50 out) = 0.0001575 — a tie
+    # at 6dp — compares against the same rounding, not the raw product.
+    want = round(100 * rt[0] + 50 * rt[1], 6)
     chk(f"{model} bills at the published rate", round(r["billed_usd"], 9), round(want, 9))
 
 r = cls("kimi-k3", "ollama-cloud", "https://ollama.com/v1")

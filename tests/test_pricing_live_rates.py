@@ -176,13 +176,15 @@ print("xAI / Grok provider key")
 for m in ("grok-4", "grok-code-fast-1", "x-ai/grok-4", "x-ai/grok-code-fast-1"):
     chk(P.serving_provider_hint(m, CAT) == "xai", f"{m} hints to the 'xai' provider key")
 for m in ("grok-4", "grok-code-fast-1"):
-    want = (3.0, 15.0) if m == "grok-4" else (0.20, 1.50)
+    want = (3.0, 15.0) if m == "grok-4" else (1.00, 2.00)
     r = per_m(P.rates_for(m, CAT))
     chk(r is not None and r[:2] == want, f"{m} falls back to WEB_RATES", r)
-    # cache_1m rates (0.75 / 0.02) are UNVERIFIED — from a docs.grok.com promo
-    # page, not from billing data. Do not tighten this assertion to them.
+    # cache_1m rate for grok-4 (0.75) is UNVERIFIED against billing data — do
+    # not tighten this assertion to an exact value. grok-code-fast-1's 0.20
+    # came with the verified 2026-08-12 xAI repricing ($0.20/$1.50/$0.02 ->
+    # $1.00/$2.00/$0.20); keep asserting only >0 for the pair.
     chk(r is not None and len(r) > 2 and r[2] is not None and r[2] > 0,
-        f"{m} carries a cache rate (unverified value, xAI sheet 2026-12-03)")
+        f"{m} carries a cache rate (value provenance noted in pricing.py)")
 
 print(f"\n{p} passed, {f} failed")
 sys.exit(1 if f else 0)
