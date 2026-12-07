@@ -1,92 +1,125 @@
-// T-25 RUN A: context & compaction cards, ported from views.js
-// renderContext (3004-3045). Series → polyline via derive.ts ctxSpark
-// geometry; empty lists keep the legacy "no data" wording and the share bar
-// follows the exact legacy markup (ctxbar wrapper + inner <i>).
+// T-25 RUN A: context & compaction card, ported line by line from views.js
+// renderContext (3004-3045), charts.js ctxSpark (350-366) and the #ctxcard
+// markup in dashboard.html. Order, text and class names follow the legacy
+// output exactly: reasoning share, then cooldowns, then per-session context
+// growth. The whole card renders nothing when all three lists are empty, as
+// legacy sets card.hidden. Compaction markers use the --z-ok / --z-bad
+// tokens that ctxSpark takes from Z.ok / Z.bad.
 import type { CtxModel } from "../../lib/detail/derive";
 
+const ROW_BORDER = { borderBottom: "1px solid var(--border)" } as const;
+const EMPTY_CLS = "muted text-[length:var(--fs-xs)] py-1";
+
+/** views.js:3010 — the card is hidden only when every list is empty. */
+export function ctxHasData(ctx: CtxModel | null | undefined): boolean {
+  return !!ctx && (ctx.sessions.length > 0 || ctx.reasoning.length > 0 || ctx.cooldowns.length > 0);
+}
+
 export default function ContextCards({ ctx }: { ctx: CtxModel }) {
+  if (!ctxHasData(ctx)) return null;
   return (
-    <div className="ctxgrid">
-      <div className="ctxcard" id="ctxsessions">
-        <h4>Context series</h4>
-        {!ctx.sessions.length ? (
-          <p className="muted">no data</p>
-        ) : (
-          ctx.sessions.map((row) => (
-            <div key={row.id} className="ctxrow" data-ctx-session={row.id}>
-              {row.spark ? (
-                <svg
-                  className="ctxspark"
-                  style={{ display: "block" }}
-                  width={row.spark.w}
-                  height={row.spark.h}
-                  viewBox={`0 0 ${row.spark.w} ${row.spark.h}`}
-                  aria-label={`Context tokens for ${row.id}`}
+    <div id="ctxcard">
+      <div className="grid-2 mb-3">
+        <div>
+          <div className="muted text-[length:var(--fs-xs)] mb-1">
+            Reasoning share of output tokens, by model
+          </div>
+          <div id="ctxreasoning">
+            {ctx.reasoning.length ? (
+              ctx.reasoning.map((r, i) => (
+                <div
+                  key={`${r.model}-${i}`}
+                  className="flex items-center gap-2 text-[length:var(--fs-xs)] py-1"
+                  style={ROW_BORDER}
+                  data-ctx-model={r.model}
                 >
-                  <polyline
-                    points={row.spark.points}
-                    fill="none"
-                    stroke="var(--accent)"
-                    strokeWidth="1.5"
-                  />
-                  {row.spark.markers.map((m, i) => (
+                  <span className="font-semibold flex-1 truncate">{r.model}</span>
+                  <span className="muted">{`${r.reasoning.toLocaleString()} tok`}</span>
+                  <span style={{ minWidth: "3.5rem", textAlign: "right" }}>
+                    {`${(r.share * 100).toFixed(1)}%`}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <div className={EMPTY_CLS}>No reasoning tokens in range.</div>
+            )}
+          </div>
+        </div>
+        <div>
+          <div className="muted text-[length:var(--fs-xs)] mb-1" id="ctxcooldownlbl">
+            Under compaction-failure cooldown right now
+          </div>
+          <div id="ctxcooldowns">
+            {ctx.cooldowns.length ? (
+              ctx.cooldowns.map((c, i) => (
+                <div key={`${c.title}-${i}`} className="text-[length:var(--fs-xs)] py-1" style={ROW_BORDER}>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold truncate flex-1">{c.title}</span>
+                  </div>
+                  <div className="muted truncate" title={c.errorHead}>
+                    {c.errorHead}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className={EMPTY_CLS}>No sessions currently in a compaction-failure cooldown.</div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="muted text-[length:var(--fs-xs)] mb-1">
+        Per-session context growth &amp; compaction yield
+      </div>
+      <div id="ctxsessions">
+        {ctx.sessions.length ? (
+          ctx.sessions.map((s, i) => (
+            <div
+              key={`${s.id}-${i}`}
+              className="flex items-center gap-3 text-[length:var(--fs-xs)] py-2"
+              style={ROW_BORDER}
+              data-ctx-session={s.id}
+            >
+              <span className="font-semibold truncate" style={{ minWidth: "8rem", maxWidth: "12rem" }}>
+                {s.id}
+              </span>
+              {s.spark ? (
+                <svg
+                  width={s.spark.w}
+                  height={s.spark.h}
+                  viewBox={`0 0 ${s.spark.w} ${s.spark.h}`}
+                  style={{ display: "block" }}
+                >
+                  <polyline points={s.spark.points} fill="none" stroke="var(--accent)" strokeWidth="1.5" />
+                  {s.spark.markers.map((m, j) => (
                     <line
-                      key={i}
+                      key={j}
                       x1={m.x}
-                      x2={m.x}
                       y1="0"
-                      y2={row.spark!.h}
-                      strokeDasharray="2 2"
-                      stroke="currentColor"
-                      data-ctx-yield={m.yieldTok}
+                      x2={m.x}
+                      y2={s.spark!.h}
+                      stroke={m.effective ? "var(--z-ok)" : "var(--z-bad)"}
+                      strokeWidth="1.5"
+                      strokeDasharray="2,2"
                     >
-                      <title>
-                        {m.effective ? "effective" : "ineffective"} compaction: -{m.yieldTok} tok
-                      </title>
+                      <title>{`${m.effective ? "effective" : "ineffective"} compaction: -${m.yieldTok.toLocaleString()} tok`}</title>
                     </line>
                   ))}
                 </svg>
               ) : (
-                <span className="muted ctxnospark">no data</span>
+                <span className="muted text-[length:var(--fs-xs)]">no data</span>
               )}
-              <span className="muted ctxmeta">
-                {row.id} · {row.compactions} compaction{row.compactions === 1 ? "" : "s"}
-                {row.ineffective ? ` · ${row.ineffective} ineffective` : ""}
+              <span className="muted" style={{ minWidth: "5rem" }}>
+                {`${s.compactions} compaction${s.compactions === 1 ? "" : "s"}`}
               </span>
+              {s.ineffective ? (
+                <span style={{ color: "var(--z-bad)" }} title="compactions that recovered under 10% of context">
+                  {`${s.ineffective} ineffective`}
+                </span>
+              ) : null}
             </div>
           ))
-        )}
-      </div>
-      <div className="ctxcard" id="ctxreasoning">
-        <h4>Reasoning tokens by model</h4>
-        {!ctx.reasoning.length ? (
-          <p className="muted">no data</p>
         ) : (
-          ctx.reasoning.map((row) => (
-            <div key={row.model} className="ctxrow" data-ctx-model={row.model}>
-              <span>{row.model}</span>
-              <span className="muted">
-                {row.reasoning.toLocaleString()} reasoning / {row.output.toLocaleString()} out
-              </span>
-              <span className="ctxbar">
-                <i style={{ width: `${Math.min(100, Math.max(2, Math.round(row.share * 100)))}%` }} />
-              </span>
-              <span className="muted">{Math.round(row.share * 100)}%</span>
-            </div>
-          ))
-        )}
-      </div>
-      <div className="ctxcard" id="ctxcooldowns">
-        <h4>Compaction cooldowns</h4>
-        {!ctx.cooldowns.length ? (
-          <p className="muted">no data</p>
-        ) : (
-          ctx.cooldowns.map((row) => (
-            <div key={row.title} className="ctxrow ctxcooldown" data-ctx-cooldown={row.title}>
-              <span>{row.title}</span>
-              <span className="muted">{row.errorHead}</span>
-            </div>
-          ))
+          <div className={EMPTY_CLS}>No session context data in range.</div>
         )}
       </div>
     </div>

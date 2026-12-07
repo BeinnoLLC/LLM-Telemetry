@@ -11,7 +11,7 @@
 // ledger rows only, exactly like the Python page.
 import Link from "next/link";
 
-import ContextCards from "@/components/detail/ContextCards";
+import ContextCards, { ctxHasData } from "@/components/detail/ContextCards";
 import Heatmap from "@/components/detail/Heatmap";
 import ModelTable from "@/components/detail/ModelTable";
 import SessionsTree from "@/components/detail/SessionsTree";
@@ -190,14 +190,12 @@ export default async function DetailPage({
             <h2>Sessions → Tree</h2>
             <SessionsTree roots={tree} profile={scope.merged ? "" : scope.key} />
           </section>
-          <section className="card detail-card" id="cardContext">
-            <h2>Context &amp; compaction</h2>
-            {ctx ? (
+          {ctxHasData(deriveContext(ctx)) ? (
+            <section className="card detail-card" id="cardContext">
+              <h2>Context &amp; compaction</h2>
               <ContextCards ctx={deriveContext(ctx)} />
-            ) : (
-              <p className="muted">No session context data in range.</p>
-            )}
-          </section>
+            </section>
+          ) : null}
         </>
       )}
     </main>

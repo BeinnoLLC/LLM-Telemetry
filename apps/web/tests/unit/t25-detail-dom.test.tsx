@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 import Heatmap from "@/components/detail/Heatmap";
 import ModelTable, { csvLines, csvFilename } from "@/components/detail/ModelTable";
 import SessionsTree from "@/components/detail/SessionsTree";
-import ContextCards from "@/components/detail/ContextCards";
+import ContextCards, { ctxHasData } from "@/components/detail/ContextCards";
 import { deriveContext, deriveHeatmap, deriveModelTable } from "@/lib/detail/derive";
 import type { AnalyticsRow } from "@/lib/usage-cost/types";
 
@@ -147,7 +147,7 @@ describe("SessionsTree (views.js:2950-2999)", () => {
     expect(html).toContain("parent");
   });
 
-  it("labels a childless root and shows the count line", () => {
+  it("shows the legacy empty line for childless roots and an empty forest", () => {
     const one = renderToStaticMarkup(
       <SessionsTree roots={[{ id: "x", title: "leaf", tok: 1, cost: 0, end_reason: "stop" }]} profile="" />,
     );
@@ -159,6 +159,21 @@ describe("SessionsTree (views.js:2950-2999)", () => {
   it("marks failing sessions (end_reason error)", () => {
     expect(html).toContain("sesstree-row-failed");
   });
+
+  it("formats the duration column with ago() like views.js:2953", () => {
+    // 2000 - 1000 = 1000 s -> ago() = Math.round(1000/60) = "17m" (fmt would give "1.0K").
+    expect(html).toContain('<span class="muted sesstree-dur">17m</span>');
+    // the child has no started/ended -> em dash
+    expect(html).toContain('<span class="muted sesstree-dur">\u2014</span>');
+    const running = renderToStaticMarkup(
+      <SessionsTree
+        roots={[{ ...tree[0], ended: undefined, children: [{ id: "k", title: "k", started: 5, ended: 50 }] }]}
+        profile=""
+      />,
+    );
+    expect(running).toContain('<span class="muted sesstree-dur">running</span>');
+    expect(running).toContain('<span class="muted sesstree-dur">45s</span>');
+  });
 });
 
 describe("ContextCards (views.js:3004-3045)", () => {
@@ -169,38 +184,69 @@ describe("ContextCards (views.js:3004-3045)", () => {
         title: "Long run",
         source: "chat",
         series: [[100, 200], [120, 400]],
-        compactions: [{ ts: 110, ineffective: false, yield_tok: 5 }],
+        compactions: [
+          { ts: 110, ineffective: false, yield_tok: 5 },
+          { ts: 115, ineffective: true, yield_tok: 1200 },
+        ],
       },
     ],
     reasoning_by_model: [
-      { model: "gpt-5.6-sol", reasoning_tokens: 200, output_tokens: 800, share: 0.25 },
+      { model: "gpt-5.6-sol", reasoning_tokens: 2000, output_tokens: 8000, share: 0.25 },
     ],
     cooldowns: [{ id: "c1", title: "s1", cooldown_until: 5, error_head: "boom" }],
   });
   const html = renderToStaticMarkup(<ContextCards ctx={ctx} />);
 
-  it("renders the three legacy card ids", () => {
-    expect(html).toContain('id="ctxsessions"');
-    expect(html).toContain("ctxgrid");
-    expect(html).toContain("ctxrow");
+  it("renders the legacy ids in legacy order (reasoning, cooldowns, sessions)", () => {
+    const a = html.indexOf('id="ctxreasoning"');
+    const b = html.indexOf('id="ctxcooldowns"');
+    const c = html.indexOf('id="ctxsessions"');
+    expect(html).toContain('id="ctxcard"');
+    expect(a).toBeGreaterThan(-1);
+    expect(b).toBeGreaterThan(a);
+    expect(c).toBeGreaterThan(b);
   });
 
-  it("draws spark polylines and compaction markers as SVG", () => {
-    expect(html).toContain("<svg");
-    expect(html).toContain("<polyline");
-    expect(html).toContain("<line");
+  it("draws spark polylines and token-coloured compaction markers (charts.js:359-362)", () => {
+    expect(html).toContain('<polyline points="2.0,20.0 258.0,2.0" fill="none" stroke="var(--accent)" stroke-width="1.5">');
+    expect(html).toContain('stroke="var(--z-ok)" stroke-width="1.5" stroke-dasharray="2,2"><title>effective compaction: -5 tok</title>');
+    expect(html).toContain('stroke="var(--z-bad)" stroke-width="1.5" stroke-dasharray="2,2"><title>ineffective compaction: -1,200 tok</title>');
+    expect(html).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
   });
 
-  it("renders the reasoning share bar (ctxbar + inner i)", () => {
-    expect(html).toContain("ctxbar");
+  it("renders the reasoning row text exactly (views.js:3015-3018)", () => {
+    expect(html).toContain('<span class="font-semibold flex-1 truncate">gpt-5.6-sol</span>');
+    expect(html).toContain('<span class="muted">2,000 tok</span>');
+    expect(html).toContain('<span style="min-width:3.5rem;text-align:right">25.0%</span>');
+    expect(html).not.toContain("ctxbar");
   });
 
-  it("keeps empty state wording", () => {
-    const empty = renderToStaticMarkup(
+  it("renders session meta and cooldown rows exactly", () => {
+    expect(html).toContain('<span class="muted" style="min-width:5rem">2 compactions</span>');
+    expect(html).toContain('title="compactions that recovered under 10% of context">1 ineffective</span>');
+    expect(html).toContain('<div class="muted truncate" title="boom">boom</div>');
+  });
+
+  it("keeps each legacy empty-state line when only one list has data", () => {
+    const onlyCool = renderToStaticMarkup(
       <ContextCards
-        ctx={deriveContext({ sessions: [], reasoning_by_model: [], cooldowns: [] })}
+        ctx={deriveContext({ sessions: [], reasoning_by_model: [], cooldowns: [{ title: "x", error_head: "e" }] })}
       />,
     );
-    expect(empty).toContain("no data"); // each legacy card shows its own no-data line
+    expect(onlyCool).toContain('<div class="muted text-[length:var(--fs-xs)] py-1">No reasoning tokens in range.</div>');
+    expect(onlyCool).toContain('<div class="muted text-[length:var(--fs-xs)] py-1">No session context data in range.</div>');
+    const onlyReason = renderToStaticMarkup(
+      <ContextCards ctx={deriveContext({ reasoning_by_model: [{ model: "m", reasoning_tokens: 1, share: 0.1 }] })} />,
+    );
+    expect(onlyReason).toContain(
+      '<div class="muted text-[length:var(--fs-xs)] py-1">No sessions currently in a compaction-failure cooldown.</div>',
+    );
+  });
+
+  it("hides the whole card when all three lists are empty (views.js:3010)", () => {
+    const empty = deriveContext({ sessions: [], reasoning_by_model: [], cooldowns: [] });
+    expect(ctxHasData(empty)).toBe(false);
+    expect(renderToStaticMarkup(<ContextCards ctx={empty} />)).toBe("");
+    expect(ctxHasData(ctx)).toBe(true);
   });
 });

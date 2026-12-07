@@ -12,6 +12,7 @@ import TranscriptModal from "../sessions-logs/TranscriptModal";
 import type { TranscriptSession } from "../sessions-logs/TranscriptModal";
 import { fmt, srcBadge, treeRoots, treeSub } from "../../lib/detail/derive";
 import type { TreeNode } from "../../lib/detail/types";
+import { ago } from "../../lib/home-board/format";
 
 const isFailing = (node: TreeNode): boolean => {
   const reason = String(node.end_reason ?? "");
@@ -39,7 +40,7 @@ function NodeRow({
   const hide = collapsed.has(id);
   const dur =
     node.started && node.ended
-      ? fmt(Math.max(0, (+(node.ended ?? 0) || 0) - (+(node.started ?? 0) || 0)))
+      ? ago(Math.max(0, (+(node.ended ?? 0) || 0) - (+(node.started ?? 0) || 0)))
       : node.started
         ? "running"
         : "\u2014";

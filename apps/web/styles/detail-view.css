@@ -78,21 +78,23 @@
   border-radius:var(--r-pill);flex:none}
 
 /* ---- Context & compaction cards -------------------------------------------
-   The legacy renderContext (views.js 3004-3045) drew only ids
-   (#ctxsessions/#ctxreasoning/#ctxcooldowns) over generic rows; these names
-   give the three cards their shared grammar without inventing colours. ---- */
-.ctxgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}
-@media (max-width:900px){.ctxgrid{grid-template-columns:1fr}}
-.ctxcard{border:1px solid var(--border);border-radius:var(--radius-ctl);padding:var(--sp-3);
-  min-width:0;display:flex;flex-direction:column;gap:var(--sp-2)}
-.ctxcard h4{margin:0;font-size:var(--fs-sm)}
-.ctxrow{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-xs);padding:2px 0;min-width:0}
-.ctxrow>span:first-child{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ctxspark{flex:none;color:var(--accent)}
-.ctxmeta{flex:1 1 auto;min-width:0}
-.ctxbar{flex:1 1 auto;min-width:0;height:6px;border-radius:var(--r-pill);
-  background:color-mix(in srgb,var(--border) 55%,transparent);overflow:hidden}
-.ctxbar i{display:block;height:100%;border-radius:var(--r-pill);background:var(--accent)}
+   Markup is the legacy renderContext (views.js 3004-3045) verbatim, which uses
+   Tailwind utility class names. This app has no Tailwind, so the handful of
+   utilities it uses are defined here, scoped to #ctxcard, tokens only. ---- */
+#ctxcard .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
+@media (max-width:900px){#ctxcard .grid-2{grid-template-columns:1fr}}
+#ctxcard .mb-1{margin-bottom:var(--sp-1)}
+#ctxcard .mb-3{margin-bottom:var(--sp-3)}
+#ctxcard .py-1{padding-block:var(--sp-1)}
+#ctxcard .py-2{padding-block:var(--sp-2)}
+#ctxcard .flex{display:flex}
+#ctxcard .flex-1{flex:1 1 0%;min-width:0}
+#ctxcard .items-center{align-items:center}
+#ctxcard .gap-2{gap:var(--sp-2)}
+#ctxcard .gap-3{gap:var(--sp-3)}
+#ctxcard .font-semibold{font-weight:600}
+#ctxcard .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ctxcard [class*="text-[length:var(--fs-xs)]"]{font-size:var(--fs-xs)}
 
 /* ---- Per-model table (legacy #tbl, views.js 896-924) ---------------------- */
 .dtable-wrap{overflow-x:auto}
