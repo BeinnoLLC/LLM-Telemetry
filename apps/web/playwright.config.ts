@@ -16,7 +16,9 @@ export default defineConfig({
   // the frozen-timer reconnect path and the throughput sample-count race
   // turned home-parity/life-flow-parity flaky on main (runs 47887875874,
   // 47981739856, 48030333319). Locally they stay green even 4-wide once the
-  // load drops; CI keeps the deterministic order instead.
+  // load drops; CI keeps the deterministic order instead. Review N1: plain
+  // local runs stay parallel — pass CI=1 to reproduce the serial CI order
+  // (this is how the parity suite is verified for determinism).
   workers: process.env.CI ? 1 : undefined,
   use: {
     baseURL: "http://localhost:8481",

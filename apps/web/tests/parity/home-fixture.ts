@@ -5,6 +5,7 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -22,10 +23,18 @@ const CWD = process.cwd();
 const REPO_ROOT = basename(CWD) === "web" ? resolve(CWD, "..", "..") : CWD;
 const WEB_ROOT = join(REPO_ROOT, "apps", "web");
 
-/** Short deterministic temp path: Chrome fails on long Unix socket paths. */
-export const FIX = join(tmpdir(), "lst291-home-fixture");
-const READY = join(FIX, ".ready");
-const STAMP = join(FIX, ".source-stamp");
+// Short deterministic temp path: Chrome fails on long Unix socket paths.
+// B2: the FIXED shared path is gone. It made two serial runs race — with the
+// wider artifact stamp ensureFixture() rebuilt WHILE another worker's oracle
+// was already serving from the same dir, so the oracle page came up
+// mid-rewrite (ledger rows missing, spec timed out). mkdtemp gives every
+// playwright process its own frozen fixture; nothing outside the process
+// ever touches it, so cross-process rebuilds and partial reads cannot happen.
+let PROC_FIX: string | null = null;
+function procFixtureDir(): string {
+  if (!PROC_FIX) PROC_FIX = mkdtempSync(join(tmpdir(), "lst291-home-fixture-"));
+  return PROC_FIX;
+}
 // The built page embeds these files. A stale temp fixture from an earlier
 // worktree must not survive a source edit; rebuild it when their bytes change.
 const SOURCE_FILES = [
@@ -98,53 +107,66 @@ const KANBAN_FIXTURE = {
 /** Copy the privacy-safe sample artifacts and freeze the Python page once.
  * Never writes examples/reports and never reads the live ~/.hermes reports. */
 export function ensureFixture(): string {
+  const fix = procFixtureDir();
+  // Within one process the stamp skips the rebuild; across processes the
+  // mkdtemp dir makes the check moot (each process builds its own copy).
+  const stamp = join(fix, ".source-stamp");
   if (
-    existsSync(READY) && existsSync(STAMP) &&
-    existsSync(join(FIX, "dashboard.html")) &&
-    readFileSync(STAMP, "utf8").trim() === sourceStamp()
-  ) return FIX;
-  rmSync(FIX, { recursive: true, force: true });
-  mkdirSync(FIX, { recursive: true });
+    existsSync(stamp) && existsSync(join(fix, "dashboard.html")) &&
+    readFileSync(stamp, "utf8").trim() === sourceStamp()
+  ) return fix;
+  rmSync(fix, { recursive: true, force: true });
+  mkdirSync(fix, { recursive: true });
   const samples = join(REPO_ROOT, "examples", "reports");
   for (const name of readdirSync(samples)) {
-    if (name.endsWith(".json")) copyFileSync(join(samples, name), join(FIX, name));
+    if (name.endsWith(".json")) copyFileSync(join(samples, name), join(fix, name));
   }
   // T-25 RUN A: the hand-written non-empty kanban board (see above).
-  writeFileSync(join(FIX, "kanban-data.json"), JSON.stringify(KANBAN_FIXTURE));
-  cpSync(join(samples, "sessions"), join(FIX, "sessions"), { recursive: true });
+  writeFileSync(join(fix, "kanban-data.json"), JSON.stringify(KANBAN_FIXTURE));
+  cpSync(join(samples, "sessions"), join(fix, "sessions"), { recursive: true });
   writeFileSync(
-    join(FIX, "config.json"),
-    JSON.stringify({ reports_dir: FIX, profiles: [] }),
+    join(fix, "config.json"),
+    JSON.stringify({ reports_dir: fix, profiles: [] }),
   );
   const python = resolvePython(WEB_ROOT);
   if (!python) throw new Error("LLM_TELEMETRY_PARITY_PYTHON is not set");
   const built = spawnSync(
     python,
-    ["-m", "llm_telemetry.build_dashboard", join(FIX, "dashboard.html")],
+    ["-m", "llm_telemetry.build_dashboard", join(fix, "dashboard.html")],
     {
       cwd: REPO_ROOT,
       encoding: "utf8",
       timeout: 120_000,
       // The build reads its DATA through config.reports_dir; point it at the
-      // FIX copies (byte-identical to the samples) so the hand-written
+      // fixture copies (byte-identical to the samples) so the hand-written
       // kanban-data.json above is baked into the page's embedded DATA.
-      env: { ...pythonSampleEnv(REPO_ROOT), LLM_TELEMETRY_CONFIG: join(FIX, "config.json") },
+      env: { ...pythonSampleEnv(REPO_ROOT), LLM_TELEMETRY_CONFIG: join(fix, "config.json") },
     },
   );
   if (built.status !== 0) {
     throw new Error(`fixture build failed: ${built.stderr || built.stdout}`);
   }
-  if (!existsSync(join(FIX, "dashboard.html"))) {
+  if (!existsSync(join(fix, "dashboard.html"))) {
     throw new Error("fixture build produced no dashboard.html");
   }
-  writeFileSync(STAMP, sourceStamp() + "\n");
-  writeFileSync(READY, "ok\n");
-  return FIX;
+  writeFileSync(stamp, sourceStamp() + "\n");
+  return fix;
 }
 
 /** T-21 Life/Flow use the very same frozen sample as T-20 Home. */
 export function ensureLifeFlowFixture(): string {
   return ensureFixture();
+}
+
+/** The pages load Chart.js from the jsDelivr CDN. A CDN hiccup
+ * (net::ERR_NETWORK_CHANGED, ERR_BLOCKED_BY_CLIENT, 503 from the edge, ...)
+ * is not an app regression and cannot be made deterministic on a flaky
+ * network, so the third-party origin is exempted from the parity error
+ * collectors. The app's own origins stay fully collected. */
+const THIRD_PARTY_ASSET_HOSTS = ["cdn.jsdelivr.net"];
+
+export function isThirdPartyAssetError(url: string): boolean {
+  return THIRD_PARTY_ASSET_HOSTS.some((host) => url.includes(host));
 }
 
 /** lib/live-feed/cap.ts sheds the 9th concurrent stream with 503 +

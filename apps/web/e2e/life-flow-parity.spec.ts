@@ -8,6 +8,7 @@ import {
   ensureLifeFlowFixture,
   isCapShed,
   isCapShedMessage,
+  isThirdPartyAssetError,
   warmNextFeed,
 } from "../tests/parity/home-fixture";
 import { resolvePython, startParityOracle } from "../tests/parity/python";
@@ -119,13 +120,18 @@ test("Life and Flow match the Python oracle on identical fixtures", async ({ bro
       page.on("console", (message) => {
         if (
           message.type() === "error" &&
-          !isCapShedMessage(message.text(), message.location().url)
+          !isCapShedMessage(message.text(), message.location().url) &&
+          !isThirdPartyAssetError(message.location().url)
         ) {
           errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400 && !isCapShed(response.status(), response.url())) {
+        if (
+          response.status() >= 400 &&
+          !isCapShed(response.status(), response.url()) &&
+          !isThirdPartyAssetError(response.url())
+        ) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });

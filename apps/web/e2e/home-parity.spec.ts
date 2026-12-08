@@ -2,7 +2,13 @@ import { basename, join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { nextDom, pythonDom } from "../tests/parity/home-dom";
-import { ensureFixture, isCapShed, isCapShedMessage, warmNextFeed } from "../tests/parity/home-fixture";
+import {
+  ensureFixture,
+  isCapShed,
+  isCapShedMessage,
+  isThirdPartyAssetError,
+  warmNextFeed,
+} from "../tests/parity/home-fixture";
 import { resolvePython, startParityOracle } from "../tests/parity/python";
 
 const CWD = process.cwd();
@@ -29,13 +35,18 @@ test("Home numbers match the Python oracle on identical fixtures", async ({ brow
       page.on("console", (message) => {
         if (
           message.type() === "error" &&
-          !isCapShedMessage(message.text(), message.location().url)
+          !isCapShedMessage(message.text(), message.location().url) &&
+          !isThirdPartyAssetError(message.location().url)
         ) {
           errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400 && !isCapShed(response.status(), response.url())) {
+        if (
+          response.status() >= 400 &&
+          !isCapShed(response.status(), response.url()) &&
+          !isThirdPartyAssetError(response.url())
+        ) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });
@@ -71,12 +82,15 @@ test("Home numbers match the Python oracle on identical fixtures", async ({ brow
     // "measuring…" until the second live poll lands; the fixed 1s sleep raced
     // it under CI load and failed the throughput card. Wait for the settle,
     // not for a wall-clock guess; a legitimately still-measuring oracle is
-    // left alone by the catch and the strict toEqual still decides.
+    // left alone by the catch and the strict toEqual still decides — but the
+    // timeout is logged, not swallowed silently (review N4).
     await next
       .locator('#livekpis [data-kpi="throughput"] .stat-sub')
       .getByText("measuring…")
       .waitFor({ state: "detached", timeout: 30_000 })
-      .catch(() => {});
+      .catch(() => {
+        console.log("RUN G: settle wait timed out; strict toEqual still decides");
+      });
 
     const expected = await pythonDom(py);
     const actual = await nextDom(next);
