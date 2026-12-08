@@ -204,6 +204,13 @@ WEB_RATES = {
     # catalogue (retired ids), so these built-ins are what real rows price at.
     "grok-4":                 (3.00,  15.00, 0.75),
     "grok-code-fast-1":       (1.00,  2.00,  0.20),
+    # deepseek-v4.1-flash is the busiest model in live usage data; the live
+    # OpenRouter listing for deepseek/deepseek-v4.1-flash is $0.0503/$0.48/$0.018
+    # (re-verified 2026-12-07T21:27Z, identical at 14:58Z and 18:16Z the same
+    # day), so while that entry exists this fallback never fires. The cheaper
+    # $0.02/$0.20 listing belongs to the separate -1017 SKU, not this id.
+    # Fireworks bills its own v4p1 SKUs via RATE_OVERRIDES above.
+    "deepseek-v4.1-flash":    (0.22,  0.66,  0.007),
 }
 
 ALIASES = {

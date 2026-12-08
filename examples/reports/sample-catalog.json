@@ -112,6 +112,14 @@
    "prompt": "0.000001",
    "web_search": "0.01"
   },
+  "anthropic/claude-haiku-4.5:batch": {
+   "completion": "0.0000025",
+   "input_cache_read": "0.00000005",
+   "input_cache_write": "0.000000625",
+   "input_cache_write_1h": "0.000001",
+   "prompt": "0.0000005",
+   "web_search": "0.01"
+  },
   "anthropic/claude-haiku-5.5": {
    "completion": "0.0000005",
    "input_cache_read": "0.00000001",
@@ -152,6 +160,14 @@
    "input_cache_write": "0.00001",
    "input_cache_write_1h": "0.000016",
    "prompt": "0.000008",
+   "web_search": "0.01"
+  },
+  "anthropic/claude-opus-4.1": {
+   "completion": "0.000075",
+   "input_cache_read": "0.0000015",
+   "input_cache_write": "0.00001875",
+   "input_cache_write_1h": "0.00003",
+   "prompt": "0.000015",
    "web_search": "0.01"
   },
   "anthropic/claude-opus-4.5": {
