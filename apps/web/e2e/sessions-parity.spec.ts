@@ -1,6 +1,6 @@
 // T-23 RUN A: strict live-DOM parity between the Python Sessions view on the
 // frozen fixture and Next /sessions. Mirrors home-parity.spec.ts (T-20).
-import { spawn, type ChildProcess } from "node:child_process";
+import { type ChildProcess } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -8,14 +8,19 @@ import { expect, test, type Page } from "@playwright/test";
 import { buildModelProviders, providerPath } from "../lib/sessions-logs/providers";
 import { short } from "../lib/sessions-logs/format";
 import type { SessionRow } from "../lib/sessions-logs/types";
-import { ensureFixture } from "../tests/parity/home-fixture";
+import {
+  ensureFixture,
+  isCapShed,
+  isCapShedMessage,
+  isThirdPartyAssetError,
+} from "../tests/parity/home-fixture";
 import {
   armTranscriptOpener,
   readDrawerDom,
   readModalDom,
   type TranscriptOpener,
 } from "../tests/parity/modal-dom";
-import { resolvePython } from "../tests/parity/python";
+import { resolvePython, startParityOracle } from "../tests/parity/python";
 import {
   readProjectChartsDom,
   readSessionsDom,
@@ -26,7 +31,7 @@ import {
 const CWD = process.cwd();
 const REPO_ROOT = basename(CWD) === "web" ? resolve(CWD, "..", "..") : CWD;
 const WEB_ROOT = join(REPO_ROOT, "apps", "web");
-const ORACLE = join(WEB_ROOT, "tests", "parity", "serve_static.py");
+
 const FROZEN = new Date("2026-09-25T13:51:12Z");
 const SHOTS = resolve(WEB_ROOT, "test-results");
 const FEED_POLL_URL = "http://localhost:8481/api/events/stream?since=0";
@@ -139,34 +144,9 @@ function startOracle(fixture: string, python: string): {
   child: ChildProcess;
   port: Promise<number>;
 } {
-  const child = spawn(
-    python,
-    [ORACLE, join(REPO_ROOT, "src"), fixture],
-    {
-      cwd: WEB_ROOT,
-      env: { ...process.env, PYTHONPATH: join(REPO_ROOT, "src") },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  let stderr = "";
-  child.stderr.on("data", (chunk: Buffer) => { stderr += chunk.toString(); });
-  const port = new Promise<number>((ok, fail) => {
-    let out = "";
-    const timer = setTimeout(() => fail(new Error(`oracle timeout: ${stderr}`)), 15_000);
-    child.once("exit", (code) => {
-      clearTimeout(timer);
-      fail(new Error(`oracle exited ${code}: ${stderr}`));
-    });
-    child.stdout.on("data", (chunk: Buffer) => {
-      out += chunk.toString();
-      const match = /(\d{2,5})/.exec(out);
-      if (match) {
-        clearTimeout(timer);
-        ok(Number(match[1]));
-      }
-    });
-  });
-  return { child, port };
+  // Shared harness (tests/parity/python.ts): port + ledger-row readiness
+  // probe (B2 — the port print alone raced the fixture build).
+  return startParityOracle(fixture, python, REPO_ROOT, WEB_ROOT);
 }
 
 test("Sessions weighting and matrix match the Python oracle on identical fixtures", async ({ browser }) => {
@@ -231,12 +211,20 @@ test("Sessions weighting and matrix match the Python oracle on identical fixture
     const [py, next] = await Promise.all(contexts.map((context) => context.newPage()));
     for (const [label, page] of [["python", py], ["next", next]] as const) {
       page.on("console", (message) => {
-        if (message.type() === "error" && !expectHttpError) {
+        if (
+          message.type() === "error" && !expectHttpError &&
+          !isCapShedMessage(message.text(), message.location().url) &&
+          !isThirdPartyAssetError(message.location().url)
+        ) {
           errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400 && !expectHttpError) {
+        if (
+          response.status() >= 400 && !expectHttpError &&
+          !isCapShed(response.status(), response.url()) &&
+          !isThirdPartyAssetError(response.url())
+        ) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });

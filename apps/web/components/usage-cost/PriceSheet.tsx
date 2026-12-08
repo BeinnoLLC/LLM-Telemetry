@@ -89,7 +89,13 @@ function PriceRow({
       <td className="uc-num">{rateText(model.cache_1m)}</td>
       <td className="pv-source-cell">
         {origin === "override" && (
-          <span className="pv-src pv-src-override" title="Manual override, not a fetched rate">override</span>
+          <>
+            {/* views.js:3487-3488 emits the chip plus a literal space before
+                the source label; JSX would drop the whitespace between the two
+                spans, so the cell text must read "override Vendor page". */}
+            <span className="pv-src pv-src-override" title="Manual override, not a fetched rate">override</span>
+            {" "}
+          </>
         )}
         <span className={`pv-src pv-src-${String(model.source ?? "unknown")}`}
               title={provenanceTitle(model, sheetAge)}>{sourceLabel(model.source)}</span>
