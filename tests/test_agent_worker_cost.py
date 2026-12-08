@@ -104,4 +104,10 @@ with tempfile.TemporaryDirectory() as tmp:
         (a2["in_tok"], a2["out_tok"]))
 
 print(f"\ntest_agent_worker_cost.py  {p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

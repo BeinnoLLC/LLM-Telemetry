@@ -63,4 +63,10 @@ chk(not BAD.search('REPO="${LLM_TELEMETRY_REPO:-$HOME/x}"'), "env-var paths are 
 
 print()
 print(f"{total - failed} passed, {failed} failed")
-sys.exit(1 if failed else 0)
+if __name__ == "__main__":
+    sys.exit(1 if failed else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not failed, str(failed)

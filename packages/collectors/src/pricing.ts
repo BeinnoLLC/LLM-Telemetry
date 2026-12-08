@@ -74,6 +74,12 @@ export const RATE_OVERRIDES: Record<string, [number, number, number]> = {
   "accounts/fireworks/models/deepseek-v4-flash-0731": [0.22, 0.66, 0.007],
   "accounts/fireworks/models/deepseek-v4-flash-vision-exp": [0.22, 0.66, 0.007],
   "accounts/fireworks/models/deepseek-v4-pro-0813": [1.32, 3.96, 0.044],
+  // The same 0813 snapshot appears in live usage rows under a colon-suffixed
+  // form ("deepseek-v4-pro:0813", Ollama-style tag). Without this line it
+  // falls through to the generic WEB_RATES "deepseek-v4-pro" fallback
+  // (0.66/1.98) - the same snapshot must bill at one rate, whichever way the
+  // row spelled it (pricing.py RATE_OVERRIDES).
+  "deepseek-v4-pro:0813": [1.32, 3.96, 0.044],
 };
 
 /** Fallback for models the live catalogue does not list. */
@@ -98,7 +104,7 @@ export const WEB_RATES: Record<string, [number, number, number]> = {
   "nemotron-3-ultra": [0.60, 2.40, 0.0],
   "qwen3.5:397b": [0.60, 3.60, 0.0],
   "grok-4": [3.00, 15.00, 0.75],
-  "grok-code-fast-1": [0.20, 1.50, 0.02],
+  "grok-code-fast-1": [1.00, 2.00, 0.20],
 };
 
 export const ALIASES: Record<string, string> = {
@@ -114,6 +120,10 @@ export const ALIASES: Record<string, string> = {
   "claude-fable-5": "anthropic/claude-fable-5",
   "claude-fable-5-1": "anthropic/claude-fable-5.1",
   "claude-sonnet-4-6": "anthropic/claude-sonnet-4.6",
+  // A batch row must hit the catalogue's own ":batch" entry, never the base
+  // SKU (the fold guard in resolveCatalogId refuses it). Map the bare row
+  // name the way Hermes records it onto the full catalogued id.
+  "claude-haiku-4.5:batch": "anthropic/claude-haiku-4.5:batch",
   "glm-5.3": "z-ai/glm-5.3",
   "glm-5.3-flash": "z-ai/glm-5.3-flash",
   "deepseek-v4.1-flash": "deepseek/deepseek-v4.1-flash",
@@ -212,7 +222,22 @@ export function resolveCatalogId(model: string | null, catalog: Catalog): string
   let base = (model ?? "").split("/").slice(-1)[0]?.toLowerCase() ?? "";
   if (!base) return null;
   base = base.replace(/(:|-)cloud$/, "");
-  if (base.includes(":")) base = base.slice(0, base.lastIndexOf(":"));
+  let variant: string | null = null;
+  if (base.includes(":")) {
+    const i = base.lastIndexOf(":");
+    variant = base.slice(i + 1);
+    base = base.slice(0, i);
+  }
+  // Port of pricing.py _resolve_catalog_id's variant branch: a variant name
+  // matches its own "<base>:<variant>" catalogue entry first, if the
+  // catalogue lists one.
+  if (variant) {
+    for (const cid of Object.keys(catalog)) {
+      const cb = cid.split("/").slice(-1)[0] ?? "";
+      if (cid.startsWith(NOUS_PREFIX)) continue;
+      if (cb.toLowerCase() === `${base}:${variant}`) return cid;
+    }
+  }
   const cands = [base];
   const dotted = base.replace(/-(\d+)-(\d+)$/, "-$1.$2");
   if (dotted !== base) cands.push(dotted);
@@ -220,7 +245,15 @@ export function resolveCatalogId(model: string | null, catalog: Catalog): string
     for (const cid of Object.keys(catalog)) {
       const cb = cid.split("/").slice(-1)[0] ?? "";
       if (cid.startsWith(NOUS_PREFIX) || cb.includes(":")) continue;
-      if (cb.toLowerCase() === cand) return cid;
+      if (cb.toLowerCase() === cand) {
+        // Batch rows bill at roughly a third of the base rate: a silent
+        // fold onto the plain base SKU overcharges them 2x. They must
+        // resolve through their full id (an ALIASES entry or the
+        // catalogue's own "<base>:batch" entry); otherwise they stay
+        // unpriced and visible (pricing.py variant branch).
+        if (variant === "batch") return null;
+        return cid;
+      }
     }
   }
   return null;

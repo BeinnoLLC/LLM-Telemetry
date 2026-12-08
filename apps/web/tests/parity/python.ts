@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 /** From packages/collectors/parity/pythonProducer.ts — no hardcoded home paths. */
@@ -27,6 +27,63 @@ export function pythonSampleEnv(repoRoot: string): NodeJS.ProcessEnv {
     LLM_TELEMETRY_AGENT_HOME: "examples/agent-home",
     LLM_TELEMETRY_CATALOG: "examples/reports/sample-catalog.json",
   };
+}
+
+/** The ledger row count the frozen build must embed: analytics-data.json's
+ * per-profile rows, summed. The B2 readiness probe compares against it. */
+export function ledgerRowCount(fixture: string): number {
+  const path = join(fixture, "analytics-data.json");
+  if (!existsSync(path)) return 0;
+  try {
+    const data = JSON.parse(readFileSync(path, "utf8")) as {
+      profiles?: Record<string, { rows?: unknown[] }>;
+    };
+    return Object.values(data.profiles ?? {}).reduce(
+      (n, p) => n + (Array.isArray(p?.rows) ? p.rows.length : 0),
+      0,
+    );
+  } catch {
+    return 0;
+  }
+}
+
+/** B2 readiness probe: the oracle's port print alone does not prove it can
+ * serve a BUILT page (ensureFixture may still be rebuilding, and the server
+ * accepts connections the moment it binds). Fetch /dashboard.html and require
+ * the embedded DATA to carry exactly the fixture's ledger row count before
+ * any spec proceeds — a partial or stale page fails loudly instead of
+ * timing out inside the spec's own ledger wait. */
+export async function waitOracleReady(
+  port: number,
+  fixture: string,
+  timeoutMs = 30_000,
+): Promise<void> {
+  const expected = ledgerRowCount(fixture);
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/dashboard.html`);
+      if (res.ok) {
+        const m = /DATA = (\{.*?\});/s.exec(await res.text());
+        if (m) {
+          const data = JSON.parse(m[1]) as {
+            profiles?: Record<string, { rows?: unknown[] }>;
+          };
+          const rows = Object.values(data.profiles ?? {}).reduce(
+            (n, p) => n + (Array.isArray(p?.rows) ? p.rows.length : 0),
+            0,
+          );
+          if (rows === expected) return;
+        }
+      }
+    } catch {
+      // Server not accepting yet: retry until the deadline.
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`oracle not ready: ledger rows != ${expected} after ${timeoutMs}ms`);
+    }
+    await new Promise((ok) => setTimeout(ok, 250));
+  }
 }
 
 /** Serve the frozen fixture through the real NoCacheHandler on an ephemeral
@@ -61,5 +118,7 @@ export function startParityOracle(
       }
     });
   });
-  return { child, port };
+  // The port promise resolves only after the readiness probe passes (B2):
+  // the specs proceed to a page that can actually serve the built ledger.
+  return { child, port: port.then((p) => waitOracleReady(p, fixture).then(() => p)) };
 }

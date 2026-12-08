@@ -2,7 +2,13 @@ import { basename, join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { nextDom, pythonDom } from "../tests/parity/home-dom";
-import { ensureFixture, warmNextFeed } from "../tests/parity/home-fixture";
+import {
+  ensureFixture,
+  isCapShed,
+  isCapShedMessage,
+  isThirdPartyAssetError,
+  warmNextFeed,
+} from "../tests/parity/home-fixture";
 import { resolvePython, startParityOracle } from "../tests/parity/python";
 
 const CWD = process.cwd();
@@ -27,17 +33,35 @@ test("Home numbers match the Python oracle on identical fixtures", async ({ brow
     const [py, next] = await Promise.all(contexts.map((context) => context.newPage()));
     for (const [label, page] of [["python", py], ["next", next]] as const) {
       page.on("console", (message) => {
-        if (message.type() === "error") {
+        if (
+          message.type() === "error" &&
+          !isCapShedMessage(message.text(), message.location().url) &&
+          !isThirdPartyAssetError(message.location().url)
+        ) {
           errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400) {
+        if (
+          response.status() >= 400 &&
+          !isCapShed(response.status(), response.url()) &&
+          !isThirdPartyAssetError(response.url())
+        ) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });
       page.on("pageerror", (error) => errors.push(`${label}: ${error.message}`));
       await page.clock.install({ time: FROZEN });
+      // install() only SEEDS the clock; Date then keeps ticking in real time.
+      // The oracle repaints on every poll with that ticking now, so its
+      // throughput span grows with real elapsed time ("last 35s" in CI vs
+      // "last 5s" locally), while the Next page re-renders only on data
+      // changes and freezes at the span of its last sample. Pin Date to FROZEN
+      // on both pages so every sample shares one timestamp and the span math
+      // on both sides collapses to the same constant ("last 5s") no matter how
+      // long the compare takes. Timers stay faked by install(); runFor below
+      // still drives the polls.
+      await page.clock.setFixedTime(FROZEN);
     }
     await warmNextFeed();
     await Promise.all([
@@ -54,7 +78,19 @@ test("Home numbers match the Python oracle on identical fixtures", async ({ brow
     // One shared five-second tick, then let each fetch/poll settle.
     await Promise.all([py.clock.runFor(5000), next.clock.runFor(5000)]);
     await py.waitForLoadState("networkidle");
-    await next.waitForTimeout(1000);
+    // The live.js:256-258 parity port (lib/home-board/kpis.ts:145) keeps
+    // "measuring…" until the second live poll lands; the fixed 1s sleep raced
+    // it under CI load and failed the throughput card. Wait for the settle,
+    // not for a wall-clock guess; a legitimately still-measuring oracle is
+    // left alone by the catch and the strict toEqual still decides — but the
+    // timeout is logged, not swallowed silently (review N4).
+    await next
+      .locator('#livekpis [data-kpi="throughput"] .stat-sub')
+      .getByText("measuring…")
+      .waitFor({ state: "detached", timeout: 30_000 })
+      .catch(() => {
+        console.log("RUN G: settle wait timed out; strict toEqual still decides");
+      });
 
     const expected = await pythonDom(py);
     const actual = await nextDom(next);

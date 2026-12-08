@@ -41,7 +41,18 @@ export function setEventsFeed(feed: LiveFeed | null): LiveFeed | null {
 }
 
 export function getStreamCap(cfg: LiveFeedConfig = DEFAULT_CONFIG): StreamCap {
-  if (registry.cap === null) registry.cap = new StreamCap(cfg.maxStreams);
+  if (registry.cap === null) {
+    // Deployment opt-out: Node cannot see an EventSource client hang-up the
+    // way the Python oracle's _peer_closed() does (serve.py:348-349), so a
+    // keep-alive socket parks its slot until the 600s idle close reclaims
+    // it. Environments that churn many short sessions (the parity e2e suite
+    // opens and closes dozens of streams in one server lifetime) can raise
+    // the cap without touching the shipped default.
+    const override = Number(process.env.LLM_TELEMETRY_STREAM_CAP);
+    const maxStreams =
+      Number.isInteger(override) && override > 0 ? override : cfg.maxStreams;
+    registry.cap = new StreamCap(maxStreams);
+  }
   return registry.cap;
 }
 

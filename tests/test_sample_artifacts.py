@@ -191,4 +191,10 @@ chk(normalise('"config_file":"other.json"', "/nonexistent-tmp/x/sample-config.js
 
 print()
 print(f"{total - failed} passed, {failed} failed")
-sys.exit(1 if failed else 0)
+if __name__ == "__main__":
+    sys.exit(1 if failed else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not failed, str(failed)

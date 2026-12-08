@@ -185,6 +185,18 @@ export async function handleStream(
     },
   });
 
+  // Best-effort early release: the Python oracle detects the peer hang-up
+  // every tick (serve.py:348-349 _peer_closed) and frees its thread; Node
+  // only hands us the request signal, and Chrome may park the TCP socket in
+  // its keep-alive pool after closing the EventSource, in which case the
+  // signal never fires and the slot is reclaimed by the idleCloseS (600s)
+  // lifetime bound instead. Cap-sized deployments that churn many short
+  // client sessions see that as 503 sheds until the bound reclaims slots.
+  request.signal.addEventListener("abort", () => {
+    cancelled = true;
+    release();
+  });
+
   return new Response(stream, { status: 200, headers: SSE_HEADERS });
 }
 

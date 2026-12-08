@@ -106,4 +106,10 @@ chk(set(full.keys()) == {"by_source", "by_root", "by_cron", "by_tool"},
     "build_attribution returns exactly the 4 documented top-level keys", set(full.keys()))
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

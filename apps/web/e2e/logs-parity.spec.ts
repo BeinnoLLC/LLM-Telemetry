@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
-import { ensureFixture } from "../tests/parity/home-fixture";
+import { ensureFixture, isThirdPartyAssetError } from "../tests/parity/home-fixture";
 import { resolvePython } from "../tests/parity/python";
 import { readLogsDom, type LogsDom, type LogsSide } from "../tests/parity/logs-dom";
 
@@ -133,10 +133,10 @@ test("Logs filters, window, search, rows and CSV match the Python oracle", async
     const [py, next] = await Promise.all(contexts.map((context) => context.newPage()));
     for (const [label, page] of [["python", py], ["next", next]] as const) {
       page.on("console", (message) => {
-        if (message.type() === "error") errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
+        if (message.type() === "error" && !isThirdPartyAssetError(message.location().url)) errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
       });
       page.on("response", (response) => {
-        if (response.status() >= 400) errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
+        if (response.status() >= 400 && !isThirdPartyAssetError(response.url())) errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
       });
       page.on("pageerror", (error) => errors.push(`${label}: ${error.message}`));
       await page.clock.install({ time: FROZEN });

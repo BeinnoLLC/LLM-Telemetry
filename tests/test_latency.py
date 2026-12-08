@@ -122,4 +122,10 @@ chk(lat_slow["slowest"][0]["s"] >= lat_slow["slowest"][-1]["s"], "the slowest li
 chk("session" in lat_slow["slowest"][0], "each slowest-turn entry carries a session id for the drill-down link")
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

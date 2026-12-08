@@ -34,4 +34,10 @@ with tempfile.TemporaryDirectory() as td:
         "negative control: explicit homes are authoritative (login homes not scanned)")
     os.environ["LLM_TELEMETRY_AGENT_LOGINS"] = ""
     chk(W.build_agent_live(now=now) == [], "negative control: empty LLM_TELEMETRY_AGENT_LOGINS disables login-home scanning")
-print(f"\n{p} passed, {f} failed"); sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    print(f"\n{p} passed, {f} failed"); sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

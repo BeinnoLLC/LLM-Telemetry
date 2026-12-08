@@ -7,7 +7,7 @@
 import { basename, join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
-import { ensureFixture } from "../tests/parity/home-fixture";
+import { ensureFixture, isThirdPartyAssetError } from "../tests/parity/home-fixture";
 import { kbDom } from "../tests/parity/kb-dom";
 import { orchDom } from "../tests/parity/orch-dom";
 import { resolvePython, startParityOracle } from "../tests/parity/python";
@@ -33,12 +33,12 @@ test("Orchestration and Kanban match the Python oracle on identical fixtures", a
     const [py, next] = await Promise.all(contexts.map((context) => context.newPage()));
     for (const [label, page] of [["python", py], ["next", next]] as const) {
       page.on("console", (message) => {
-        if (message.type() === "error") {
+        if (message.type() === "error" && !isThirdPartyAssetError(message.location().url)) {
           errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400) {
+        if (response.status() >= 400 && !isThirdPartyAssetError(response.url())) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });

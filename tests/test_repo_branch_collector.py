@@ -99,4 +99,10 @@ with tempfile.TemporaryDirectory() as root:
     chk(order[0] == "nowinv", "repos are sorted by cost descending otherwise (nowinv $1.25 > ahwa $0.30)", order)
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

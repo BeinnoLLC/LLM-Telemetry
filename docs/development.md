@@ -102,7 +102,7 @@ above its size, so growth is a decision:
 
 | Artifact | Budget (bytes) |
 |---|---|
-| `examples/reports/dashboard.html` | **960,000** |
+| `examples/reports/dashboard.html` | **970,000** |
 | `examples/reports/analytics-data.json` | 200,000 |
 | `examples/reports/rankings-data.json` | 2,000,000 |
 

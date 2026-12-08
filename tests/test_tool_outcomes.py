@@ -71,4 +71,10 @@ chk(tool_outcome({"content": None}) == "unknown", "content=None is 'unknown', no
 chk(tool_outcome({"content": "{not valid json"}) == "unknown", "malformed JSON content is 'unknown', not a crash")
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

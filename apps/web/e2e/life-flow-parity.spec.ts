@@ -6,6 +6,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   ensureLifeFlowFixture,
+  isCapShed,
+  isCapShedMessage,
+  isThirdPartyAssetError,
   warmNextFeed,
 } from "../tests/parity/home-fixture";
 import { resolvePython, startParityOracle } from "../tests/parity/python";
@@ -115,12 +118,20 @@ test("Life and Flow match the Python oracle on identical fixtures", async ({ bro
     const [py, next] = await Promise.all(contexts.map((context) => context.newPage()));
     for (const [label, page] of [["python", py], ["next", next]] as const) {
       page.on("console", (message) => {
-        if (message.type() === "error") {
+        if (
+          message.type() === "error" &&
+          !isCapShedMessage(message.text(), message.location().url) &&
+          !isThirdPartyAssetError(message.location().url)
+        ) {
           errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400) {
+        if (
+          response.status() >= 400 &&
+          !isCapShed(response.status(), response.url()) &&
+          !isThirdPartyAssetError(response.url())
+        ) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });

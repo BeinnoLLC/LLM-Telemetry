@@ -63,4 +63,10 @@ chk(clean_title("Message from \U0001F916 Jane Doe (@jd): hi") == "Jane Doe: hi",
 chk(resolve_title("fix_ci_tests", "ignored") == "fix_ci_tests", "real title keeps its underscores")
 chk(resolve_title("Bot Chat", "fix_ci_tests") == "fix ci tests", "negative control: first-message fallback is still cleaned")
 
-print(f"\n{p} passed, {f} failed"); sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    print(f"\n{p} passed, {f} failed"); sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

@@ -95,4 +95,10 @@ chk(len(top["reasoning_by_model"]) == 2, "top-level assembly wires reasoning_by_
 chk(len(top["cooldowns"]) == 1, "top-level assembly wires cooldowns through unchanged")
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

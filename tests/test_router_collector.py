@@ -141,4 +141,10 @@ chk(off["tier_router"] is None and off["decisions"] is None, "no tier_router -> 
 chk(off["auth"]["nous"]["type"] == "unknown", "slot with no credential is 'unknown'")
 
 print(f"\ntest_router_collector.py  {p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)
