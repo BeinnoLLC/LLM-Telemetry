@@ -74,6 +74,12 @@ export const RATE_OVERRIDES: Record<string, [number, number, number]> = {
   "accounts/fireworks/models/deepseek-v4-flash-0731": [0.22, 0.66, 0.007],
   "accounts/fireworks/models/deepseek-v4-flash-vision-exp": [0.22, 0.66, 0.007],
   "accounts/fireworks/models/deepseek-v4-pro-0813": [1.32, 3.96, 0.044],
+  // The same 0813 snapshot appears in live usage rows under a colon-suffixed
+  // form ("deepseek-v4-pro:0813", Ollama-style tag). Without this line it
+  // falls through to the generic WEB_RATES "deepseek-v4-pro" fallback
+  // (0.66/1.98) - the same snapshot must bill at one rate, whichever way the
+  // row spelled it (pricing.py RATE_OVERRIDES).
+  "deepseek-v4-pro:0813": [1.32, 3.96, 0.044],
 };
 
 /** Fallback for models the live catalogue does not list. */
@@ -98,7 +104,7 @@ export const WEB_RATES: Record<string, [number, number, number]> = {
   "nemotron-3-ultra": [0.60, 2.40, 0.0],
   "qwen3.5:397b": [0.60, 3.60, 0.0],
   "grok-4": [3.00, 15.00, 0.75],
-  "grok-code-fast-1": [0.20, 1.50, 0.02],
+  "grok-code-fast-1": [1.00, 2.00, 0.20],
 };
 
 export const ALIASES: Record<string, string> = {
