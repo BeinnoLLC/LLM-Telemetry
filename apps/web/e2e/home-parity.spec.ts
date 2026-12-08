@@ -2,7 +2,7 @@ import { basename, join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { nextDom, pythonDom } from "../tests/parity/home-dom";
-import { ensureFixture, isCapShed, warmNextFeed } from "../tests/parity/home-fixture";
+import { ensureFixture, isCapShed, isCapShedMessage, warmNextFeed } from "../tests/parity/home-fixture";
 import { resolvePython, startParityOracle } from "../tests/parity/python";
 
 const CWD = process.cwd();
@@ -27,7 +27,10 @@ test("Home numbers match the Python oracle on identical fixtures", async ({ brow
     const [py, next] = await Promise.all(contexts.map((context) => context.newPage()));
     for (const [label, page] of [["python", py], ["next", next]] as const) {
       page.on("console", (message) => {
-        if (message.type() === "error") {
+        if (
+          message.type() === "error" &&
+          !isCapShedMessage(message.text(), message.location().url)
+        ) {
           errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
         }
       });
@@ -38,6 +41,16 @@ test("Home numbers match the Python oracle on identical fixtures", async ({ brow
       });
       page.on("pageerror", (error) => errors.push(`${label}: ${error.message}`));
       await page.clock.install({ time: FROZEN });
+      // install() only SEEDS the clock; Date then keeps ticking in real time.
+      // The oracle repaints on every poll with that ticking now, so its
+      // throughput span grows with real elapsed time ("last 35s" in CI vs
+      // "last 5s" locally), while the Next page re-renders only on data
+      // changes and freezes at the span of its last sample. Pin Date to FROZEN
+      // on both pages so every sample shares one timestamp and the span math
+      // on both sides collapses to the same constant ("last 5s") no matter how
+      // long the compare takes. Timers stay faked by install(); runFor below
+      // still drives the polls.
+      await page.clock.setFixedTime(FROZEN);
     }
     await warmNextFeed();
     await Promise.all([

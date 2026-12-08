@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { buildModelProviders, providerPath } from "../lib/sessions-logs/providers";
 import { short } from "../lib/sessions-logs/format";
 import type { SessionRow } from "../lib/sessions-logs/types";
-import { ensureFixture, isCapShed } from "../tests/parity/home-fixture";
+import { ensureFixture, isCapShed, isCapShedMessage } from "../tests/parity/home-fixture";
 import {
   armTranscriptOpener,
   readDrawerDom,
@@ -231,7 +231,10 @@ test("Sessions weighting and matrix match the Python oracle on identical fixture
     const [py, next] = await Promise.all(contexts.map((context) => context.newPage()));
     for (const [label, page] of [["python", py], ["next", next]] as const) {
       page.on("console", (message) => {
-        if (message.type() === "error" && !expectHttpError) {
+        if (
+          message.type() === "error" && !expectHttpError &&
+          !isCapShedMessage(message.text(), message.location().url)
+        ) {
           errors.push(`${label}: ${message.text()} @ ${message.location().url}`);
         }
       });

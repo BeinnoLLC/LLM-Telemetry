@@ -37,17 +37,21 @@ test.describe("check_tablet_pass.js", () => {
       await page.goto("/detail");
       // The e2e fixture has no context data, so ContextCards renders nothing;
       // mount the exact ContextCards shell (#ctxcard > .grid-2 > 2 cells) so
-      // the shipped stylesheet rule is what gets measured.
-      await page.evaluate(() => {
-        if (document.querySelector("#ctxcard .grid-2")) return;
-        const card = document.createElement("div");
-        card.id = "ctxcard";
-        card.innerHTML = '<div class="grid-2 mb-3"><div>a</div><div>b</div></div>';
-        document.querySelector("main")!.appendChild(card);
+      // the shipped stylesheet rule is what gets measured. Mount and measure
+      // in ONE evaluate: React hydration can re-render <main> between two
+      // separate calls and wipe the appended shell, which left zero tracks
+      // and failed the assertion (flake on main, run 48030333319 era).
+      const tracks = await page.evaluate(() => {
+        if (!document.querySelector("#ctxcard .grid-2")) {
+          const card = document.createElement("div");
+          card.id = "ctxcard";
+          card.innerHTML = '<div class="grid-2 mb-3"><div>a</div><div>b</div></div>';
+          document.querySelector("main")!.appendChild(card);
+        }
+        return Array.from(document.querySelectorAll("#ctxcard .grid-2")).map(
+          (e) => getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length,
+        );
       });
-      const tracks = await page.locator("#ctxcard .grid-2").evaluateAll((els) =>
-        els.map((e) => getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length),
-      );
       expect(tracks.length, "no #ctxcard .grid-2 on /detail").toBeGreaterThan(0);
       expect(tracks.every((n) => n === 1)).toBe(true);
     });

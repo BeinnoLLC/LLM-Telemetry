@@ -157,6 +157,14 @@ export function isCapShed(status: number, url: string): boolean {
   return status === 503 && url.includes("/api/events/stream");
 }
 
+/** Chrome logs every failed network response to the console ("Failed to load
+ * resource: the server responded with a status of 503 …") even when the
+ * response listener already exempted it, so the parity specs' console error
+ * collectors need the same cap-shed filter. */
+export function isCapShedMessage(text: string, url: string): boolean {
+  return /status of 503\b/.test(text) && url.includes("/api/events/stream");
+}
+
 /** ?since= selects finite polling, not the capped SSE stream. Warm the Next
  * feed before Life subscribes so its first stream cannot hit the collector's
  * "warming up" 503 window. Shared with the Home parity spec. */
