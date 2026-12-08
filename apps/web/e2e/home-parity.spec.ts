@@ -2,7 +2,7 @@ import { basename, join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { nextDom, pythonDom } from "../tests/parity/home-dom";
-import { ensureFixture, warmNextFeed } from "../tests/parity/home-fixture";
+import { ensureFixture, isCapShed, warmNextFeed } from "../tests/parity/home-fixture";
 import { resolvePython, startParityOracle } from "../tests/parity/python";
 
 const CWD = process.cwd();
@@ -32,7 +32,7 @@ test("Home numbers match the Python oracle on identical fixtures", async ({ brow
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400) {
+        if (response.status() >= 400 && !isCapShed(response.status(), response.url())) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });
@@ -54,7 +54,16 @@ test("Home numbers match the Python oracle on identical fixtures", async ({ brow
     // One shared five-second tick, then let each fetch/poll settle.
     await Promise.all([py.clock.runFor(5000), next.clock.runFor(5000)]);
     await py.waitForLoadState("networkidle");
-    await next.waitForTimeout(1000);
+    // The live.js:256-258 parity port (lib/home-board/kpis.ts:145) keeps
+    // "measuring…" until the second live poll lands; the fixed 1s sleep raced
+    // it under CI load and failed the throughput card. Wait for the settle,
+    // not for a wall-clock guess; a legitimately still-measuring oracle is
+    // left alone by the catch and the strict toEqual still decides.
+    await next
+      .locator('#livekpis [data-kpi="throughput"] .stat-sub')
+      .getByText("measuring…")
+      .waitFor({ state: "detached", timeout: 30_000 })
+      .catch(() => {});
 
     const expected = await pythonDom(py);
     const actual = await nextDom(next);

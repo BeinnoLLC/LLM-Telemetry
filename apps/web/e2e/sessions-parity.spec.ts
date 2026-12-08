@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { buildModelProviders, providerPath } from "../lib/sessions-logs/providers";
 import { short } from "../lib/sessions-logs/format";
 import type { SessionRow } from "../lib/sessions-logs/types";
-import { ensureFixture } from "../tests/parity/home-fixture";
+import { ensureFixture, isCapShed } from "../tests/parity/home-fixture";
 import {
   armTranscriptOpener,
   readDrawerDom,
@@ -236,7 +236,10 @@ test("Sessions weighting and matrix match the Python oracle on identical fixture
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400 && !expectHttpError) {
+        if (
+          response.status() >= 400 && !expectHttpError &&
+          !isCapShed(response.status(), response.url())
+        ) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });

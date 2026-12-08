@@ -34,9 +34,26 @@ const SOURCE_FILES = [
   "src/llm_telemetry/web/js/views.js",
 ];
 
+/** Every file the fixture copies: *.json plus sessions/ under
+ * examples/reports (see ensureFixture). The stamp must cover them — the temp
+ * FIX dir lives in the shared OS tmpdir across worktrees, and a stale
+ * fixture once masked 14 override-origin price rows during the deepseek
+ * parity fix while only the three dashboard sources changed. */
+function sampleFiles(): string[] {
+  const samples = join(REPO_ROOT, "examples", "reports");
+  const walk = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? walk(join(dir, entry.name))
+        : [join(dir, entry.name)],
+    ).sort();
+  return walk(samples);
+}
+
 function sourceStamp(): string {
   const hash = createHash("sha256");
   for (const file of SOURCE_FILES) hash.update(readFileSync(join(REPO_ROOT, file)));
+  for (const file of sampleFiles()) hash.update(readFileSync(file));
   return hash.digest("hex");
 }
 
@@ -128,6 +145,16 @@ export function ensureFixture(): string {
 /** T-21 Life/Flow use the very same frozen sample as T-20 Home. */
 export function ensureLifeFlowFixture(): string {
   return ensureFixture();
+}
+
+/** lib/live-feed/cap.ts sheds the 9th concurrent stream with 503 +
+ * Retry-After: 5, and the client reconnects after CAP_RETRY_MS
+ * (components/home-board/useLiveHome.ts:190) — a designed, self-healing
+ * shed. Parity specs run several pages against one Next server in parallel
+ * workers, so a cap shed must not fail the errors-array comparison; the DOM
+ * comparison still fails if the feed never delivers data. */
+export function isCapShed(status: number, url: string): boolean {
+  return status === 503 && url.includes("/api/events/stream");
 }
 
 /** ?since= selects finite polling, not the capped SSE stream. Warm the Next

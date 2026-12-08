@@ -12,7 +12,7 @@ import {
   rowFragmentTexts,
   tableRows,
 } from "../tests/parity/usage-cost-dom";
-import { ensureFixture } from "../tests/parity/home-fixture";
+import { ensureFixture, isCapShed } from "../tests/parity/home-fixture";
 import { resolvePython } from "../tests/parity/python";
 
 const CWD = process.cwd();
@@ -114,7 +114,7 @@ test("Usage/Cost/Prices rows and derivation match the Python oracle", async ({ b
         }
       });
       page.on("response", (response) => {
-        if (response.status() >= 400) {
+        if (response.status() >= 400 && !isCapShed(response.status(), response.url())) {
           errors.push(`${label}: HTTP ${response.status()} ${response.url()}`);
         }
       });
