@@ -62,7 +62,10 @@ for model, prov, card_key in CLOUD_CASES:
     chk(f"{model} classed metered", r["cost_class"], "metered")
     chk(f"{model} priced from the rate card", r["priced"], True)
     rt = P.rates_for(model, cat)  # same lookup the row uses (cloud tag is not local)
-    want = 100 * rt[0] + 50 * rt[1]
+    # billed_usd is rounded to 6 decimals inside price_row; mirror that on the
+    # want side so a rate like 0.5/2.15 x (100 in, 50 out) = 0.0001575 — a tie
+    # at 6dp — compares against the same rounding, not the raw product.
+    want = round(100 * rt[0] + 50 * rt[1], 6)
     chk(f"{model} bills at the published rate", round(r["billed_usd"], 9), round(want, 9))
 
 r = cls("kimi-k3", "ollama-cloud", "https://ollama.com/v1")
@@ -108,9 +111,15 @@ if r["priced"] and r2["priced"]:
     if not (r["market_value_usd"] > same_in_base + 0.5 * (r2["market_value_usd"] / 2)):
         FAIL.append("cache-write surcharge: got %r vs base %r" % (r["market_value_usd"], same_in_base))
 
-if FAIL:
-    print(f"test_cloud_pricing.py  {len(FAIL)} FAILED")
-    for f in FAIL:
-        print("  FAIL", f)
-    sys.exit(1)
-print("test_cloud_pricing.py  ALL PASS")
+if __name__ == "__main__":
+    if FAIL:
+        print(f"test_cloud_pricing.py  {len(FAIL)} FAILED")
+        for f in FAIL:
+            print("  FAIL", f)
+        sys.exit(1)
+    print("test_cloud_pricing.py  ALL PASS")
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not FAIL, "\n".join(FAIL)

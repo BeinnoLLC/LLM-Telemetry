@@ -79,4 +79,10 @@ chk(any(r.endswith(".html") for r in miss) and any("js/" in r for r in miss),
     "the pre-#135 CSS-only list would have been caught", miss)
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

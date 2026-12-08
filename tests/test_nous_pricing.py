@@ -139,4 +139,10 @@ with tempfile.TemporaryDirectory() as d:
     chk(bool(written.get("fetched_at")), "live write sets fetched_at (ISO)", written.get("fetched_at"))
 
 print(f"\ntest_nous_pricing.py  {p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

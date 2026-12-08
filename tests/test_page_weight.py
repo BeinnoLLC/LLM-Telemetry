@@ -19,9 +19,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 BUDGETS = {
-    # 960_000 -> 961_000: the xAI/Grok provider (brand SVG, tokens, provOf
-    # mappings, priced rows) adds ~1 KB; raised with that feature's commit.
-    "examples/reports/dashboard.html": (961_000, 400_000),
+    # 961_000 -> 970_000: the 2026-12-07 catalogue/pricing refresh regenerates
+    # the sample payload from the live OpenRouter catalogue (5 more models,
+    # 13 more priced rows, current rates); the page grew to ~966 KB.
+    "examples/reports/dashboard.html": (970_000, 400_000),
     "examples/reports/analytics-data.json": (200_000, 90_000),
 }
 
@@ -67,4 +68,10 @@ chk(len(BUDGETS) == len({os.path.basename(k) for k in BUDGETS}), "budget keys ar
 
 print()
 print(f"{total - failed} passed, {failed} failed")
-sys.exit(1 if failed else 0)
+if __name__ == "__main__":
+    sys.exit(1 if failed else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not failed, str(failed)

@@ -109,4 +109,10 @@ for fn in os.listdir(src):
 chk(not offenders, "no module keeps a private copy of the tariff or power model", offenders)
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

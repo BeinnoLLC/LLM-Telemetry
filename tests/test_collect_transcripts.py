@@ -110,4 +110,10 @@ chk(windowed[0]["content"] == "m50" and windowed[-1]["content"] == f"m{CT.WINDOW
     "the window keeps the NEWEST messages (the tail), not the oldest")
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

@@ -108,4 +108,10 @@ with tempfile.TemporaryDirectory() as tmp:
     chk(json.load(open(ledger))["schema_version"] == bh.SCHEMA_VERSION, "ledger carries schema_version")
 
 print(f"\n{passed} passed, {failed} failed")
-sys.exit(1 if failed else 0)
+if __name__ == "__main__":
+    sys.exit(1 if failed else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not failed, str(failed)

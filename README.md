@@ -244,7 +244,7 @@ number here and in that file in the same commit, or trim the page:
 
 | Artifact | Budget (bytes) |
 |---|---|
-| `examples/reports/dashboard.html` | 961,000 |
+| `examples/reports/dashboard.html` | 970,000 |
 | `examples/reports/analytics-data.json` | 200,000 |
 | `examples/reports/rankings-data.json` | 2,000,000 |
 

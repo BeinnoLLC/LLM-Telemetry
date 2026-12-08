@@ -28,4 +28,10 @@ chk(opus["base_url"] == "", "base_url follows the most recent row") if False els
 chk(opus["last"] == 60.0, "last = newest use across tasks")
 chk(s1[2]["main"] is False, "helper-only model flagged main=False")
 chk("s2" not in out or out["s2"] == [], "null model names are dropped")
-print(f"\n{p} passed, {f} failed"); sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    print(f"\n{p} passed, {f} failed"); sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

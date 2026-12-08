@@ -40,4 +40,10 @@ with tempfile.TemporaryDirectory() as td:
     ended = {e["id"]: e["title"] for e in prof["recent_ended"]}
     chk(ended.get("end1") == "Summarise the weekly report", "RECENT_ENDED resolves the first message, not 'Bot Chat'", ended)
     chk("Bot Chat" not in json.dumps([live, ended, [lg["title"] for lg in prof["logs"]]]), "negative control: no view still says 'Bot Chat'")
-print(f"\n{p} passed, {f} failed"); sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    print(f"\n{p} passed, {f} failed"); sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)
