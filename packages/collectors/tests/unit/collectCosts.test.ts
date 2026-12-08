@@ -88,6 +88,33 @@ const row = (models: CostRow[], model: string): CostRow => {
   return found;
 };
 
+// Variant rows (pricing.py _resolve_catalog_id's variant branch): a ":batch"
+// name matches the catalogue's own "<base>:batch" entry first and is never
+// folded onto the plain base SKU (batch bills at roughly a third of the base
+// rate, so a silent fold overcharges 2x).
+const VARIANT_CATALOG = {
+  "anthropic/claude-haiku-4.5": { prompt: "1e-6", completion: "5e-6", input_cache_read: "0" },
+  "anthropic/claude-haiku-4.5:batch": { prompt: "5e-7", completion: "2.5e-6", input_cache_read: "0" },
+  "anthropic/claude-opus-4.1": { prompt: "15e-6", completion: "75e-6", input_cache_read: "0" },
+};
+
+const VARIANT_DATA = {
+  profiles: {
+    alpha: {
+      rows: [
+        {
+          model: "claude-haiku-4.5:batch", calls: 2, inp: 1000, outp: 500, cread: 0,
+          market_value_usd: 0,
+        },
+        {
+          model: "claude-opus-4.1:batch", calls: 1, inp: 2000, outp: 1000, cread: 0,
+          market_value_usd: 0,
+        },
+      ],
+    },
+  },
+};
+
 describe("build_costs port parity", () => {
   it("localRates matches Python's ((in, out, cache), tps)", () => {
     for (const model of ["qwen3-coder:30b", "ornith:latest", "unknown-size"]) {
@@ -126,6 +153,26 @@ describe("build_costs port parity", () => {
       expect(C.rateOriginTag(model, CATALOG)).toBe(expected);
       expect(C.rateOriginTag(model, CATALOG)).toBe(pyCall("build_costs", "rate_origin_tag", [model, CATALOG]));
     }
+  });
+
+  it(":batch rows resolve through their own catalogue entry, not the base SKU", () => {
+    const got = C.assemble(VARIANT_DATA, VARIANT_CATALOG, []);
+    const batch = row(got as never, "claude-haiku-4.5:batch");
+    // The :batch catalogue entry bills 0.5/2.5 - a silent fold onto the base
+    // SKU would bill 1/5.
+    expect([batch.in_1m, batch.out_1m, batch.cache_1m]).toEqual([0.5, 2.5, 0]);
+    expect([batch.source, batch.rate_origin]).toEqual(["openrouter", "catalog"]);
+    expect(got).toEqual(pyCall("build_costs", "assemble", [VARIANT_DATA, VARIANT_CATALOG, []]));
+  });
+
+  it(":batch rows never fold onto the plain base SKU", () => {
+    const got = C.assemble(VARIANT_DATA, VARIANT_CATALOG, []);
+    const unpriced = row(got as never, "claude-opus-4.1:batch");
+    // No ALIASES pin and no "<base>:batch" catalogue entry: Python refuses
+    // the fold, so the base SKU's 15/75 must not leak onto the batch row.
+    expect([unpriced.in_1m, unpriced.out_1m, unpriced.cache_1m]).toEqual([null, null, null]);
+    expect([unpriced.source, unpriced.rate_origin]).toEqual(["unpriced", ""]);
+    expect(pyCall("build_costs", "rate_source", ["claude-opus-4.1:batch", VARIANT_CATALOG])).toBe("unpriced");
   });
 
   it("assemble matches Python across catalogue, built-in, local and traffic rows", () => {
