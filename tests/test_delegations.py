@@ -96,4 +96,10 @@ chk(p["recent"][0]["id"] == "dA", "recent carries the delegation id")
 
 print()
 print(("ALL PASS" if not FAILED else "FAILED") + f"  ({FAILED} failed)")
-sys.exit(1 if FAILED else 0)
+if __name__ == "__main__":
+    sys.exit(1 if FAILED else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not FAILED, str(FAILED)

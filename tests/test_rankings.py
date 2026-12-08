@@ -106,4 +106,10 @@ name = evil["views"]["day"]["top"][0]["model"]
 chk(_html.escape(name) != name, "esc() would change it — escaping happens in renderRankings, covered by check_rankings_inapp.js")
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

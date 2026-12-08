@@ -66,4 +66,10 @@ chk(P.rates_for("anything", {}) is None, "  an empty catalogue prices nothing bu
 chk(P.rates_for("gpt-6-astra", {}) is not None, "  vendor rates survive an unavailable catalogue")
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)

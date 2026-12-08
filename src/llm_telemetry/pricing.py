@@ -171,6 +171,12 @@ RATE_OVERRIDES = {
     "accounts/fireworks/models/deepseek-v4-flash-0731":       (0.22, 0.66, 0.007),
     "accounts/fireworks/models/deepseek-v4-flash-vision-exp": (0.22, 0.66, 0.007),
     "accounts/fireworks/models/deepseek-v4-pro-0813":         (1.32, 3.96, 0.044),
+    # the same 0813 snapshot appears in live usage rows under a colon-suffixed
+    # form ("deepseek-v4-pro:0813", Ollama-style tag, 5 rows). Without this
+    # line it fell through to the generic WEB_RATES "deepseek-v4-pro" fallback
+    # (0.66/1.98) — the same snapshot must bill at one rate, whichever way the
+    # row spelled it.
+    "deepseek-v4-pro:0813":                                   (1.32, 3.96, 0.044),
 }
 
 # Fallback only (see precedence above): models with no live catalogue entry.
@@ -180,6 +186,12 @@ WEB_RATES = {
     "gpt-5.6-terra":   (2.00,  12.00, 0.20),
     "gpt-5.6-sol":     (4.00,  20.00, 0.40),
     "gpt-5.3-codex":   (1.75,  14.00, 0.175),
+    # deepseek-v4.1-flash is the busiest model in live usage data; the live
+    # OpenRouter listing for deepseek/deepseek-v4.1-flash is $0.0503/$0.48/$0.018
+    # (re-verified 2026-12-07T21:27Z, identical at 14:58Z and 18:16Z the same
+    # day), so while that entry exists this fallback never fires. The cheaper
+    # $0.02/$0.20 listing belongs to the separate -1017 SKU, not this id.
+    # Fireworks bills its own v4p1 SKUs via RATE_OVERRIDES above.
     "deepseek-v4.1-flash":    (0.22,  0.66,  0.007),
     "deepseek-v4-flash":      (0.22,  0.66,  0.007),
     "deepseek-v4-pro":        (0.66,  1.98,  0.022),
@@ -204,13 +216,6 @@ WEB_RATES = {
     # catalogue (retired ids), so these built-ins are what real rows price at.
     "grok-4":                 (3.00,  15.00, 0.75),
     "grok-code-fast-1":       (1.00,  2.00,  0.20),
-    # deepseek-v4.1-flash is the busiest model in live usage data; the live
-    # OpenRouter listing for deepseek/deepseek-v4.1-flash is $0.0503/$0.48/$0.018
-    # (re-verified 2026-12-07T21:27Z, identical at 14:58Z and 18:16Z the same
-    # day), so while that entry exists this fallback never fires. The cheaper
-    # $0.02/$0.20 listing belongs to the separate -1017 SKU, not this id.
-    # Fireworks bills its own v4p1 SKUs via RATE_OVERRIDES above.
-    "deepseek-v4.1-flash":    (0.22,  0.66,  0.007),
 }
 
 ALIASES = {
@@ -226,6 +231,10 @@ ALIASES = {
     "claude-fable-5": "anthropic/claude-fable-5",
     "claude-fable-5-1": "anthropic/claude-fable-5.1",
     "claude-sonnet-4-6": "anthropic/claude-sonnet-4.6",
+    # A batch row must hit the catalogue's own ":batch" entry, never the base
+    # SKU (the fold guard in _resolve_catalog_id refuses it). Map the bare row
+    # name the way Hermes records it onto the full catalogued id.
+    "claude-haiku-4.5:batch": "anthropic/claude-haiku-4.5:batch",
     "glm-5.3": "z-ai/glm-5.3",
     "glm-5.3-flash": "z-ai/glm-5.3-flash",
     # Grok SKUs are listed on OpenRouter under the x-ai vendor prefix.
@@ -475,8 +484,11 @@ def _resolve_catalog_id(model, catalog):
     while OpenRouter lists them dotted ("anthropic/claude-fable-5.1"). Before
     this, every new Anthropic release silently priced at $0.00 until someone
     hand-added an alias — opus-5-5 and fable-5-1 both shipped that way. Try
-    the exact basename first, then the dashed->dotted form, and never match a
-    ":batch"/":thinking" variant by accident.
+    the exact basename first, then the dashed->dotted form. A ":batch" name is
+    never folded onto the plain base SKU: batch rows bill at roughly a third
+    of the base rate, so a silent fold overcharges them 2x. A batch row must
+    resolve through its full id (an ALIASES entry or the catalogue's own
+    "<base>:batch" entry); otherwise it stays unpriced and visible.
     """
     base = (model or "").split("/")[-1].lower()
     if not base:
@@ -485,6 +497,14 @@ def _resolve_catalog_id(model, catalog):
     variant = None
     if ":" in base:
         base, variant = base.rsplit(":", 1)
+    # A variant name matches its own "<base>:<variant>" catalogue entry first,
+    # if the catalogue lists one.
+    if variant:
+        for cid in catalog:
+            if cid.startswith(NOUS_PREFIX):
+                continue
+            if cid.split("/")[-1].lower() == f"{base}:{variant}":
+                return cid
     cands = [base]
     dotted = re.sub(r"-(\d+)-(\d+)$", r"-\1.\2", base)
     if dotted != base:
@@ -494,6 +514,8 @@ def _resolve_catalog_id(model, catalog):
             if cid.startswith(NOUS_PREFIX) or ":" in cid.split("/")[-1]:
                 continue
             if cid.split("/")[-1].lower() == cand:
+                if variant == "batch":
+                    return None
                 return cid
     return None
 

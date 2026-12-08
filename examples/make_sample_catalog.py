@@ -30,15 +30,15 @@ SYNTHETIC = {
 
 OUT = os.path.join(HERE, "reports", "sample-catalog.json")
 
-# Ids that other committed fixtures and tests reference and that must never
-# be windowed out by the deterministic slices below (they sit outside the
-# "first 25 sorted" cut once newer ids alphabetize ahead of them):
-#  * anthropic/claude-opus-4.1 - 17+ parity fixtures price rows against it;
-#    without a rate they resolve to $0, and the rankings token snapshot
-#    inlined into dashboard.html lists the id. Live Bedrock rates $15/$75.
-#  * anthropic/claude-haiku-4.5:batch - the :batch SKU folds onto the base id
-#    in pricing lookups, but it has its own cheaper rate; dropping it priced
-#    batch rows at the non-batch rate (2x overcharge).
+# Ids that must never be windowed out by the deterministic slices below (they
+# sit outside the "first 25 sorted" cut once newer ids alphabetize ahead of
+# them). The hard requirement is the rankings token snapshot inlined into
+# dashboard.html: it lists anthropic/claude-opus-4.1 (33 occurrences), and any
+# usage row for a listed-but-unpriced id would resolve to a latent $0 — so
+# each KEEP id must stay priced in the committed catalogue.
+#  * anthropic/claude-opus-4.1 - live OpenRouter/Bedrock rates $15/$75.
+#  * anthropic/claude-haiku-4.5:batch - has its own cheaper rate ($0.50/$2.50);
+#    dropping it priced batch rows at the non-batch rate (2x overcharge).
 KEEP = (
     "anthropic/claude-opus-4.1",
     "anthropic/claude-haiku-4.5:batch",
@@ -63,7 +63,13 @@ def pick(real):
     want.add("qwen/qwen3-coder")
     want.add("moonshotai/kimi-k3")
     want.update(KEEP)
-    return {k: real[k] for k in sorted(want) if k in real}
+    out = {k: real[k] for k in sorted(want) if k in real}
+    # KEEP is an assertion, not a preference: a KEEP id missing from the real
+    # cache must fail the generator loudly (a silently windowed id prices its
+    # rows at $0 downstream).
+    for k in KEEP:
+        assert k in out, f"KEEP id missing from the real cache: {k}"
+    return out
 
 
 def main():
@@ -71,7 +77,8 @@ def main():
         "~/.hermes/reports/pricing-cache.json")
     real = json.load(open(src))["models"]
     models = pick(real)
-    # Keep the :batch slice small: three is enough to exercise the shape.
+    # Keep the :batch slice small: three windowed entries plus the KEEP batch
+    # id is enough to exercise the shape.
     batch = [k for k in models if k.endswith(":batch") and k not in KEEP]
     for k in batch[3:]:
         del models[k]

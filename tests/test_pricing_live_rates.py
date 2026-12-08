@@ -32,6 +32,8 @@ def ent(i, o, c=0.0):
 
 CAT = {
     "minimax/minimax-m3": ent(0.30, 1.20),
+    "anthropic/claude-haiku-4.5": ent(1.00, 5.00),
+    "anthropic/claude-haiku-4.5:batch": ent(0.50, 2.50, 0.05),
     "deepseek/deepseek-v4-flash": ent(0.091, 0.182),
     "deepseek/deepseek-v4.1-flash": ent(0.02, 1.00),
     "deepseek/deepseek-v4-pro": ent(0.749, 1.497),
@@ -122,7 +124,20 @@ print("free-tier: beam-free")
 chk(P.is_free_tier("beam-free"), "beam-free is free-tier")
 chk(P.rate_origin("glm-5.3", CAT)[0] == "override", "origin is 'override'")
 extra = set(P.RATE_OVERRIDES) - {"glm-5.3", "kimi-k3"}
-chk(all(k.startswith("accounts/fireworks/") for k in extra), "every other override is a Fireworks id", sorted(extra))
+non_fw = {k for k in extra if not k.startswith("accounts/fireworks/")}
+# the single allowed non-Fireworks override is the colon-spelled 0813 snapshot,
+# pinned to the same rates as the Fireworks id it duplicates
+chk(non_fw == {"deepseek-v4-pro:0813"}, "every other override is a Fireworks id (plus the colon-spelled 0813 snapshot)", sorted(non_fw))
+chk(P.RATE_OVERRIDES["deepseek-v4-pro:0813"] == P.RATE_OVERRIDES["accounts/fireworks/models/deepseek-v4-pro-0813"], "colon 0813 == Fireworks 0813 rate")
+chk(P.rate_origin("deepseek-v4-pro:0813", CAT)[0] == "override", "colon-spelled 0813 row bills via the override, not the web fallback")
+
+# ":batch" rows must never fold onto the base SKU's rate: the full batch id is
+# catalogued/aliased, and an unlisted batch name stays unpriced (visible), not
+# silently priced at the base rate.
+chk(P.rate_origin("claude-haiku-4.5:batch", CAT)[0] == "catalog", "batch row resolves via its own :batch catalogue entry")
+_b = CAT["anthropic/claude-haiku-4.5:batch"]
+chk(P.rates_for("claude-haiku-4.5:batch", CAT) == (float(_b["prompt"]), float(_b["completion"]), float(_b["input_cache_read"])), "batch row prices at the batch rate, not the base rate")
+chk(P.rate_origin("claude-unlisted-model:batch", CAT) == (None, None), "an unlisted :batch name is not folded onto the base SKU")
 
 print("typo")
 chk("big-pickle" in P.ZEN_FREE_MODELS and P.is_free_tier("big-pickle"), "big-pickle is a free-list id")
@@ -187,4 +202,10 @@ for m in ("grok-4", "grok-code-fast-1"):
         f"{m} carries a cache rate (value provenance noted in pricing.py)")
 
 print(f"\n{p} passed, {f} failed")
-sys.exit(1 if f else 0)
+if __name__ == "__main__":
+    sys.exit(1 if f else 0)
+
+
+def test_checks():
+    """When pytest imports this script directly, run the same checks."""
+    assert not f, str(f)
