@@ -1585,7 +1585,7 @@ color:var(--rt-tier-fg);background:color-mix(in srgb,var(--rt-tier-ink) 14%,tran
 .qv-fill.qv-warn{background:var(--z-warn)}
 .qv-fill.qv-bad{background:var(--z-bad)}
 .qv-fill.qv-mute{background:var(--muted)}
-.qv-win{display:grid;grid-template-columns:minmax(70px,auto) 52px minmax(48px,1fr) auto;gap:.5rem;align-items:center;padding:.3rem 0}
+.qv-win{display:grid;grid-template-columns:minmax(56px,auto) 52px minmax(48px,1fr);gap:.2rem .5rem;align-items:center;padding:.3rem 0}
 @media (max-width:479px){.qv-win{grid-template-columns:minmax(56px,auto) 46px minmax(48px,1fr)}.qv-reset{display:none}}
 .qv-liferow{display:flex;align-items:center;gap:.5rem;padding:.3rem 0;flex-wrap:wrap}
 .qv-liferow+.qv-liferow,.qv-win+.qv-win,.qv-balrow+.qv-balrow,.qv-note+.qv-note{border-top:1px solid var(--border)}
@@ -1598,7 +1598,7 @@ color:var(--rt-tier-fg);background:color-mix(in srgb,var(--rt-tier-ink) 14%,tran
 .qv-pct.qv-warn{color:var(--z-warn)}
 .qv-pct.qv-bad{color:var(--z-bad)}
 .qv-pct.qv-mute{color:var(--muted)}
-.qv-reset{font-size:var(--fs-xs);white-space:nowrap}
+.qv-reset{grid-column:1 / -1;font-size:var(--fs-xs);white-space:nowrap;min-width:0;max-width:100%;text-align:left;font-variant-numeric:tabular-nums}
 .qv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:.75rem;align-items:start}
 .qv-prov{border:1px solid var(--border);border-radius:var(--radius-ctl);padding:.75rem .85rem;min-width:0;
 background:color-mix(in srgb,var(--fg) 2%,transparent)}
@@ -3748,19 +3748,25 @@ function qvSaveFold(key, open){
  try { localStorage.setItem('hermes-dash-quota-folded', JSON.stringify([...s])); } catch { /* private mode */ }
 }
 
+const QV_SPENT = ['exhausted', 'dead'];
+function qvKeyUsable(a){ return !QV_SPENT.includes(a && a.status); }
+function qvKeysUsable(provs){
+ const keys = provs.flatMap(p => p.accounts || []);
+ return { usable: keys.filter(qvKeyUsable).length, total: keys.length };
+}
+
 function qvKpis(pdata){
  const provs = Object.values(pdata.providers || {});
  if (!provs.length) return '';
  const avail = provs.filter(p => !p.unavailable_reason).length;
  const near = provs.filter(p => p.attention).length;
- const keys = provs.flatMap(p => p.accounts || []);
- const usable = keys.filter(a => a.status === 'ok').length;
+ const { usable, total: nKeys } = qvKeysUsable(provs);
  const tile = (v, l, cls) => `<div class="qv-kpi${cls ? ` ${cls}` : ''}"><b class="qv-kv">${v}</b><span>${esc(l)}</span></div>`;
  return '<div class="qv-kpis">' +
  tile(provs.length, provs.length === 1 ? 'provider' : 'providers') +
  tile(`${avail}/${provs.length}`, 'available', avail < provs.length ? 'qv-kpi-warn' : '') +
  tile(near, 'near limit', near ? 'qv-kpi-bad' : 'qv-kpi-ok') +
- (keys.length ? tile(`${usable}/${keys.length}`, 'keys usable', usable < keys.length ? 'qv-kpi-warn' : '') : '') +
+ (nKeys ? tile(`${usable}/${nKeys}`, 'keys usable', usable < nKeys ? 'qv-kpi-warn' : '') : '') +
  '</div>';
 }
 
@@ -3825,15 +3831,13 @@ function qvFleet(){
  if (!provs.length) return '';
  const avail = provs.filter(p => !p.unavailable_reason).length;
  const near = provs.filter(p => p.attention).length;
- const SPENT = ['exhausted', 'dead'];
- const keys = provs.flatMap(p => p.accounts || []);
- const usable = keys.filter(a => !(SPENT.includes(a.status))).length;
+ const { usable, total: nKeys } = qvKeysUsable(provs);
  const tile = (v, l, cls) => `<div class="qv-fkpi${cls ? ` ${cls}` : ''}"><b class="qv-kv">${v}</b><span>${esc(l)}</span></div>`;
  return '<div class="qv-fleet">' +
  tile(provs.length, 'providers') +
  tile(`${avail}/${provs.length}`, 'with figures', avail < provs.length ? 'qv-kpi-warn' : '') +
  tile(near, 'near limit', near ? 'qv-kpi-bad' : 'qv-kpi-ok') +
- (keys.length ? tile(`${usable}/${keys.length}`, 'keys usable', usable < keys.length ? 'qv-kpi-warn' : '') : '') +
+ (nKeys ? tile(`${usable}/${nKeys}`, 'keys usable', usable < nKeys ? 'qv-kpi-warn' : '') : '') +
  '</div>';
 }
 
