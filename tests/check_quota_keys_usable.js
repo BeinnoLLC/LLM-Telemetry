@@ -54,10 +54,10 @@ if (qvKeysUsable) {
 }
 
 // 4. CSS: each reset timestamp stays on one line (nowrap) so an ISO value is
-//    never split mid-token, and the bar column yields space (minmax(0,auto)).
+//    never split mid-token, and the bar column yields space (minmax(0,max-content)).
 const resetRule = (css.match(/(?:^|\n)\.qv-reset\{[^}]*\}/) || [''])[0];
 say(/white-space:\s*nowrap/.test(resetRule), '.qv-reset must be nowrap (one line per timestamp)');
-say(/\.qv-win\{[^}]*minmax\(0,auto\)[^}]*\}/.test(css), '.qv-win last column must be minmax(0,auto)');
+say(/grid-column:\s*1\s*\/\s*-1/.test(resetRule), '.qv-reset must span the full row (own line, nowrap)');
 
 if (errs.length) {
   console.error('check_quota_keys_usable FAIL:\n  - ' + errs.join('\n  - '));
