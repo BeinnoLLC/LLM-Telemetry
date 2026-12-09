@@ -1627,7 +1627,9 @@ body.navcollapsed #navdrawer .navitem:focus-visible::after{ opacity:1; }
 .qv-fill.qv-warn{background:var(--z-warn)}
 .qv-fill.qv-bad{background:var(--z-bad)}
 .qv-fill.qv-mute{background:var(--muted)}
-.qv-win{display:grid;grid-template-columns:minmax(70px,auto) 52px minmax(48px,1fr) auto;gap:.5rem;align-items:center;padding:.3rem 0}
+/* The reset column keeps its full nowrap width (auto) and the bar column (1fr)
+   yields space; a shrinkable reset would split the ISO timestamp mid-token. */
+.qv-win{display:grid;grid-template-columns:minmax(70px,auto) 52px minmax(48px,1fr) minmax(0,auto);gap:.5rem;align-items:center;padding:.3rem 0}
 /* Below this width the four columns cannot coexist and the 1fr bar collapses
    to nothing -- leaving a percentage with no bar at all. Drop the "resets …"
    column before squeezing the bar: the bar is the point of the tab, the reset
@@ -1646,7 +1648,9 @@ body.navcollapsed #navdrawer .navitem:focus-visible::after{ opacity:1; }
 .qv-pct.qv-warn{color:var(--z-warn)}
 .qv-pct.qv-bad{color:var(--z-bad)}
 .qv-pct.qv-mute{color:var(--muted)}
-.qv-reset{font-size:var(--fs-xs);white-space:nowrap}
+/* One line per timestamp: a wrapped ISO string splits mid-token. The bar
+   column (1fr) yields space instead, so the full value always stays visible. */
+.qv-reset{font-size:var(--fs-xs);white-space:nowrap;min-width:0;max-width:100%;text-align:right;font-variant-numeric:tabular-nums}
 /* Providers are self-contained cards in a responsive grid: each one answers
    "how much is left here" on its own, so they sit side by side instead of as
    one long ruled list. A provider near its limit gets a red edge, not a wash

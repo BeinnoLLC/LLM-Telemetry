@@ -360,19 +360,30 @@ export function qvSaveFold(key, open){
 // providers, how many can take a call, how many are near a limit, and how many
 // keys are still usable. Counts only -- each tile is derived from the same
 // provider rows the cards below render, so the strip can never disagree.
+// ONE source for "keys usable", used by both KPI strips (default group and
+// fleet). Mirrors the collector's summarise(): only exhausted/dead keys are
+// spent; a key with no status yet is still usable. Before this, the default
+// group counted status === 'ok' only and the fleet strip counted the rule
+// above, so the same keys showed 1/7 in one strip and 2/7 in the other.
+const QV_SPENT = ['exhausted', 'dead'];
+export function qvKeyUsable(a){ return !QV_SPENT.includes(a && a.status); }
+export function qvKeysUsable(provs){
+  const keys = provs.flatMap(p => p.accounts || []);
+  return { usable: keys.filter(qvKeyUsable).length, total: keys.length };
+}
+
 export function qvKpis(pdata){
   const provs = Object.values(pdata.providers || {});
   if (!provs.length) return '';
   const avail = provs.filter(p => !p.unavailable_reason).length;
   const near = provs.filter(p => p.attention).length;
-  const keys = provs.flatMap(p => p.accounts || []);
-  const usable = keys.filter(a => a.status === 'ok').length;
+  const { usable, total: nKeys } = qvKeysUsable(provs);
   const tile = (v, l, cls) => `<div class="qv-kpi${cls ? ` ${cls}` : ''}"><b class="qv-kv">${v}</b><span>${esc(l)}</span></div>`;
   return '<div class="qv-kpis">' +
     tile(provs.length, provs.length === 1 ? 'provider' : 'providers') +
     tile(`${avail}/${provs.length}`, 'available', avail < provs.length ? 'qv-kpi-warn' : '') +
     tile(near, 'near limit', near ? 'qv-kpi-bad' : 'qv-kpi-ok') +
-    (keys.length ? tile(`${usable}/${keys.length}`, 'keys usable', usable < keys.length ? 'qv-kpi-warn' : '') : '') +
+    (nKeys ? tile(`${usable}/${nKeys}`, 'keys usable', usable < nKeys ? 'qv-kpi-warn' : '') : '') +
     '</div>';
 }
 
@@ -454,18 +465,13 @@ export function qvFleet(){
   if (!provs.length) return '';
   const avail = provs.filter(p => !p.unavailable_reason).length;
   const near = provs.filter(p => p.attention).length;
-  // Spent-key vocabulary mirrored from the collector's summarise(): only
-  // exhausted/dead count out, a key with no status yet is still usable —
-  // counting status === 'ok' only would disagree with the payload summary.
-  const SPENT = ['exhausted', 'dead'];
-  const keys = provs.flatMap(p => p.accounts || []);
-  const usable = keys.filter(a => !(SPENT.includes(a.status))).length;
+  const { usable, total: nKeys } = qvKeysUsable(provs);
   const tile = (v, l, cls) => `<div class="qv-fkpi${cls ? ` ${cls}` : ''}"><b class="qv-kv">${v}</b><span>${esc(l)}</span></div>`;
   return '<div class="qv-fleet">' +
     tile(provs.length, 'providers') +
     tile(`${avail}/${provs.length}`, 'with figures', avail < provs.length ? 'qv-kpi-warn' : '') +
     tile(near, 'near limit', near ? 'qv-kpi-bad' : 'qv-kpi-ok') +
-    (keys.length ? tile(`${usable}/${keys.length}`, 'keys usable', usable < keys.length ? 'qv-kpi-warn' : '') : '') +
+    (nKeys ? tile(`${usable}/${nKeys}`, 'keys usable', usable < nKeys ? 'qv-kpi-warn' : '') : '') +
     '</div>';
 }
 
