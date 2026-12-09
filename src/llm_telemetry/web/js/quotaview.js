@@ -22,6 +22,7 @@ import { $, esc, escA } from './palette.js';
 import { current } from './charts.js';
 import { DATA } from './main.js';
 import { renderEmpty } from './state.js';
+import { tipPlace } from './views.js';
 import { rtLogo, rtAgo } from './routerview.js';
 
 // One question per sub-page, as on the Router tab: four dense cards per profile
@@ -91,11 +92,11 @@ export function qvWindow(w, attention){
   const pct = qvPct(w.used_percent);
   const lvl = qvLevel(pct, attention);
   const reset = w.reset_at
-    ? `<span class="muted qv-reset" title="${escA(w.reset_at)}">resets ${esc(w.reset_at)}</span>` : '';
+    ? `<span class="muted qv-reset" data-qtip="resets ${escA(w.reset_at)}">resets ${esc(w.reset_at)}</span>` : '';
   // The reset timestamp also rides on the row itself: below 520px the reset
-  // span is hidden to keep the bar visible, and a title on a hidden element is
-  // unreachable, so this is the only way to keep it on mobile.
-  const rowTip = w.reset_at ? ` title="resets ${escA(w.reset_at)}"` : '';
+  // span is hidden to keep the bar visible, and a hidden element cannot show
+  // its tooltip, so the row carries the same themed tooltip.
+  const rowTip = w.reset_at ? ` data-qtip="resets ${escA(w.reset_at)}"` : '';
   return `<div class="qv-win" data-level="${lvl}"${rowTip}>` +
     `<span class="qv-wname">${esc(w.label || 'window')}</span>` +
     `<span class="qv-pct qv-${lvl}">${pct === null ? '—' : `${pct}%`}</span>` +
@@ -179,7 +180,8 @@ export function qvAcctUsage(a){
   return '<span class="qv-auchips">' + wins.map(w => {
     const pct = qvPct(w.used_percent);
     const lvl = qvLevel(pct, qvAttention());
-    return `<span class="qv-achip qv-${lvl}">${esc(w.label)} ${pct === null ? '—' : pct + '%'}</span>`;
+    const tip = w.reset_at ? ` data-qtip="${escA(w.label)} · resets ${escA(w.reset_at)}"` : '';
+    return `<span class="qv-achip qv-${lvl}"${tip}>${esc(w.label)} ${pct === null ? '—' : pct + '%'}</span>`;
   }).join('') + '</span>';
 }
 
@@ -493,6 +495,26 @@ export function qvUncached(){
     'Hermes has run under it with the quota plugin installed.</div></div>';
 }
 
+// Themed tooltip for quota reset timestamps and chips (W13). Elements carry
+// data-qtip; one #qvtip .qtip element is placed through the shared tipPlace
+// helper from views.js, the same path as the timeline and hive tooltips.
+let qvTipEl = null;
+export function qvTipWire(root){
+  if (!root || root.dataset.qvtip) return;
+  root.dataset.qvtip = '1';
+  const show = (t) => {
+    if (!qvTipEl){ qvTipEl = document.createElement('div'); qvTipEl.className = 'qtip'; qvTipEl.id = 'qvtip'; qvTipEl.setAttribute('role', 'tooltip'); document.body.appendChild(qvTipEl); }
+    qvTipEl.textContent = t.dataset.qtip;
+    tipPlace(qvTipEl, t.getBoundingClientRect(), { mode: 'fit', arrow: true });
+    qvTipEl.classList.add('on');
+  };
+  const hide = () => { if (qvTipEl) qvTipEl.classList.remove('on'); };
+  root.addEventListener('mouseover', ev => { const t = ev.target.closest && ev.target.closest('[data-qtip]'); if (t && root.contains(t)) show(t); else hide(); });
+  root.addEventListener('mouseleave', hide);
+  root.addEventListener('focusin', ev => { const t = ev.target.closest && ev.target.closest('[data-qtip]'); if (t) show(t); });
+  root.addEventListener('focusout', hide);
+}
+
 export function renderQuotaView(){
   const el = $('quotaview');
   if (!el) return;
@@ -518,6 +540,7 @@ export function renderQuotaView(){
   // collapses into one explainer card so the strip does not repeat it N times.
   const drawn = names.filter(n => Object.keys((all[n] || {}).providers || {}).length);
   el.innerHTML = qvFleet() + strip + drawn.map(n => qvSection(n, all[n])).join('') + qvUncached();
+  qvTipWire(el);
   el.querySelectorAll('details[data-qvfold]').forEach(dt =>
     dt.addEventListener('toggle', () => qvSaveFold(dt.dataset.qvfold, dt.open)));
   el.querySelectorAll('[data-qvall]').forEach(b => b.addEventListener('click', ev => {
@@ -564,4 +587,5 @@ export function renderLifeQuota(){
     </div>`;
   }).join('');
   el.innerHTML = qvKpis(pdata) + `<div class="qv-provs">${rows}</div>`;
+  qvTipWire(el);
 }

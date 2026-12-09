@@ -12,7 +12,8 @@ const CSS = path.join(__dirname, '..', 'src', 'llm_telemetry', 'web', 'css', 'da
 const js = fs.readFileSync(SRC, 'utf8');
 const css = fs.readFileSync(CSS, 'utf8');
 const errs = [];
-const say = (ok, msg) => { if (!ok) errs.push(msg); };
+let checks = 0;
+const say = (ok, msg) => { checks++; if (!ok) errs.push(msg); };
 
 function fnBody(src, name) {
   const i = src.indexOf(`export function ${name}(`);
@@ -59,9 +60,21 @@ const resetRule = (css.match(/(?:^|\n)\.qv-reset\{[^}]*\}/) || [''])[0];
 say(/white-space:\s*nowrap/.test(resetRule), '.qv-reset must be nowrap (one line per timestamp)');
 say(/grid-column:\s*1\s*\/\s*-1/.test(resetRule), '.qv-reset must span the full row (own line, nowrap)');
 
+// 5. Tooltip (W13, Hazem yes): reset timestamps and chips use the themed
+//    .qtip through the shared tipPlace helper, not a native title attribute.
+const tipWire = fnBody(js, 'qvTipWire') || '';
+say(/tipPlace\(/.test(tipWire), 'qvTipWire must place the tooltip via tipPlace()');
+say(/import \{[^}]*\btipPlace\b[^}]*\} from '\.\/views\.js'/.test(js), 'quotaview.js must import tipPlace from views.js');
+say(/class', 'qtip'|className = 'qtip'/.test(js), 'quota tooltip element must use the .qtip class');
+say(/data-qtip="resets \$\{escA\(w\.reset_at\)\}"/.test(js), 'reset span must carry data-qtip, not title');
+say(!/<span class="muted qv-reset" title=/.test(js), 'reset span must not use a native title');
+say(!/rowTip = w\.reset_at \? ` title=/.test(js), 'window row must not use a native title');
+say(/data-qtip="\$\{escA\(w\.label\) \}|data-qtip="\$\{escA\(w\.label\)/.test(js), 'achip must carry data-qtip');
+say(/qvTipWire\(el\)/.test(js) && (js.match(/qvTipWire\(el\)/g) || []).length >= 2, 'both quota renderers must wire the tooltip');
+
 if (errs.length) {
   console.error('check_quota_keys_usable FAIL:\n  - ' + errs.join('\n  - '));
   process.exit(1);
 }
-console.log('check_quota_keys_usable  1 passed, 0 failed');
+console.log(`check_quota_keys_usable  ${checks} passed, 0 failed`);
 process.exit(0);

@@ -459,6 +459,14 @@
     },
     {
       "mod": "quotaview",
+      "name": "qvTipEl"
+    },
+    {
+      "mod": "quotaview",
+      "name": "qvTipWire"
+    },
+    {
+      "mod": "quotaview",
       "name": "renderQuotaView"
     },
     {
