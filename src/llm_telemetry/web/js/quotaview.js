@@ -500,7 +500,8 @@ export function qvUncached(){
 // helper from views.js, the same path as the timeline and hive tooltips.
 let qvTipEl = null;
 export function qvTipWire(root){
-  if (!root || root.dataset.qvtip) return;
+  // Non-elements (test stubs) have nothing to wire; real DOM nodes always do.
+  if (!root || typeof root.addEventListener !== 'function' || root.dataset.qvtip) return;
   root.dataset.qvtip = '1';
   const show = (t) => {
     if (!qvTipEl){ qvTipEl = document.createElement('div'); qvTipEl.className = 'qtip'; qvTipEl.id = 'qvtip'; qvTipEl.setAttribute('role', 'tooltip'); document.body.appendChild(qvTipEl); }

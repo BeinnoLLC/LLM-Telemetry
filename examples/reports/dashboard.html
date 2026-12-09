@@ -3857,7 +3857,7 @@ function qvUncached(){
 
 let qvTipEl = null;
 function qvTipWire(root){
- if (!root || root.dataset.qvtip) return;
+ if (!root || typeof root.addEventListener !== 'function' || root.dataset.qvtip) return;
  root.dataset.qvtip = '1';
  const show = (t) => {
  if (!qvTipEl){ qvTipEl = document.createElement('div'); qvTipEl.className = 'qtip'; qvTipEl.id = 'qvtip'; qvTipEl.setAttribute('role', 'tooltip'); document.body.appendChild(qvTipEl); }

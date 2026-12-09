@@ -125,18 +125,18 @@ has(D.qvBar(120, 80), 'aria-label="120% used"', 'over 100 keeps the true number 
 
 // ── qvWindow: one usage window row ──────────────────────────────────────────
 const win = D.qvWindow({ label: '5h', used_percent: 88.333333, reset_at: '2026-01-01T00:00:00Z' }, 80);
-has(win, '<div class="qv-win" data-level="bad" title="resets 2026-01-01T00:00:00Z">', 'row carries its level and the reset tip');
+has(win, '<div class="qv-win" data-level="bad" data-qtip="resets 2026-01-01T00:00:00Z">', 'row carries its level and the themed reset tip');
 has(win, '<span class="qv-wname">5h</span>', 'window name is the label');
 has(win, '<span class="qv-pct qv-bad">88.33%</span>', 'window percent is rounded');
-has(win, '<span class="muted qv-reset" title="2026-01-01T00:00:00Z">resets 2026-01-01T00:00:00Z</span>', 'reset line shown beside the reading');
+has(win, '<span class="muted qv-reset" data-qtip="resets 2026-01-01T00:00:00Z">resets 2026-01-01T00:00:00Z</span>', 'reset line shown with the themed tip');
 const win0 = D.qvWindow({}, 80);
 has(win0, 'data-level="mute"', 'unmeasured window is mute');
 has(win0, '<span class="qv-wname">window</span>', 'unlabelled window defaults to "window"');
 has(win0, '<span class="qv-pct qv-mute">—</span>', 'missing reading renders an em dash');
 lacks(win0, 'qv-reset', 'no reset line without a reset_at');
-lacks(win0, ' title=', 'no row tip without a reset_at');
+lacks(win0, 'data-qtip', 'no row tip without a reset_at');
 const winE = D.qvWindow({ label: '<x>', reset_at: 'a"b<c' }, 80);
-has(winE, 'title="a&quot;b&lt;c"', 'reset_at escaped in the attribute');
+has(winE, 'data-qtip="resets a&quot;b&lt;c"', 'reset_at escaped in the tip attribute');
 has(winE, '>resets a"b&lt;c</span>', 'reset_at escaped in the text (quote kept)');
 has(winE, '<span class="qv-wname">&lt;x&gt;</span>', 'window label escaped in the text');
 
