@@ -70,6 +70,15 @@ describe("pricing classification", () => {
     ).toBe(null); // basename must match exactly
   });
 
+  it("resolveCatalogId resolves a :variant to its own catalogue entry without ALIASES", () => {
+    // LST-346: pins the variant-first branch independently of ALIASES. No
+    // ALIASES entry covers "bar:batch"; the catalogue's own "foo/bar:batch"
+    // must win over the plain "foo/bar" base SKU.
+    expect(
+      resolveCatalogId("bar:batch", { "foo/bar:batch": {}, "foo/bar": {} }),
+    ).toBe("foo/bar:batch");
+  });
+
   it("catalogSize excludes the Nous table", () => {
     expect(catalogSize({ "a/b": {}, "nous:x": {} })).toBe(1);
   });

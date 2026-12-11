@@ -32,7 +32,19 @@ const WEB_ROOT = join(REPO_ROOT, "apps", "web");
 // ever touches it, so cross-process rebuilds and partial reads cannot happen.
 let PROC_FIX: string | null = null;
 function procFixtureDir(): string {
-  if (!PROC_FIX) PROC_FIX = mkdtempSync(join(tmpdir(), "lst291-home-fixture-"));
+  if (!PROC_FIX) {
+    PROC_FIX = mkdtempSync(join(tmpdir(), "lst291-home-fixture-"));
+    const dir = PROC_FIX;
+    // LST-346: remove the per-process fixture on exit so repeated runs do not
+    // accumulate dirs in the OS tmpdir. Cleanup must never throw.
+    process.on("exit", () => {
+      try {
+        rmSync(dir, { recursive: true, force: true });
+      } catch {
+        /* best-effort */
+      }
+    });
+  }
   return PROC_FIX;
 }
 // The built page embeds these files. A stale temp fixture from an earlier
