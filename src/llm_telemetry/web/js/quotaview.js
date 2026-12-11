@@ -22,6 +22,7 @@ import { $, esc, escA } from './palette.js';
 import { current } from './charts.js';
 import { DATA } from './main.js';
 import { renderEmpty } from './state.js';
+import { tipPlace } from './views.js';
 import { rtLogo, rtAgo } from './routerview.js';
 
 // One question per sub-page, as on the Router tab: four dense cards per profile
@@ -91,11 +92,11 @@ export function qvWindow(w, attention){
   const pct = qvPct(w.used_percent);
   const lvl = qvLevel(pct, attention);
   const reset = w.reset_at
-    ? `<span class="muted qv-reset" title="${escA(w.reset_at)}">resets ${esc(w.reset_at)}</span>` : '';
+    ? `<span class="muted qv-reset" data-qtip="resets ${escA(w.reset_at)}">resets ${esc(w.reset_at)}</span>` : '';
   // The reset timestamp also rides on the row itself: below 520px the reset
-  // span is hidden to keep the bar visible, and a title on a hidden element is
-  // unreachable, so this is the only way to keep it on mobile.
-  const rowTip = w.reset_at ? ` title="resets ${escA(w.reset_at)}"` : '';
+  // span is hidden to keep the bar visible, and a hidden element cannot show
+  // its tooltip, so the row carries the same themed tooltip.
+  const rowTip = w.reset_at ? ` data-qtip="resets ${escA(w.reset_at)}"` : '';
   return `<div class="qv-win" data-level="${lvl}"${rowTip}>` +
     `<span class="qv-wname">${esc(w.label || 'window')}</span>` +
     `<span class="qv-pct qv-${lvl}">${pct === null ? '—' : `${pct}%`}</span>` +
@@ -179,7 +180,8 @@ export function qvAcctUsage(a){
   return '<span class="qv-auchips">' + wins.map(w => {
     const pct = qvPct(w.used_percent);
     const lvl = qvLevel(pct, qvAttention());
-    return `<span class="qv-achip qv-${lvl}">${esc(w.label)} ${pct === null ? '—' : pct + '%'}</span>`;
+    const tip = w.reset_at ? ` data-qtip="${escA(w.label)} · resets ${escA(w.reset_at)}"` : '';
+    return `<span class="qv-achip qv-${lvl}"${tip}>${esc(w.label)} ${pct === null ? '—' : pct + '%'}</span>`;
   }).join('') + '</span>';
 }
 
@@ -360,19 +362,30 @@ export function qvSaveFold(key, open){
 // providers, how many can take a call, how many are near a limit, and how many
 // keys are still usable. Counts only -- each tile is derived from the same
 // provider rows the cards below render, so the strip can never disagree.
+// ONE source for "keys usable", used by both KPI strips (default group and
+// fleet). Mirrors the collector's summarise(): only exhausted/dead keys are
+// spent; a key with no status yet is still usable. Before this, the default
+// group counted status === 'ok' only and the fleet strip counted the rule
+// above, so the same keys showed 1/7 in one strip and 2/7 in the other.
+const QV_SPENT = ['exhausted', 'dead'];
+export function qvKeyUsable(a){ return !QV_SPENT.includes(a && a.status); }
+export function qvKeysUsable(provs){
+  const keys = provs.flatMap(p => p.accounts || []);
+  return { usable: keys.filter(qvKeyUsable).length, total: keys.length };
+}
+
 export function qvKpis(pdata){
   const provs = Object.values(pdata.providers || {});
   if (!provs.length) return '';
   const avail = provs.filter(p => !p.unavailable_reason).length;
   const near = provs.filter(p => p.attention).length;
-  const keys = provs.flatMap(p => p.accounts || []);
-  const usable = keys.filter(a => a.status === 'ok').length;
+  const { usable, total: nKeys } = qvKeysUsable(provs);
   const tile = (v, l, cls) => `<div class="qv-kpi${cls ? ` ${cls}` : ''}"><b class="qv-kv">${v}</b><span>${esc(l)}</span></div>`;
   return '<div class="qv-kpis">' +
     tile(provs.length, provs.length === 1 ? 'provider' : 'providers') +
     tile(`${avail}/${provs.length}`, 'available', avail < provs.length ? 'qv-kpi-warn' : '') +
     tile(near, 'near limit', near ? 'qv-kpi-bad' : 'qv-kpi-ok') +
-    (keys.length ? tile(`${usable}/${keys.length}`, 'keys usable', usable < keys.length ? 'qv-kpi-warn' : '') : '') +
+    (nKeys ? tile(`${usable}/${nKeys}`, 'keys usable', usable < nKeys ? 'qv-kpi-warn' : '') : '') +
     '</div>';
 }
 
@@ -454,18 +467,13 @@ export function qvFleet(){
   if (!provs.length) return '';
   const avail = provs.filter(p => !p.unavailable_reason).length;
   const near = provs.filter(p => p.attention).length;
-  // Spent-key vocabulary mirrored from the collector's summarise(): only
-  // exhausted/dead count out, a key with no status yet is still usable —
-  // counting status === 'ok' only would disagree with the payload summary.
-  const SPENT = ['exhausted', 'dead'];
-  const keys = provs.flatMap(p => p.accounts || []);
-  const usable = keys.filter(a => !(SPENT.includes(a.status))).length;
+  const { usable, total: nKeys } = qvKeysUsable(provs);
   const tile = (v, l, cls) => `<div class="qv-fkpi${cls ? ` ${cls}` : ''}"><b class="qv-kv">${v}</b><span>${esc(l)}</span></div>`;
   return '<div class="qv-fleet">' +
     tile(provs.length, 'providers') +
     tile(`${avail}/${provs.length}`, 'with figures', avail < provs.length ? 'qv-kpi-warn' : '') +
     tile(near, 'near limit', near ? 'qv-kpi-bad' : 'qv-kpi-ok') +
-    (keys.length ? tile(`${usable}/${keys.length}`, 'keys usable', usable < keys.length ? 'qv-kpi-warn' : '') : '') +
+    (nKeys ? tile(`${usable}/${nKeys}`, 'keys usable', usable < nKeys ? 'qv-kpi-warn' : '') : '') +
     '</div>';
 }
 
@@ -485,6 +493,27 @@ export function qvUncached(){
     `<div class="muted rt-cbody">The Hermes quota plugin has not cached ${empty.length === 1 ? 'profile' : 'profiles'} ${list}. ` +
     'It stores one cache per profile home, so a profile only shows up here after ' +
     'Hermes has run under it with the quota plugin installed.</div></div>';
+}
+
+// Themed tooltip for quota reset timestamps and chips (W13). Elements carry
+// data-qtip; one #qvtip .qtip element is placed through the shared tipPlace
+// helper from views.js, the same path as the timeline and hive tooltips.
+let qvTipEl = null;
+export function qvTipWire(root){
+  // Non-elements (test stubs) have nothing to wire; real DOM nodes always do.
+  if (!root || typeof root.addEventListener !== 'function' || root.dataset.qvtip) return;
+  root.dataset.qvtip = '1';
+  const show = (t) => {
+    if (!qvTipEl){ qvTipEl = document.createElement('div'); qvTipEl.className = 'qtip'; qvTipEl.id = 'qvtip'; qvTipEl.setAttribute('role', 'tooltip'); document.body.appendChild(qvTipEl); }
+    qvTipEl.textContent = t.dataset.qtip;
+    tipPlace(qvTipEl, t.getBoundingClientRect(), { mode: 'fit', arrow: true });
+    qvTipEl.classList.add('on');
+  };
+  const hide = () => { if (qvTipEl) qvTipEl.classList.remove('on'); };
+  root.addEventListener('mouseover', ev => { const t = ev.target.closest && ev.target.closest('[data-qtip]'); if (t && root.contains(t)) show(t); else hide(); });
+  root.addEventListener('mouseleave', hide);
+  root.addEventListener('focusin', ev => { const t = ev.target.closest && ev.target.closest('[data-qtip]'); if (t) show(t); });
+  root.addEventListener('focusout', hide);
 }
 
 export function renderQuotaView(){
@@ -512,6 +541,7 @@ export function renderQuotaView(){
   // collapses into one explainer card so the strip does not repeat it N times.
   const drawn = names.filter(n => Object.keys((all[n] || {}).providers || {}).length);
   el.innerHTML = qvFleet() + strip + drawn.map(n => qvSection(n, all[n])).join('') + qvUncached();
+  qvTipWire(el);
   el.querySelectorAll('details[data-qvfold]').forEach(dt =>
     dt.addEventListener('toggle', () => qvSaveFold(dt.dataset.qvfold, dt.open)));
   el.querySelectorAll('[data-qvall]').forEach(b => b.addEventListener('click', ev => {
@@ -558,4 +588,5 @@ export function renderLifeQuota(){
     </div>`;
   }).join('');
   el.innerHTML = qvKpis(pdata) + `<div class="qv-provs">${rows}</div>`;
+  qvTipWire(el);
 }

@@ -77,7 +77,9 @@ PROBE = """() => {
 # CSS changes nothing -- which is the point: the fix is font-metric-proof
 # because the bar's track carries an explicit `minmax(48px,1fr)` minimum and
 # the reset column is gone, leaving nothing to squeeze it.
+# The W13 CSS puts the reset on its own grid line, so the revert must also put it back in the 4th column.
 REVERT_CSS = """
+.qv-reset{grid-column:auto !important}
 .qv-win{grid-template-columns:minmax(70px,auto) 52px 1fr auto !important}
 @media (max-width:520px){
   .qv-win{grid-template-columns:minmax(70px,auto) 52px 1fr auto !important}
