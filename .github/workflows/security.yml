@@ -1,0 +1,90 @@
+# Security checks: secret scan (gitleaks) and dependency / filesystem vulnerability
+# scan (Trivy). Runs ONLY on Hazem's self-hosted runners (proxmox-ubuntu-runner),
+# never on GitHub-hosted runners.
+#
+# Non-blocking by design: every scan step uses continue-on-error, so findings are
+# reported in the job log / job summary but never fail a PR. Do not add this
+# workflow to required checks without Hazem's say.
+#
+# Only GitHub-owned actions are used (org policy blocks third-party actions);
+# the scanner binaries are downloaded from their official GitHub releases at
+# pinned versions, the same way nowinv's layers.yml installs gitleaks.
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main, master]
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  TRIVY_VERSION: "0.77.0"
+
+jobs:
+  security:
+    name: security (gitleaks + trivy)
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Show runner identity
+        run: echo "runner: ${{ runner.name }} (${{ runner.os }}/${{ runner.arch }})"
+
+      - name: Install gitleaks
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sec-bin"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/sec-bin" gitleaks
+
+      - name: Secret scan (gitleaks, full history)
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          BIN="$RUNNER_TEMP/sec-bin/gitleaks"
+          if [ ! -x "$BIN" ]; then echo "::warning::gitleaks not installed; secret scan skipped"; exit 0; fi
+          CFG=""
+          [ -f .gitleaks.toml ] && CFG="--config .gitleaks.toml"
+          "$BIN" git $CFG --redact --no-banner --exit-code 0 .
+          if "$BIN" git $CFG --redact --no-banner . ; then
+            echo "gitleaks: no leaks found" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::gitleaks reported potential secrets (see log above)"
+            echo "gitleaks: potential secrets found (see job log)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Install Trivy
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sec-bin"
+          curl -sSfL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/sec-bin" trivy
+
+      - name: Dependency and filesystem scan (Trivy: vuln, secret, misconfig)
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          BIN="$RUNNER_TEMP/sec-bin/trivy"
+          if [ ! -x "$BIN" ]; then echo "::warning::trivy not installed; scan skipped"; exit 0; fi
+          "$BIN" fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 0 --no-progress .
+          "$BIN" fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 0 --no-progress --format json --output "$RUNNER_TEMP/trivy.json" . || true
+          if [ -f "$RUNNER_TEMP/trivy.json" ]; then
+            COUNT=$(grep -o '"VulnerabilityID"' "$RUNNER_TEMP/trivy.json" | wc -l || true)
+            echo "trivy: HIGH/CRITICAL vulnerability entries: $COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
