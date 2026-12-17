@@ -42,7 +42,7 @@ jobs:
           persist-credentials: false
 
       - name: Show runner identity
-        run: echo "runner: ${{ runner.name }} (${{ runner.os }}/${{ runner.arch }})"
+        run: echo "runner ${{ runner.name }} (${{ runner.os }}/${{ runner.arch }})"
 
       - name: Install gitleaks
         continue-on-error: true
@@ -76,7 +76,7 @@ jobs:
           curl -sSfL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
             | tar -xz -C "$RUNNER_TEMP/sec-bin" trivy
 
-      - name: Dependency and filesystem scan (Trivy: vuln, secret, misconfig)
+      - name: "Dependency and filesystem scan (Trivy: vuln, secret, misconfig)"
         continue-on-error: true
         run: |
           set -uo pipefail
