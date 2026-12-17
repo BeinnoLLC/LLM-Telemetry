@@ -30,6 +30,7 @@ dependencies = ["PyYAML>=6.0"]
 # means something, without rewriting 38 existing tests to pytest's own
 # assert/fixture style -- runtime (`dependencies` above) stays PyYAML-only.
 dev = ["playwright>=1.40", "pytest>=7.0", "pluggy>=1.7.0", "ruff>=0.17.1", "mypy>=1.10"]
+postgres = ["psycopg[binary]>=3,<4"]
 
 [project.urls]
 Homepage = "https://github.com/BeinnoLLC/LLM-Telemetry"

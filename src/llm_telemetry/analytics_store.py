@@ -12,6 +12,7 @@ Supports:
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from dataclasses import dataclass
@@ -19,6 +20,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 from enum import Enum
+
+
+def _pg_integrity_errors():
+    try:
+        import psycopg
+        return (psycopg.IntegrityError,)
+    except ImportError:
+        return ()
 
 
 class EventSource(Enum):
@@ -68,8 +77,13 @@ class AnalyticsStore:
             db_path: Path to the SQLite database. Expands ~ and env vars.
                      Created with parent dirs if needed.
         """
+        backend = os.environ.get("LLM_TELEMETRY_BACKEND", "sqlite")
+        if backend not in ("sqlite", "postgres"):
+            raise ValueError(f"unknown analytics backend: {backend}")
+        self._backend = backend
         self.db_path = Path(db_path).expanduser().resolve()
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if backend == "sqlite":
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._local = threading.local()
         self._lock = threading.Lock()
         self._init_schema()
@@ -77,13 +91,20 @@ class AnalyticsStore:
     def _get_conn(self) -> sqlite3.Connection:
         """Get a thread-local database connection."""
         if not hasattr(self._local, 'conn') or self._local.conn is None:
-            conn = sqlite3.connect(str(self.db_path))
-            conn.row_factory = sqlite3.Row
+            if self._backend == "postgres":
+                from .analytics_postgres import Connection
+                conn = Connection()
+            else:
+                conn = sqlite3.connect(str(self.db_path))
+                conn.row_factory = sqlite3.Row
             self._local.conn = conn
         return self._local.conn
 
     def _init_schema(self) -> None:
         """Create tables if they don't exist."""
+        if self._backend == "postgres":
+            self._get_conn()
+            return
         conn = self._get_conn()
         cursor = conn.cursor()
 
@@ -174,7 +195,7 @@ class AnalyticsStore:
             conn.commit()
             last_id = cursor.lastrowid
             return last_id if last_id is not None else -1
-        except sqlite3.IntegrityError:
+        except (sqlite3.IntegrityError, *_pg_integrity_errors()):
             # Duplicate event; silently skip
             return -1
 
@@ -228,7 +249,7 @@ class AnalyticsStore:
             ))
             conn.commit()
             return cursor.lastrowid if cursor.lastrowid is not None else -1
-        except sqlite3.IntegrityError:
+        except (sqlite3.IntegrityError, *_pg_integrity_errors()):
             return -1
 
     def get_raw_events(
