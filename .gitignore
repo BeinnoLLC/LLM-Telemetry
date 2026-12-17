@@ -47,6 +47,7 @@ examples/reports/_*.html
 
 # Git worktrees live only here (never outside the project folder)
 .worktrees/
+.prep*.log
 
 # Local dashboard build artifacts
 out-test.html
