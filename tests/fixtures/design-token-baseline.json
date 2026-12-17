@@ -1,22 +1,12 @@
 [
   {
-    "path": "src/llm_telemetry/web/js/hive.js",
-    "line": 32,
-    "matched": "hsl("
-  },
-  {
-    "path": "src/llm_telemetry/web/js/hive.js",
-    "line": 194,
-    "matched": "rgb("
-  },
-  {
     "path": "src/llm_telemetry/web/js/live.js",
     "line": 1014,
     "matched": "#128266, #128263"
   },
   {
     "path": "src/llm_telemetry/web/js/main.js",
-    "line": 36,
+    "line": 32,
     "matched": "hsl("
   },
   {
@@ -41,22 +31,17 @@
   },
   {
     "path": "src/llm_telemetry/web/js/palette.js",
-    "line": 481,
+    "line": 480,
     "matched": "hsl("
   },
   {
     "path": "src/llm_telemetry/web/js/palette.js",
-    "line": 490,
+    "line": 489,
     "matched": "hsl("
   },
   {
     "path": "src/llm_telemetry/web/js/palette.js",
-    "line": 495,
+    "line": 494,
     "matched": "hsl("
-  },
-  {
-    "path": "src/llm_telemetry/web/js/views.js",
-    "line": 2330,
-    "matched": "rgba("
   }
 ]

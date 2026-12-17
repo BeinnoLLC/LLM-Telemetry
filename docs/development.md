@@ -65,7 +65,6 @@ installed (`pip install -e .`).
 | Web lint (ESLint + stylelint + inline-sized check) | `npm run lint` |
 | Page weight | `tests/test_page_weight.py` (part of the Python suites) |
 | Sample isolation / artifacts | `tests/test_sample_isolation.py`, `tests/test_sample_artifacts.py` |
-| Quota layout probe (real Chrome) | `python3 tools/quota_layout_probe.py --chrome "$(which google-chrome-stable)"` |
 | Breakpoint screenshots | `python3 tools/breakpoint_shots.py --out breakpoint-shots --file examples/reports/dashboard.html --chrome ...` |
 
 Each Python test is a standalone script that prints a summary and exits

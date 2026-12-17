@@ -591,7 +591,6 @@
         "last_msg",
         "model",
         "ok",
-        "rate",
         "total"
        ],
        "additionalProperties": true
@@ -1618,13 +1617,7 @@
         }
        }
       },
-      "required": [
-       "by_reason",
-       "by_source_reason",
-       "reap_trend",
-       "reaped",
-       "silent"
-      ],
+      "required": [],
       "additionalProperties": true
      },
      "tools": {
@@ -1689,10 +1682,7 @@
        },
        "required": [
         "calls",
-        "fail_rate",
-        "name",
-        "prev_fail_rate",
-        "tok_wasted"
+        "name"
        ],
        "additionalProperties": true
       }
@@ -1730,7 +1720,6 @@
         }
        },
        "required": [
-        "cmd",
         "n"
        ],
        "additionalProperties": true
@@ -2604,7 +2593,6 @@
      "latency",
      "live",
      "node_sessions",
-     "outcomes",
      "recent_sessions",
      "repo_branch",
      "resend",
@@ -2612,7 +2600,6 @@
      "session_index",
      "sessions",
      "sessions_tree",
-     "terminal_top_fail_commands",
      "tools",
      "tools_recent"
     ],

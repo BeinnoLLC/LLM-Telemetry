@@ -68,10 +68,9 @@ export default [
         __LOCAL_HOSTS__: 'readonly',
         __SCHEMA_VERSION__: 'readonly',
         // Injected payload globals (build_dashboard.py embeds the JSON the
-        // views read): the price sheet's model table and the rankings feed,
+        // views read): the price sheet's model table,
         // same idea as the four above — they exist only in the built page.
         __COSTS_DATA__: 'readonly',
-        __RANKINGS_DATA__: 'readonly',
       },
     },
     rules: {

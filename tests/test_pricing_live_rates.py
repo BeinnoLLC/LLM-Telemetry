@@ -61,19 +61,19 @@ for m, want in [("minimax-m3", (0.30, 1.20)), ("deepseek-v4-flash", (0.091, 0.18
     r = per_m(P.rates_for(m, CAT))
     chk(r is not None and r[:2] == want, f"{m} priced from the live entry", r)
 chk(P.rate_origin("minimax-m3", CAT)[0] == "catalog", "origin is 'catalog' when a live entry exists")
-chk(P.rate_origin("minimax-m3", {})[0] == "builtin" and per_m(P.rates_for("minimax-m3", {}))[:2] == (0.60, 2.40),
+chk(P.rate_origin("minimax-m3", {})[0] == "builtin" and per_m(P.rates_for("minimax-m3", {}))[:2] == (0.30, 1.20),
     "WEB_RATES is the fallback when the catalogue lacks the model")
 chk(per_m(P.rates_for("gpt-oss:20b-cloud", CAT))[:2] == (0.018, 0.09),
     "a cloud-tagged gpt-oss id uses the live entry")
 
 print("all-zero live entry does not win")
 ZERO = {"minimax/minimax-m3": {"prompt": "0", "completion": "0", "input_cache_read": "0"}}
-chk(per_m(P.rates_for("minimax-m3", ZERO))[:2] == (0.60, 2.40), "0/0 minimax-m3 uses the built-in 0.60/2.40",
+chk(per_m(P.rates_for("minimax-m3", ZERO))[:2] == (0.30, 1.20), "0/0 minimax-m3 uses the built-in 0.30/1.20",
     per_m(P.rates_for("minimax-m3", ZERO)))
 chk(P.rate_origin("minimax-m3", ZERO)[0] == "builtin", "0/0 live entry is not a catalogue origin")
 r = P.price_row({"provider": "ollama-cloud", "base_url": "https://ollama.com/v1", "model": "minimax-m3:cloud",
                  "input_tokens": 1_000_000, "output_tokens": 0}, ZERO)
-chk(r["priced"] and abs(r["billed_usd"] - 0.60) < 1e-9, "0/0 entry is billed at the built-in rate, not $0", r["billed_usd"])
+chk(r["priced"] and abs(r["billed_usd"] - 0.30) < 1e-9, "0/0 entry is billed at the built-in rate, not $0", r["billed_usd"])
 chk(P._live_rate("foo/bar:free", {"foo/bar:free": {"prompt": "0", "completion": "0"}}) == (0.0, 0.0, 0.0),
     "a :free id may keep a genuine 0/0 entry")
 
@@ -97,7 +97,7 @@ urllib.request.urlopen = _boom
 try:
     models, src = P._fetch_openrouter(force=True)
     chk(models == {} and src.startswith("unavailable"), "corrupt cache + offline -> empty catalogue, no raise", src)
-    chk(per_m(P.rates_for("minimax-m3", models))[:2] == (0.60, 2.40), "built-in rates take over")
+    chk(per_m(P.rates_for("minimax-m3", models))[:2] == (0.30, 1.20), "built-in rates take over")
 except Exception as ex:
     chk(False, "corrupt cache + offline must not raise", repr(ex))
 finally:

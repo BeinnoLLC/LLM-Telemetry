@@ -70,7 +70,7 @@ say(/data-qtip="resets \$\{escA\(w\.reset_at\)\}"/.test(js), 'reset span must ca
 say(!/<span class="muted qv-reset" title=/.test(js), 'reset span must not use a native title');
 say(!/rowTip = w\.reset_at \? ` title=/.test(js), 'window row must not use a native title');
 say(/data-qtip="\$\{escA\(w\.label\) \}|data-qtip="\$\{escA\(w\.label\)/.test(js), 'achip must carry data-qtip');
-say(/qvTipWire\(el\)/.test(js) && (js.match(/qvTipWire\(el\)/g) || []).length >= 2, 'both quota renderers must wire the tooltip');
+say(/qvTipWire\(el\)/.test(js) && (js.match(/qvTipWire\(el\)/g) || []).length >= 1, 'the Life quota renderer must wire the tooltip (the Quota page was removed in the slim-down)');
 
 if (errs.length) {
   console.error('check_quota_keys_usable FAIL:\n  - ' + errs.join('\n  - '));

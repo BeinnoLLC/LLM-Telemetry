@@ -2,8 +2,10 @@
 
 Observability for a mixed LLM fleet — local Ollama boxes and hosted APIs on one
 dashboard. Reads agent telemetry from SQLite, probes inference hosts, and
-renders a single self-contained HTML page: live sessions, spend, failures,
-routing, and a provider→model→task flow graph.
+renders a single self-contained HTML page: live sessions, usage and spend by
+model and provider, and an OpenRouter-style model price list. Deliberately
+lightweight: orchestration, kanban, Hive, flow-graph, router, quota, rankings,
+health, sessions and logs pages were removed (Hive lives in its standalone app).
 
 ![dashboard](docs/screenshot.png)
 
@@ -42,16 +44,15 @@ sidecar, no external service.
 
 ## What you get
 
-- **Live** — in-flight sessions, per-host GPU/CPU/VRAM/queue load, capability
-  pills, model residency.
-- **Flow** — force-directed provider → model → task tree, draggable, with the
-  chats each node served.
-- **Usage / Cost** — calls, tokens, cache hits, spend by model and task.
+- **Home** — the live board: KPIs, in-flight sessions, host load.
+- **Live** — task queue, workers and provider headroom right now.
+- **Usage / Cost** — calls, tokens, cache hits, spend by model, provider and task.
   Self-hosted models are costed from electricity, hosted ones from live rates.
-- **Health** — success rate per model with failure kinds broken out.
-- **Logs** — a live drawer of tool calls and failures, colour-coded.
-- **Rankings** — OpenRouter's public top models by token usage for the last
-  day / week / month, as an in-app view (see [Rankings](#rankings)).
+- **Models** — every model's per-1M-token input / output / cache rates, pulled
+  from OpenRouter's public models API (refreshed on a TTL and by
+  `llm-telemetry-prices.timer`), with a what-if cost calculator.
+- **Activity** — the per-model table and activity calendar, CSV export.
+- **Live tail** — a drawer of tool calls and failures, colour-coded.
 
 Every model, provider and tool has one stable colour across every chart,
 verified perceptually (CIE76 ΔE) rather than by eye.
@@ -120,15 +121,14 @@ Profiles are autodiscovered from `~/.hermes`. To point it somewhere else, write
 | `llm-telemetry dashboard` | Collect + render `dashboard.html` |
 | `llm-telemetry analytics` | Write `analytics-data.json` from the agent DBs |
 | `llm-telemetry live` | Write `live-data.json` (fast, for polling) |
-| `llm-telemetry logs` | Write `logs-data.json` (the full Logs page) |
+| `llm-telemetry logs` | Write `logs-data.json` (event feed) |
 | `llm-telemetry transcripts` | Write `transcripts.json` — windowed per-session chat for the transcript modal (#79) |
 | `llm-telemetry session-timeline` | Write `sessions/<profile>/<id>.json` — one session's timeline (#94) |
 | `llm-telemetry probe` | Probe inference hosts → `ollama-data.json` |
 | `llm-telemetry costs` | Render the per-1M rate reference page |
 | `llm-telemetry pricing` | Refresh the OpenRouter price-catalogue cache in place (`--force` bypasses the TTL) — owned by `llm-telemetry-prices.timer` (LST-209) |
-| `llm-telemetry rankings` | Fetch OpenRouter's public rankings → `rankings-data.json`, rendered by the dashboard's Rankings view (#113) |
-| `llm-telemetry router` | Export router config, tiers, auth and routing decisions (Router tab) |
-| `llm-telemetry quota` | Export per-profile provider quota headroom from the Hermes quota cache (Quota tab) |
+| `llm-telemetry router` | Export router config, tiers, auth and routing decisions (read by the live feed) |
+| `llm-telemetry quota` | Export per-profile provider quota headroom from the Hermes quota cache (Live view headroom) |
 | `llm-telemetry ingest` | Ingest PI agent sessions and Hermes profile sessions into the durable analytics store, resolving orchestration edges (LST-240/LST-241) |
 | `llm-telemetry ingest-pi` | Ingest PI agent sessions only into the analytics store (LST-241) |
 | `llm-telemetry serve` | Serve reports with caching disabled (`--port N`, `--bind ADDR`, `--dir PATH`, `--open`; `--port 0` picks a free port and prints it) |
@@ -136,15 +136,15 @@ Profiles are autodiscovered from `~/.hermes`. To point it somewhere else, write
 ## Continuous updates
 
 `systemd/` has user units: a 1-minute dashboard rebuild, a 5-second host probe,
-an hourly router refresh, an hourly quota refresh, an hourly rankings refresh,
-and the HTTP server.
+an hourly router refresh, an hourly quota refresh, a daily OpenRouter price
+refresh, and the HTTP server.
 Install with:
 
 ```bash
 cp systemd/*.service systemd/*.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now llm-telemetry-build.timer llm-telemetry-probe.timer \
-  llm-telemetry-router.timer llm-telemetry-quota.timer llm-telemetry-rankings.timer \
+  llm-telemetry-router.timer llm-telemetry-quota.timer \
   llm-telemetry-prices.timer llm-telemetry-serve
 ```
 
@@ -156,23 +156,6 @@ If you skip the router one, the dashboard build re-collects router data whenever
 Quota headroom comes from the Hermes quota plugin's own cache — this repo never
 holds a provider credential, so there is nothing here to re-authenticate. Run the
 Hermes quota plugin's refresh first; a stale cache just means stale bars.
-
-### Rankings
-
-The dashboard's **Rankings** view shows OpenRouter's public model rankings (top
-models by token usage, plus the long-tail `other` row) with a day / week / month
-chooser. Each run makes ONE request to OpenRouter's `rankings-daily` dataset and
-writes `rankings-data.json`; build_dashboard inlines it into the single app page
-and the view fetches nothing. It needs
-`OPENROUTER_API_KEY` in the environment of the build unit / cron job (only the
-variable name is ever reported). Without the key, or when the request fails,
-the payload records `status: "unavailable"` with the reason and the view says
-so instead of guessing; a previous good snapshot is kept and marked stale. The
-step runs in the 1-minute build cycle (a good payload younger than an hour is
-reused) and has its own hourly `llm-telemetry-rankings.timer`.
-
-Rankings data by OpenRouter, CC BY 4.0 — <https://openrouter.ai/docs>. The view
-carries the same attribution line.
 
 Host probing runs on its own fast timer because GPU residency and queue depth
 change within a single request; the telemetry carries an `age` so a dead probe
@@ -206,8 +189,8 @@ python3 -m llm_telemetry.build_dashboard examples/reports/dashboard.html
 
 The price sheet builds the same way, from a pinned sample catalogue so it
 needs no network and does not churn when OpenRouter's prices move. The
-standalone `costs.html` / `rankings.html` pages are gone — the dashboard
-embeds both payloads (_prices-data_ and _rankings-data_) as in-app views:
+standalone `costs.html` page is gone — the dashboard embeds the
+_prices-data_ payload as its in-app Models view:
 
 ```bash
 LLM_TELEMETRY_NO_COLLECT=1 \
@@ -246,7 +229,6 @@ number here and in that file in the same commit, or trim the page:
 |---|---|
 | `examples/reports/dashboard.html` | 970,000 |
 | `examples/reports/analytics-data.json` | 200,000 |
-| `examples/reports/rankings-data.json` | 2,000,000 |
 
 ### The payload contract
 

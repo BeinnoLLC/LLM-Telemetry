@@ -23,7 +23,7 @@ const chk = (ok, l, x) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${l}${x ? '  
 
 // The dashboard's modules. costs.js is the price sheet's own page, inlined by
 // build_costs.py against its own list, so it is not part of this manifest.
-const DASHBOARD_MODULES = ['palette', 'table', 'charts', 'zoom', 'views', 'flow', 'hive', 'drawer', 'diffdom', 'live',
+const DASHBOARD_MODULES = ['palette', 'table', 'charts', 'zoom', 'views', 'flow', 'drawer', 'diffdom', 'live',
                            'routerview', 'quotaview', 'router', 'main', 'state'];
 
 // Top-level declarations a module makes, exported or not: the flattening puts
@@ -113,7 +113,7 @@ if (fs.existsSync(DASH)) {
 // Rerun check 1 with one real entry removed from the list: it MUST then report
 // that name. Without this the check could be vacuous — passing because it never
 // looks at anything — which is how a gate quietly stops protecting anything.
-const drop = 'routerview:rtPageSet';
+const drop = 'routerview:rtColor';
 const controlListed = listedSet.has(drop);
 const controlMissing = [];
 for (const mod of DASHBOARD_MODULES) {
@@ -124,9 +124,9 @@ for (const mod of DASHBOARD_MODULES) {
     }
   }
 }
-chk(controlListed, 'control: rtPageSet really is in the manifest (so removing it is a real scenario)');
-chk(controlMissing.includes('routerview.js:rtPageSet'),
-  'control: with rtPageSet dropped from the list, the check reports it', controlMissing.join(', '));
+chk(controlListed, 'control: rtColor really is in the manifest (so removing it is a real scenario)');
+chk(controlMissing.includes('routerview.js:rtColor'),
+  'control: with rtColor dropped from the list, the check reports it', controlMissing.join(', '));
 
 console.log(`\ncheck_js_order.js  ${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);

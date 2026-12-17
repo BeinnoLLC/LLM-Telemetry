@@ -85,19 +85,12 @@ setTimeout(() => {
 
     // declared membership actually holds (LLMTELEMET-277 regroup)
     const inGroup = (g, v) => !!d.querySelector(`#navlist .navgroup[data-navgroup="${g}"] [data-nav="${v}"]`);
-    chk(inGroup('Live', 'Home') && inGroup('Live', 'Life') && inGroup('Live', 'Flow') && inGroup('Live', 'Hive'),
-        'Live holds Home/Life/Flow/Hive');
-    chk(!d.querySelector('#navlist [data-nav="Live"]'), 'no separate Live rail item (#173: Live is the group, not a view)');
-    chk(inGroup('Usage & Costs', 'Usage') && inGroup('Usage & Costs', 'Cost') &&
-        inGroup('Usage & Costs', 'Prices') && inGroup('Usage & Costs', 'Sessions'),
-        'Usage & Costs holds Usage/Cost/Prices/Sessions');
-    chk(inGroup('Models & Providers', 'Router') && inGroup('Models & Providers', 'Rankings') &&
-        inGroup('Models & Providers', 'Quota') && inGroup('Models & Providers', 'Health'),
-        'Models & Providers holds Router/Rankings/Quota/Health');
-    chk(inGroup('Tasks & Queue', 'Kanban') && inGroup('Tasks & Queue', 'Orchestration'),
-        'Tasks & Queue holds Kanban/Orchestration');
-    chk(inGroup('System', 'Detail') && inGroup('System', 'Logs') && inGroup('System', 'Settings'),
-        'System holds Detail/Logs/Settings');
+    chk(inGroup('Live', 'Home') && inGroup('Live', 'Life'), 'Live holds Home/Life');
+    chk(inGroup('Usage & Costs', 'Usage') && inGroup('Usage & Costs', 'Cost') && inGroup('Usage & Costs', 'Prices'),
+        'Usage & Costs holds Usage/Cost/Prices');
+    chk(inGroup('System', 'Detail') && inGroup('System', 'Settings'), 'System holds Detail/Settings');
+    for (const gone of ['Flow', 'Hive', 'Router', 'Rankings', 'Quota', 'Health', 'Kanban', 'Orchestration', 'Sessions', 'Logs'])
+      chk(!d.querySelector('#navlist [data-nav="' + gone + '"]') && !d.querySelector('.view[data-view="' + gone + '"]'), 'retired view ' + gone + ' is gone');
 
     // ---- the fallback: a brand-new view with no group entry --------------
     // Inject a view the way a future page would, then re-render the nav; it
@@ -142,13 +135,6 @@ setTimeout(() => {
     w.dispatchEvent(new w.HashChangeEvent('hashchange'));
     chk(w.eval('view') === 'Home', '#/live lands on Home through VIEW_ALIASES', String(w.eval('view')));
 
-    // ---- LLMTELEMET-271: the Hive view is the real page (placeholder retired) ---
-    const hive = d.querySelector('.view[data-view="Hive"]');
-    chk(!!hive && !!hive.querySelector('#hive-stage svg#hive-svg'), 'the Hive view holds the stage svg');
-    chk(!!hive && !/Hive is coming/.test(hive.textContent), 'the coming-soon placeholder is gone');
-    const expectedHive = w.location.protocol + '//' + w.location.hostname + ':8790';
-    chk(!!hive && !!hive.querySelector('a[href="' + expectedHive + '"]'),
-        'the standalone Hive stays linked until it retires: ' + expectedHive);
 
     // ---- active state and badges survived the restructure -----------------
     chk(!!d.querySelector('#navlist [data-nav][aria-current="page"]') ||

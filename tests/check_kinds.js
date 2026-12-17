@@ -82,27 +82,6 @@ setTimeout(() => {
          `unavailable distinct from empty track`, `dE=${dE(FKIND.unavailable.c, BD).toFixed(1)}`);
     } else ok(true, 'empty-track colour not a hex (skipped)');
 
-    // 4. A 100%-failure row must carry the red fail track.
-    w.eval("pickView('Health')");
-    const rows = [...d.querySelectorAll('#healthgrid > div')];
-    ok(rows.length > 0, `health rows rendered (${rows.length})`);
-    const DATA = w.eval('typeof DATA!=="undefined"?DATA:null');
-    const cur = w.eval('current');
-    const H = (DATA.profiles[cur].health || []).filter(h => h.total > 0).slice(0, 14);
-    const deadIdx = H.findIndex(h => h.fail === h.total);
-    if (deadIdx >= 0) {
-      const track = rows[deadIdx].querySelector('.flex-1');
-      const bg = track ? track.getAttribute('style') || '' : '';
-      ok(/rgba\(239,68,68/.test(bg),
-         `100%-failure row "${H[deadIdx].model}" uses the red fail track`, bg.slice(0, 60));
-      const live = H.findIndex(h => h.fail !== h.total);
-      if (live >= 0) {
-        const t2 = rows[live].querySelector('.flex-1');
-        ok(!/rgba\(239,68,68/.test(t2.getAttribute('style') || ''),
-           `partially-ok row "${H[live].model}" keeps the normal track`);
-      }
-    } else ok(true, 'no 100%-failure row in range (skipped)');
-
     // 5. Drawer chips actually pick up the generated colours.
     const chip = d.querySelector('#dbody .k');
     if (chip) {

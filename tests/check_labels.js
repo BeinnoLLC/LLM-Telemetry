@@ -22,7 +22,7 @@ let p=0,f=0; const chk=(ok,l,x)=>{console.log(`  ${ok?'OK  ':'FAIL'} ${l}${x?'  
 setTimeout(()=>{
  // LLMTELEMET-277: 'Live' left the chip strip (it just re-rendered Home), so
  // the Home chip stands in for the live board here.
- for(const v of ['Home','Usage','Cost','Health','Detail'])
+ for(const v of ['Home','Usage','Cost','Activity'])
    [...d.querySelectorAll('#views button')].find(b=>b.textContent.trim()===v)
      .dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
  const ids=Object.keys(charts);

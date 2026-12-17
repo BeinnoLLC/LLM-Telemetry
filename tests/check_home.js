@@ -45,7 +45,7 @@ setTimeout(() => {
 
   // Cards must cover the real sections, not an arbitrary subset.
   // #173: Home IS the live board, so 'Live' is not a destination any more.
-  for (const v of ['Usage', 'Cost', 'Health', 'Flow', 'Detail']) {
+  for (const v of ['Life', 'Usage', 'Cost', 'Prices', 'Detail']) {
     chk(targets.includes(v), `a card links to ${v}`);
   }
 
@@ -72,10 +72,10 @@ setTimeout(() => {
   }
 
   // Clicking a card must actually navigate.
-  const flow1 = cards.find(c => c.dataset.gohome === 'Flow');
+  const flow1 = cards.find(c => c.dataset.gohome === 'Usage');
   if (flow1) {
     flow1.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-    const flowView = d.querySelector('[data-view="Flow"]');
+    const flowView = d.querySelector('[data-view="Usage"]');
     chk(flowView && !flowView.hidden, 'clicking a card switches to that view');
   }
   // #173: the live board renders inside Home and the retired #/live slug lands there.

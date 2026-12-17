@@ -28,7 +28,6 @@ Cadences come from `systemd/*.timer`, not from guesswork:
                            logs-data.json, costs-data.json, transcripts.json
     router.timer    1h     router-data.json
     quota.timer     1h     quota-data.json
-    rankings.timer  1h     rankings-data.json, sample-catalog.json
 
 The build unit also runs the hourly collectors every minute, which only ever
 makes an artifact fresher than its cadence here -- the conservative direction,
@@ -61,7 +60,6 @@ ARTIFACTS = [
     ("transcripts.json", "build", 60, False),
     ("router-data.json", "router", 3600, False),
     ("quota-data.json", "quota", 3600, False),
-    ("rankings-data.json", "rankings", 3600, False),
 ]
 
 TIMER_UNITS = [
@@ -69,7 +67,6 @@ TIMER_UNITS = [
     "llm-telemetry-probe.timer",
     "llm-telemetry-router.timer",
     "llm-telemetry-quota.timer",
-    "llm-telemetry-rankings.timer",
 ]
 
 WARN_FACTOR, FAIL_FACTOR = 1.5, 3.0

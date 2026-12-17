@@ -40,7 +40,7 @@ setTimeout(() => {
   chk(home.textContent.includes('Explore'), 'strip is labelled "Explore"');
 
   const cards = [...strip.querySelectorAll('.homecard')];
-  chk(cards.length >= 10, 'strip renders the full card set compactly', `(${cards.length})`);
+  chk(cards.length >= 7, 'strip renders the full card set compactly', `(${cards.length})`);
 
   // Real links: every card is an <a> with an in-app hash href and
   // rel="noopener noreferrer" (a card that only looks clickable is a

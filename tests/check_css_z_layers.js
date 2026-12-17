@@ -10,7 +10,7 @@ const path = require('path');
 const WEB = path.join(__dirname, '..', 'src', 'llm_telemetry', 'web');
 const DIR = path.join(WEB, 'css');
 const JSDIR = path.join(WEB, 'js');
-const CSS_FILES = ['dashboard.css', 'hive.css', 'utilities.css'];
+const CSS_FILES = ['dashboard.css', 'utilities.css'];
 
 // The scale: each value equals the raw z-index it replaced, so stacking order
 // is unchanged by construction.

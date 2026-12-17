@@ -34,7 +34,6 @@ def main():
     # the cadence. `pricing --force` refreshes the OpenRouter cache in place; the
     # next build then prices against the new sheet.
     sub.add_parser("pricing", help="refresh the OpenRouter price catalogue cache (--force to bypass the TTL)")
-    sub.add_parser("rankings", help="fetch OpenRouter rankings -> rankings-data.json, shown by the dashboard Rankings view (#113)")
     sub.add_parser("live", help="write live-data.json (fast poll feed)")
     sub.add_parser("transcripts", help="write transcripts.json (windowed live-session chat, #79)")
     sub.add_parser("session-timeline", help="write sessions/<profile>/<id>.json (per-session timeline, #94)")
@@ -62,7 +61,6 @@ def main():
         "dashboard": "build_dashboard",
         "costs": "build_costs",
         "pricing": "pricing",
-        "rankings": "build_rankings",
         "live": "collect_live",
         "transcripts": "collect_transcripts",
         "session-timeline": "collect_session_timeline",

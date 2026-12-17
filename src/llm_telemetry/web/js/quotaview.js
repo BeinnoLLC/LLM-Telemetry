@@ -21,17 +21,8 @@
 import { $, esc, escA } from './palette.js';
 import { current } from './charts.js';
 import { DATA } from './main.js';
-import { renderEmpty } from './state.js';
 import { tipPlace } from './views.js';
 import { rtLogo, rtAgo } from './routerview.js';
-
-// One question per sub-page, as on the Router tab: four dense cards per profile
-// read as a wall, and the fleet view multiplies it.
-export const QV_PAGES = [
-  ['headroom', 'Headroom', 'Where each provider stands, worst first'],
-  ['balances', 'Balances', 'Account credit reported by the provider'],
-  ['notes', 'Notes', 'Provider messages, with secrets scrubbed'],
-];
 
 // The attention threshold is owned by the collector (collect_quota.py
 // ATTENTION_PERCENT) and shipped in quota_meta, so it is read, never restated
@@ -245,17 +236,6 @@ export function qvAccounts(prov){
   return `<div class="qv-accts">${head}${order.map(a => qvAccount(a, ordinal.get(a), needsIdx)).join('')}</div>`;
 }
 
-// One account balance. Amounts are already strings (decimal precision is the
-// provider's, not ours), so they are printed verbatim.
-export function qvBalance(b){
-  const parts = [['total', b.total_balance], ['granted', b.granted_balance], ['topped up', b.topped_up_balance]]
-    .filter(([, v]) => v !== null && v !== undefined && v !== '');
-  const unit = b.currency ? `<span class="qv-cur">${esc(b.currency)}</span>` : '';
-  if (!parts.length) return '';
-  return `<div class="qv-bal">${unit}${parts.map(([l, v]) =>
-    `<span class="qv-amt"><b>${esc(v)}</b> <span class="muted">${esc(l)}</span></span>`).join('')}</div>`;
-}
-
 // The one-line answer for a provider: worst window, plan, callability.
 export function qvHead(pid, prov){
   const attention = qvAttention();
@@ -309,55 +289,6 @@ export function qvProviders(pdata){
   }).join('') + '</div>';
 }
 
-export function qvBalances(pdata){
-  const rows = Object.entries(pdata.providers || {})
-    .filter(([, prov]) => (prov.balances || []).length);
-  if (!rows.length) return '<div class="muted">No provider reports an account balance.</div>';
-  return rows.map(([pid, prov]) => `<div class="qv-balrow"><b>${esc(prov.label || pid)}</b>` +
-    prov.balances.map(qvBalance).join('') + '</div>').join('');
-}
-
-export function qvNotes(pdata){
-  const out = Object.entries(pdata.providers || {}).map(([pid, prov]) => {
-    const lines = prov.details || [];
-    if (!lines.length && !prov.unavailable_reason) return '';
-    return `<div class="qv-note"><b>${esc(prov.label || pid)}</b>` +
-      (prov.unavailable_reason ? `<div class="qv-why">${esc(prov.unavailable_reason)}</div>` : '') +
-      lines.map(d => `<div class="qv-detail">${esc(d)}</div>`).join('') + '</div>';
-  }).filter(Boolean);
-  const head = '<div class="rt-note muted">Free text is reproduced as the provider sent it, after credential-shaped ' +
-    'substrings were replaced with [REDACTED] on the server. Keys and tokens never reach this page.</div>';
-  return out.length ? head + out.join('') : head + '<div class="muted">No provider notes.</div>';
-}
-
-// Sub-page selection persists per browser; an unknown stored id falls back.
-export function qvPageGet(){
-  const key = 'hermes-dash-quota-page';
-  try {
-    const p = localStorage.getItem(key);
-    return QV_PAGES.some(([id]) => id === p) ? p : 'headroom';
-  } catch { return 'headroom'; }
-}
-
-export function qvPageSet(id){
-  if (!QV_PAGES.some(([p]) => p === id)) return;
-  try { localStorage.setItem('hermes-dash-quota-page', id); } catch { /* private mode */ }
-  renderQuotaView();
-}
-
-// Folded cards persist per browser, keyed "<profile>|<card>", exactly as the
-// Router tab does — folding one profile must not fold another.
-export function qvFolded(){
-  try { return new Set(JSON.parse(localStorage.getItem('hermes-dash-quota-folded') || '[]')); }
-  catch { return new Set(); }
-}
-
-export function qvSaveFold(key, open){
-  const s = qvFolded();
-  if (open) s.delete(key); else s.add(key);
-  try { localStorage.setItem('hermes-dash-quota-folded', JSON.stringify([...s])); } catch { /* private mode */ }
-}
-
 // The profile at a glance, above whichever sub-page is open: how many
 // providers, how many can take a call, how many are near a limit, and how many
 // keys are still usable. Counts only -- each tile is derived from the same
@@ -392,64 +323,28 @@ export function qvKpis(pdata){
 // One profile: a folding header (how many providers, how many near a limit,
 // when the hourly job last ran) and the current sub-page's card inside it.
 export function qvSection(name, pdata){
-  const folded = qvFolded();
-  const card = (id, title, sub, body) => {
-    const key = `${name}|${id}`;
-    return `<details class="card rt-card" data-qvfold="${escA(key)}"${folded.has(key) ? '' : ' open'}>` +
-      `<summary class="lbl">${esc(title)}${sub ? ` <span class="muted rt-lblsub">${esc(sub)}</span>` : ''}</summary>` +
-      `<div class="rt-cbody">${body}</div></details>`;
-  };
-  const PAGES = {
-    headroom: () => card('headroom', 'Provider headroom',
-      'share of each usage window consumed, worst first', qvProviders(pdata)),
-    balances: () => card('balances', 'Account balances', 'credit the provider reports', qvBalances(pdata)),
-    notes: () => card('notes', 'Provider notes', 'as sent, after scrubbing', qvNotes(pdata)),
-  };
-  const body = (PAGES[qvPageGet()] || PAGES.headroom)();
+  // Live keeps one card per profile: provider headroom, worst first. The Quota
+  // tab's sub-pages (balances, notes) and fold persistence went with the tab.
+  const body = '<details class="card rt-card" open>' +
+    '<summary class="lbl">Provider headroom <span class="muted rt-lblsub">share of each usage window consumed, worst first</span></summary>' +
+    `<div class="rt-cbody">${qvProviders(pdata)}</div></details>`;
   const provs = Object.values(pdata.providers || {});
   const n = provs.length;
   const near = provs.filter(p => p.attention).length;
-  // The badge must not lie. With figures, "all clear" is earned when nothing is
-  // near a limit. Without any provider data (uncached, or cached-but-empty) a
-  // green badge would read "plenty left" — it reads nothing yet: muted, and
-  // named for what is actually missing.
+  // The badge must not lie: "all clear" is earned when nothing is near a limit;
+  // without any provider data it reads "no figures", muted.
   const badge = near
     ? `<span class="rt-auth rt-warn">${near} near limit</span>`
     : n
       ? '<span class="rt-auth rt-ok">all clear</span>'
       : '<span class="rt-auth rt-mute">no figures</span>';
-  const pkey = `${name}|*`;
-  return `<details class="rt-profile" data-profile="${escA(name)}" data-qvfold="${escA(pkey)}"${folded.has(pkey) ? '' : ' open'}>
+  return `<details class="rt-profile" data-profile="${escA(name)}" open>
     <summary class="rt-phead"><h2>${esc(name)}</h2>
       ${badge}
       <span class="muted">${n ? `${n} provider${n === 1 ? '' : 's'}` : 'no providers cached'}${
         qvAttention() === null ? ' · threshold unknown' : ''}${
         pdata.cache_fetched_at ? ` · cached ${esc(rtAgo(Date.parse(pdata.cache_fetched_at) / 1000))}` : ''}</span>
-      <span class="rt-foldall"><button type="button" data-qvall="open">expand all</button><button type="button" data-qvall="close">collapse all</button></span>
     </summary>${qvKpis(pdata)}${body}</details>`;
-}
-
-// Home card stat: the current profile's answer, or the fleet's when the merge
-// is selected. Mirrors routerStat()'s shape. A selection with no cached data
-// must say so — "3 providers clear" for a profile the plugin never cached is a
-// reading invented from nothing.
-export function qvStat(){
-  const all = DATA.quota || {};
-  const meta = DATA.quota_meta || {};
-  const names = (current && current !== 'All' && all[current]) ? [current] : Object.keys(all);
-  if (!names.length) return 'No data';
-  const provs = [];
-  for (const n of names) provs.push(...Object.values((all[n] || {}).providers || {}));
-  if (!provs.length) {
-    return names.length === 1 ? 'not cached' : 'no cached profiles';
-  }
-  const near = provs.filter(p => p.attention).length;
-  const avail = provs.filter(p => !p.unavailable_reason).length;
-  if (names.length === 1) {
-    const n = provs.length;
-    return near ? `${near}/${n} near limit` : `${n} provider${n === 1 ? '' : 's'} clear`;
-  }
-  return `${(meta.summary && meta.summary.available) || avail}/${(meta.summary && meta.summary.providers) || provs.length} available`;
 }
 
 // Fleet overview, above the per-profile sections: the same four counts the
@@ -495,6 +390,8 @@ export function qvUncached(){
     'Hermes has run under it with the quota plugin installed.</div></div>';
 }
 
+// Simple quota summary for the Life view: KPI strip + compact provider list.
+// Not the full Quota page — just enough to see who is near a limit.
 // Themed tooltip for quota reset timestamps and chips (W13). Elements carry
 // data-qtip; one #qvtip .qtip element is placed through the shared tipPlace
 // helper from views.js, the same path as the timeline and hive tooltips.
@@ -516,46 +413,6 @@ export function qvTipWire(root){
   root.addEventListener('focusout', hide);
 }
 
-export function renderQuotaView(){
-  const el = $('quotaview');
-  if (!el) return;
-  const all = DATA.quota || {};
-  const meta = DATA.quota_meta || {};
-  const names = (current && all[current]) ? [current] : Object.keys(all).sort();
-  const sub = $('quotasub');
-  if (sub) {
-    sub.textContent = meta.collected_at
-      ? `refreshed hourly · last ${rtAgo(meta.collected_at)}` : 'refreshed hourly';
-  }
-  if (!names.length) {
-    renderEmpty(el, {icon: '\u2205', message: 'No quota data — the Hermes quota plugin has not cached any profile yet.'});
-    return;
-  }
-  const page = qvPageGet();
-  const strip = `<nav class="rt-pages" aria-label="Quota pages">${QV_PAGES.map(([id, label, tip]) => {
-    const on = id === page;
-    return `<button type="button" data-qvpage="${escA(id)}"${on ? ' aria-current="page"' : ''}` +
-      ` title="${escA(tip)}" class="rt-page${on ? ' rt-page-on' : ''}">${esc(label)}</button>`;
-  }).join('')}</nav>`;
-  // Sections only for profiles with figures; the plugin-uncached remainder
-  // collapses into one explainer card so the strip does not repeat it N times.
-  const drawn = names.filter(n => Object.keys((all[n] || {}).providers || {}).length);
-  el.innerHTML = qvFleet() + strip + drawn.map(n => qvSection(n, all[n])).join('') + qvUncached();
-  qvTipWire(el);
-  el.querySelectorAll('details[data-qvfold]').forEach(dt =>
-    dt.addEventListener('toggle', () => qvSaveFold(dt.dataset.qvfold, dt.open)));
-  el.querySelectorAll('[data-qvall]').forEach(b => b.addEventListener('click', ev => {
-    ev.preventDefault(); ev.stopPropagation();   // inside <summary>: must not fold the profile
-    const open = b.dataset.qvall === 'open';
-    b.closest('.rt-profile').querySelectorAll('details.rt-card').forEach(dt => {
-      dt.open = open; qvSaveFold(dt.dataset.qvfold, open);
-    });
-  }));
-  el.querySelectorAll('[data-qvpage]').forEach(b =>
-    b.addEventListener('click', () => qvPageSet(b.dataset.qvpage)));
-}
-// Simple quota summary for the Life view: KPI strip + compact provider list.
-// Not the full Quota page — just enough to see who is near a limit.
 export function renderLifeQuota(){
   const el = $('lifequotabody');
   const sub = $('lifequotasub');

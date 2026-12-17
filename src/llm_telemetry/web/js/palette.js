@@ -259,11 +259,11 @@ export const ago = s => s<60 ? s+'s' : s<3600 ? Math.round(s/60)+'m' : s<172800 
 // payload that feeds *it*, against that artifact's own cadence.
 //
 // Cadences live here, once, so no view re-guesses them. They must agree with
-// systemd/*.timer (probe 5s, build 60s, router/quota/rankings 1h) — the
+// systemd/*.timer (probe 5s, build 60s, router/quota 1h) — the
 // `llm-telemetry doctor` command reads the same numbers from the unit files.
 export const CADENCE = {
   dashboard: 60, live: 5, logs: 60, costs: 60, transcripts: 60,
-  probe: 5, router: 3600, quota: 3600, rankings: 6 * 3600,
+  probe: 5, router: 3600, quota: 3600,
 };
 // Past 1x the cadence a section is late; past 2x it is stale and gets greyed
 // with a hint rather than quietly showing yesterday's numbers.
@@ -286,7 +286,6 @@ export const FEEDER = {
   liveboard: 'llm-telemetry-probe.timer',
   dashboard: 'llm-telemetry-build.timer',
   costs: 'llm-telemetry-build.timer',
-  rankings: 'llm-telemetry-rankings.timer',
   router: 'llm-telemetry-router.timer',
   quota: 'llm-telemetry-quota.timer',
 };

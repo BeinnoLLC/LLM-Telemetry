@@ -74,19 +74,6 @@ setTimeout(()=>{
  chk(lm.every(e=>size(e)>=15),'live names >= 15px',`(${size(lm[0])}px)`);
  chk(lm.every(e=>!grey(col(e))),'live names coloured',`(${col(lm[0])})`);
 
- // 2. health grid
- view('Health');
- const hm=[...d.querySelectorAll('#healthgrid > div > div:first-child')];
- chk(hm.length>0,'health model names',`(${hm.length})`);
- chk(hm.every(e=>size(e)>=14),'health names >= 14px',`(${size(hm[0])}px)`);
- chk(hm.every(e=>!grey(col(e))),'health names coloured',`(${col(hm[0])})`);
-
- // 3. failure rows
- const fm=[...d.querySelectorAll('#faillist > div > span:nth-child(2)')];
- chk(fm.length>0,'failure model names',`(${fm.length})`);
- chk(fm.every(e=>size(e)>=13),'failure names >= 13px',`(${size(fm[0])}px)`);
- chk(fm.every(e=>!grey(col(e))),'failure names coloured',`(${col(fm[0])})`);
-
  // 4. detail table (the name span is the direct-child .font-semibold — the
  // provider mark (LST-262) may sit before it as an <svg> or a monogram span)
  view('Detail');
@@ -110,7 +97,7 @@ setTimeout(()=>{
 
  // 6. same model => same colour across ALL surfaces
  const seen={};
- [...lm,...hm,...fm,...tm,...dm].forEach(e=>{
+ [...lm,...tm,...dm].forEach(e=>{
    const n=e.textContent.trim(); if(!n) return;
    (seen[n]=seen[n]||new Set()).add(col(e));
  });
