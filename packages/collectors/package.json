@@ -15,7 +15,7 @@
     "parity": "node parity/dist/parity/cli.js"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.12",
     "eslint": "9.39.5",
     "typescript": "7.0.2",
     "typescript-eslint": "8.72.2",
