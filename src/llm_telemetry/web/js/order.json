@@ -427,6 +427,18 @@
     },
     {
       "mod": "quotaview",
+      "name": "QV_SPENT"
+    },
+    {
+      "mod": "quotaview",
+      "name": "qvKeyUsable"
+    },
+    {
+      "mod": "quotaview",
+      "name": "qvKeysUsable"
+    },
+    {
+      "mod": "quotaview",
       "name": "qvKpis"
     },
     {
@@ -444,6 +456,14 @@
     {
       "mod": "quotaview",
       "name": "qvUncached"
+    },
+    {
+      "mod": "quotaview",
+      "name": "qvTipEl"
+    },
+    {
+      "mod": "quotaview",
+      "name": "qvTipWire"
     },
     {
       "mod": "quotaview",
