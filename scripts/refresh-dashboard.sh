@@ -34,8 +34,8 @@ unset LLM_TELEMETRY_CONFIG LLM_TELEMETRY_NO_COLLECT   # personal config, real co
     "$PY" "$REPO/tests/test_pricing_coverage.py" 2>&1 | grep -v '^  OK' | tail -20
   fi
   # `dashboard` runs the analytics + router collectors itself and writes
-  # dashboard.html; `live` and `costs`/`rankings` refresh the payload files the
-  # in-app Prices/Rankings views consume (costs-data.json, rankings-data.json).
+  # dashboard.html; `live` and `costs` refreshes the payload files the
+  # in-app Prices view consumes (costs-data.json).
   # `logs` writes logs-data.json for the Logs view, fetched on demand (~1.3 MB
   # per profile, so it deliberately stays out of the HTML).
   "$CLI" dashboard
@@ -43,7 +43,6 @@ unset LLM_TELEMETRY_CONFIG LLM_TELEMETRY_NO_COLLECT   # personal config, real co
   "$CLI" live
   "$CLI" logs
   "$CLI" costs
-  "$CLI" rankings
   # The transcript modal (transcripts.json) and the session timeline
   # (sessions/<profile>/<id>.json) are fetched ON DEMAND by the page, so a
   # missing file is not an error the build can catch -- the modal just says

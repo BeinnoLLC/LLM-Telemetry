@@ -73,14 +73,6 @@ eq((await load({ DATA: { quota_meta: { attention_percent: -5 } } })).qvAttention
 eq((await load({ DATA: { quota_meta: { attention_percent: 'abc' } } })).qvAttention(), null, 'non-numeric threshold is treated as absent');
 eq((await load({ DATA: { quota_meta: { attention_percent: '75' } } })).qvAttention(), 75, 'numeric-string threshold parses');
 
-// ── QV_PAGES: the sub-page tabs, in order ───────────────────────────────────
-eq(D.QV_PAGES.length, 3, 'three quota sub-pages');
-eq(D.QV_PAGES.map(p => p[0]).join(','), 'headroom,balances,notes', 'page ids and order');
-eq(D.QV_PAGES.map(p => p[1]).join(','), 'Headroom,Balances,Notes', 'page labels');
-eq(D.QV_PAGES.map(p => p[2]).join('|'),
-  'Where each provider stands, worst first|Account credit reported by the provider|Provider messages, with secrets scrubbed',
-  'page subtitles');
-
 // ── qvLevel: mute / ok / warn / bad ─────────────────────────────────────────
 eq(D.qvLevel(null, 80), 'mute', 'no reading is mute, never ok');
 eq(D.qvLevel(50, null), 'warn', 'no threshold is warn, never ok');
@@ -125,18 +117,18 @@ has(D.qvBar(120, 80), 'aria-label="120% used"', 'over 100 keeps the true number 
 
 // ── qvWindow: one usage window row ──────────────────────────────────────────
 const win = D.qvWindow({ label: '5h', used_percent: 88.333333, reset_at: '2026-01-01T00:00:00Z' }, 80);
-has(win, '<div class="qv-win" data-level="bad" title="resets 2026-01-01T00:00:00Z">', 'row carries its level and the reset tip');
+has(win, '<div class="qv-win" data-level="bad" data-qtip="resets 2026-01-01T00:00:00Z">', 'row carries its level and the themed reset tip');
 has(win, '<span class="qv-wname">5h</span>', 'window name is the label');
 has(win, '<span class="qv-pct qv-bad">88.33%</span>', 'window percent is rounded');
-has(win, '<span class="muted qv-reset" title="2026-01-01T00:00:00Z">resets 2026-01-01T00:00:00Z</span>', 'reset line shown beside the reading');
+has(win, '<span class="muted qv-reset" data-qtip="resets 2026-01-01T00:00:00Z">resets 2026-01-01T00:00:00Z</span>', 'reset line shown with the themed tip');
 const win0 = D.qvWindow({}, 80);
 has(win0, 'data-level="mute"', 'unmeasured window is mute');
 has(win0, '<span class="qv-wname">window</span>', 'unlabelled window defaults to "window"');
 has(win0, '<span class="qv-pct qv-mute">—</span>', 'missing reading renders an em dash');
 lacks(win0, 'qv-reset', 'no reset line without a reset_at');
-lacks(win0, ' title=', 'no row tip without a reset_at');
+lacks(win0, 'data-qtip', 'no row tip without a reset_at');
 const winE = D.qvWindow({ label: '<x>', reset_at: 'a"b<c' }, 80);
-has(winE, 'title="a&quot;b&lt;c"', 'reset_at escaped in the attribute');
+has(winE, 'data-qtip="resets a&quot;b&lt;c"', 'reset_at escaped in the tip attribute');
 has(winE, '>resets a"b&lt;c</span>', 'reset_at escaped in the text (quote kept)');
 has(winE, '<span class="qv-wname">&lt;x&gt;</span>', 'window label escaped in the text');
 
@@ -249,19 +241,6 @@ const unk = A.qvAccounts({ accounts: [{ label: 'u', status: 'weird' }, { label: 
 has(unk, '<div class="qv-keysum">2 keys · <b>1 spent</b></div>', 'only dead/exhausted count as spent');
 ok(unk.indexOf('>d</b>') < unk.indexOf('>u</b>'), 'unknown status sorts after known-bad');
 
-// ── qvBalance: one provider's credit ────────────────────────────────────────
-eq(D.qvBalance({}), '', 'no amounts -> empty');
-eq(D.qvBalance({ total_balance: '', granted_balance: null }), '', 'blank and null amounts are filtered out');
-eq(D.qvBalance({ total_balance: '10.50' }),
-  '<div class="qv-bal"><span class="qv-amt"><b>10.50</b> <span class="muted">total</span></span></div>',
-  'total with no currency unit');
-has(D.qvBalance({ currency: 'USD', granted_balance: '5' }), '<span class="qv-cur">USD</span>', 'currency unit shown');
-has(D.qvBalance({ currency: 'USD', granted_balance: '5' }), '<b>5</b> <span class="muted">granted</span>', 'granted amount labelled');
-has(D.qvBalance({ total_balance: 0 }), '<b>0</b>', 'zero is a reported amount, kept');
-has(D.qvBalance({ total_balance: '9', granted_balance: '1', topped_up_balance: '2' }), '<span class="muted">topped up</span>', 'topped-up amount labelled');
-eq(count(D.qvBalance({ total_balance: '9', granted_balance: '1', topped_up_balance: '2' }), 'qv-amt'), 3, 'three amounts rendered');
-has(D.qvBalance({ currency: '<U>', total_balance: 'a<b' }), '<span class="qv-cur">&lt;U&gt;</span>', 'currency escaped');
-has(D.qvBalance({ currency: '<U>', total_balance: 'a<b' }), '<b>a&lt;b</b>', 'amount escaped');
 
 // ── qvHead: provider identity row ───────────────────────────────────────────
 const hd = A.qvHead('anthropic', { label: 'Anthropic', max_used_percent: 65, api_calls_available: true, plan: 'pro' });
@@ -308,30 +287,7 @@ has(wins, '<div class="qv-wins">', 'windows container present');
 has(wins, '<span class="qv-wname">5h</span>', 'window rendered inside the card');
 lacks(wins, 'qv-keysum', 'no key summary when the cache reports no per-key records');
 
-// ── qvBalances: the balances sub-page ───────────────────────────────────────
-eq(D.qvBalances({}), '<div class="muted">No provider reports an account balance.</div>', 'no balances -> message');
-eq(D.qvBalances({ providers: { a: { balances: [] } } }), '<div class="muted">No provider reports an account balance.</div>', 'empty balance lists are filtered out');
-const bals = D.qvBalances({ providers: { a: { label: 'A', balances: [{ total_balance: '1', currency: 'USD' }] }, b: { label: 'B' } } });
-has(bals, '<div class="qv-balrow"><b>A</b>', 'balance row labelled by provider');
-has(bals, '<span class="qv-cur">USD</span>', 'balance rendered inside the row');
-lacks(bals, '<b>B</b>', 'provider without balances is omitted');
-has(D.qvBalances({ providers: { 'x"y': { balances: [{ total_balance: '1' }] } } }), '<b>x"y</b>', 'label falls back to the provider id');
 
-// ── qvNotes: the notes sub-page, plus the scrub notice ──────────────────────
-const noteHead = '<div class="rt-note muted">Free text is reproduced as the provider sent it, after credential-shaped substrings were replaced with [REDACTED] on the server. Keys and tokens never reach this page.</div>';
-eq(D.qvNotes({}), noteHead + '<div class="muted">No provider notes.</div>', 'no notes -> notice plus empty message');
-const notes = D.qvNotes({ providers: {
-  a: { label: 'A', details: ['first note', 'second'] },
-  b: { label: 'B' },
-  c: { label: 'C', unavailable_reason: 'down' },
-} });
-has(notes, '<div class="qv-note"><b>A</b><div class="qv-detail">first note</div><div class="qv-detail">second</div></div>', 'details listed in order');
-has(notes, '<div class="qv-note"><b>C</b><div class="qv-why">down</div></div>', 'unavailable reason becomes a note');
-lacks(notes, '<b>B</b>', 'provider with neither details nor reason is omitted');
-has(notes, noteHead, 'scrub notice always present');
-lacks(D.qvNotes({ providers: { a: { details: ['ok'] } } }), 'No provider notes.', 'empty message dropped once notes exist');
-has(D.qvNotes({ providers: { a: { details: ['<b>x</b>'] } } }), '<div class="qv-detail">&lt;b&gt;x&lt;/b&gt;</div>', 'detail text escaped');
-has(D.qvNotes({ providers: { a: { unavailable_reason: 'a"b' } } }), '<div class="qv-why">a"b</div>', 'reason text keeps a plain quote');
 
 // ── persistence: localStorage is read at call time, so swap the global ──────
 const savedLS = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -342,39 +298,6 @@ const fakeLS = (store = {}) => ({
 });
 const setLS = (v) => Object.defineProperty(globalThis, 'localStorage', { value: v, configurable: true, writable: true });
 try {
-  setLS(fakeLS({ 'hermes-dash-quota-page': 'balances' }));
-  eq(D.qvPageGet(), 'balances', 'stored page is restored');
-  globalThis.localStorage.store['hermes-dash-quota-page'] = 'bogus';
-  eq(D.qvPageGet(), 'headroom', 'unknown stored page falls back to headroom');
-  setLS({ getItem() { throw new Error('private mode'); } });
-  eq(D.qvPageGet(), 'headroom', 'storage that throws falls back to headroom');
-
-  const ls2 = fakeLS();
-  setLS(ls2);
-  D.qvPageSet('notes');
-  eq(ls2.store['hermes-dash-quota-page'], 'notes', 'qvPageSet stores a known page');
-  D.qvPageSet('bogus');
-  eq(ls2.store['hermes-dash-quota-page'], 'notes', 'qvPageSet ignores an unknown page');
-
-  const ls3 = fakeLS();
-  setLS(ls3);
-  D.qvSaveFold('p1|headroom', false);
-  D.qvSaveFold('p2|headroom', false);
-  eq([...D.qvFolded()].sort().join(','), 'p1|headroom,p2|headroom', 'fold state is keyed profile|card');
-  D.qvSaveFold('p1|headroom', true);
-  eq([...D.qvFolded()].join(','), 'p2|headroom', 'reopening removes only that key');
-  ls3.store['hermes-dash-quota-folded'] = '{not json';
-  eq([...D.qvFolded()].length, 0, 'corrupt fold state -> nothing folded');
-  setLS({ getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } });
-  eq([...D.qvFolded()].length, 0, 'storage that throws -> nothing folded');
-  let foldThrew = false;
-  try { D.qvSaveFold('k', false); } catch { foldThrew = true; }
-  eq(foldThrew, false, 'qvSaveFold swallows a storage write failure');
-
-  delete globalThis.localStorage;
-  eq([...D.qvFolded()].length, 0, 'no storage at all -> nothing folded');
-  eq(D.qvPageGet(), 'headroom', 'no storage at all -> headroom');
-
   // ── qvKpis: the four summary tiles ────────────────────────────────────────
   eq(D.qvKpis({}), '', 'no providers -> no tiles');
   eq(D.qvKpis({ providers: {} }), '', 'empty provider map -> no tiles');
@@ -395,17 +318,15 @@ try {
   // ── qvSection: one profile's <details> block ──────────────────────────────
   setLS(fakeLS());
   const sec = D.qvSection('alpha', { providers: { p: {} } });
-  has(sec, '<details class="rt-profile" data-profile="alpha" data-qvfold="alpha|*" open>', 'profile block open by default');
+  has(sec, '<details class="rt-profile" data-profile="alpha" open>', 'profile block open by default');
   has(sec, '<h2>alpha</h2>', 'profile name heading');
   has(sec, '<span class="rt-auth rt-ok">all clear</span>', 'all-clear badge when nothing is near');
   has(sec, '1 provider', 'provider count, singular');
   has(sec, ' · threshold unknown', 'threshold-unknown note when no attention_percent');
   has(sec, 'Provider headroom', 'headroom card title');
   has(sec, 'share of each usage window consumed, worst first', 'headroom card subtitle');
-  has(sec, 'data-qvfold="alpha|headroom" open>', 'headroom card open by default');
+  has(sec, '<details class="card rt-card" open>', 'headroom card open by default');
   has(sec, '<div class="rt-cbody">', 'card body wrapper');
-  has(sec, '<button type="button" data-qvall="open">expand all</button>', 'expand-all control');
-  has(sec, '<button type="button" data-qvall="close">collapse all</button>', 'collapse-all control');
   has(D.qvSection('beta', { providers: { p: {}, q: {} } }), '2 providers', 'provider count, plural');
 
   const secNear = A.qvSection('beta', { providers: { p: { attention: true }, q: { attention: true } } });
@@ -414,45 +335,7 @@ try {
 
   has(A.qvSection('gamma', { providers: { p: {} }, cache_fetched_at: '2026-01-01T00:00:00Z' }), ' · cached AGO', 'cache age appended when stamped');
 
-  setLS(fakeLS({ 'hermes-dash-quota-folded': JSON.stringify(['alpha|*', 'alpha|headroom']) }));
-  const secFold = D.qvSection('alpha', { providers: { p: {} } });
-  has(secFold, 'data-qvfold="alpha|*">', 'a folded profile renders collapsed');
-  has(secFold, 'data-qvfold="alpha|headroom">', 'a folded card renders collapsed');
-  lacks(secFold, 'data-qvfold="alpha|*" open>', 'folded profile carries no open attribute');
 
-  const lsP = fakeLS({ 'hermes-dash-quota-page': 'balances' });
-  setLS(lsP);
-  const secB = D.qvSection('alpha', { providers: { p: {} } });
-  has(secB, 'Account balances', 'balances sub-page selected from storage');
-  has(secB, 'credit the provider reports', 'balances card subtitle');
-  lacks(secB, 'Provider headroom', 'headroom card not rendered on the balances page');
-  lsP.store['hermes-dash-quota-page'] = 'notes';
-  has(D.qvSection('alpha', { providers: { p: {} } }), 'Provider notes', 'notes sub-page selected from storage');
-  has(D.qvSection('alpha', { providers: { p: {} } }), 'as sent, after scrubbing', 'notes card subtitle');
-
-  // ── qvStat: the one-line summary ──────────────────────────────────────────
-  eq(D.qvStat(), 'No data', 'no quota payload at all');
-  eq((await load({ current: 'p1', DATA: { quota: { p1: { providers: { a: {}, b: { attention: true } } } } } })).qvStat(),
-    '1/2 near limit', 'single profile counts its near-limit providers');
-  eq((await load({ current: 'p1', DATA: { quota: { p1: { providers: { a: {} } } } } })).qvStat(),
-    '1 provider clear', 'single clear provider, singular');
-  eq((await load({ current: 'p1', DATA: { quota: { p1: { providers: { a: {}, b: {} } } } } })).qvStat(),
-    '2 providers clear', 'two clear providers, plural');
-  eq((await load({ current: 'missing', DATA: { quota: { p1: { providers: { a: {} } } } } })).qvStat(),
-    '1 provider clear', 'unknown current profile falls back to the whole cache');
-  eq((await load({ current: 'All', DATA: { quota: {
-    p1: { providers: { a: {} } },
-    p2: { providers: { b: { unavailable_reason: 'x' } } },
-  } } })).qvStat(), '1/2 available', 'fleet view counts availability across profiles');
-  eq((await load({ current: 'All', DATA: {
-    quota: { p1: { providers: { a: {} } }, p2: { providers: { b: {} } } },
-    quota_meta: { summary: { available: 5, providers: 9 } },
-  } })).qvStat(), '5/9 available', 'fleet view prefers the collector summary when present');
-  eq((await load({ current: 'p1', DATA: { quota: { p1: { note: 'no-quota-cache' } } } })).qvStat(),
-    'not cached', 'a selected uncached profile says so, never "providers clear"');
-  eq((await load({ current: 'All', DATA: { quota: {
-    p1: { note: 'no-quota-cache' }, p2: { note: 'no-quota-cache' },
-  } } })).qvStat(), 'no cached profiles', 'fleet of only-uncached profiles says so');
 
   // ── qvFleet: the tab-scope overview strip (#152) ──────────────────────────
   eq((await load({ DATA: {} })).qvFleet(), '', 'no quota payload -> no fleet strip');
@@ -501,34 +384,6 @@ try {
   has(un, 'one cache per profile home', 'explainer states the mechanism');
   has(un, 'Hermes has run under it with the quota plugin installed', 'explainer names what fills the cache');
 
-  // ── renderQuotaView ───────────────────────────────────────────────────────
-  const qvEl = { innerHTML: '', querySelectorAll: () => [] };
-  const subEl = { textContent: '' };
-  const Rv = await load({ $: (id) => (id === 'quotaview' ? qvEl : id === 'quotasub' ? subEl : null), DATA: {} });
-  setLS(fakeLS());
-  Rv.renderQuotaView();
-  eq(qvEl.innerHTML,
-    '<div class="state-empty"><div class="state-icon">∅</div><p class="state-msg">' +
-    'No quota data — the Hermes quota plugin has not cached any profile yet.</p></div>',
-    'empty quota renders the single message card');
-  eq(subEl.textContent, 'refreshed hourly', 'sub line without a collected_at stamp');
-
-  const qvEl2 = { innerHTML: '', querySelectorAll: () => [] };
-  const subEl2 = { textContent: '' };
-  const Rv2 = await load({
-    $: (id) => (id === 'quotaview' ? qvEl2 : id === 'quotasub' ? subEl2 : null),
-    DATA: { quota_meta: { collected_at: 1 }, quota: { p1: { providers: { p: {} } } } },
-  });
-  setLS(fakeLS());
-  Rv2.renderQuotaView();
-  eq(subEl2.textContent, 'refreshed hourly · last AGO', 'sub line shows the cache age when stamped');
-  has(qvEl2.innerHTML, '<nav class="rt-pages" aria-label="Quota pages">', 'page strip rendered');
-  has(qvEl2.innerHTML, '<button type="button" data-qvpage="headroom" aria-current="page"', 'active page marked current');
-  has(qvEl2.innerHTML, 'class="rt-page rt-page-on"', 'active page class applied');
-  has(qvEl2.innerHTML, '<button type="button" data-qvpage="balances"', 'inactive page button present');
-  lacks(qvEl2.innerHTML, 'data-qvpage="balances" aria-current', 'only the active page is current');
-  has(qvEl2.innerHTML, 'data-profile="p1"', 'a section is rendered per cached profile');
-  has(qvEl2.innerHTML, 'Provider headroom', 'active sub-page body rendered inside the section');
 } finally {
   if (savedLS) Object.defineProperty(globalThis, 'localStorage', savedLS);
   else delete globalThis.localStorage;

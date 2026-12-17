@@ -32,8 +32,6 @@ chk(/\.frow \.fmodel\{[^}]*overflow-wrap:anywhere/.test(block), 'failure row mod
 
 // Desktop (outside the mobile block) must keep the original fixed-width
 // single-line layout — this is an ADDITIVE mobile override, not a rewrite.
-chk(/\.hname\{width:172px/.test(dash) || /width:172px/.test(dash), 'desktop health-row name column still exists at its original fixed width outside the mobile override');
-chk(/\.hrate\{width:52px/.test(dash) || /width:52px/.test(dash), 'desktop health-row rate column still exists at its original width');
 
 // ---- Prices view (in-app rates table): sticky first column + fade edge ----
 chk(/\.pv-wrap\{[^}]*position:relative/.test(css), 'rates table wrapper is positioned for the sticky column (.pv-wrap)');

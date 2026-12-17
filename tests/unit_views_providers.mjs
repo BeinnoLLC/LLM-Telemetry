@@ -800,23 +800,18 @@ const D2 = await load();
 
   D2.renderHome((d) => d !== '2026-09-01');
   const h = e.homecards.innerHTML;
-  eq(count(h, 'data-gohome='), 11, 'renderHome: nine stat cards plus bandwidth are clickable');
-  has(h, '<a class="card xcard homecard" href="#/flow" rel="noopener noreferrer" data-gohome="Flow"',
+  eq(count(h, 'data-gohome='), 7, 'renderHome: five stat cards plus bandwidth and models are clickable');
+  has(h, '<a class="card xcard homecard" href="#/life" rel="noopener noreferrer" data-gohome="Life"',
     'renderHome: cards are real links (LST-178: compact strip, rel ships)');
-  eq(count(h, 'rel="noopener noreferrer"'), 11, 'renderHome: rel="noopener noreferrer" on every card');
+  eq(count(h, 'rel="noopener noreferrer"'), 7, 'renderHome: rel="noopener noreferrer" on every card');
   // #173: Home IS the live board, so there is no card pointing at itself.
   ok(!h.includes('data-gohome="Live"'), 'renderHome: no self-referential Live card');
-  has(h, '<span class="xp-title">Flow</span>', 'renderHome: the Flow card is labelled');
+  has(h, '<span class="xp-title">Live</span>', 'renderHome: the Live card is labelled');
   has(h, '<span class="hc-stat">2 models</span>', 'renderHome: distinct short model names of in-range rows');
   has(h, '<span class="hc-stat">5 calls</span>', 'renderHome: calls summed over in-range rows');
   has(h, '<span class="hc-stat">$4.00</span>', 'renderHome: market value to two decimals');
-  has(h, '<span class="hc-stat">90.0% \u00B7 1 recent</span>', 'renderHome: success rate plus recent failures');
   has(h, '<span class="hc-stat">2 rows</span>', 'renderHome: detail row count');
-  has(h, '<span class="hc-stat">proj-A \u00B7 25% unattributed</span>',
-    'renderHome: top project and unattributed share, both derived from the in-range rows');
   has(h, '<span class="hc-stat">$0.12 / kWh</span>', 'renderHome: tariff from POWER');
-  has(h, '<span class="hc-stat">RS</span>', 'renderHome: router card delegates to routerStat');
-  has(h, '<span class="hc-stat">QS</span>', 'renderHome: quota card delegates to qvStat');
   has(h, '>Bandwidth (est.)</span>', 'renderHome: bandwidth card is explicitly an estimate');
   has(h, 'href="#/usage"', 'renderHome: bandwidth deep-links into usage');
   // UI pass A (a165e2a) deliberately retired "Price sheet" and the
@@ -827,7 +822,7 @@ const D2 = await load();
   has(h, '<span class="hc-stat"><span class="bwup">\u2191 150 B</span>',
     'renderHome: up bytes are live+LAN and labelled as estimated');
   has(h, '<span class="bwdown">\u2193 15 B</span>', 'renderHome: down bytes are live+LAN');
-  eq(count(h, 'data-gohome='), 11, 'renderHome: every card names its destination view');
+  eq(count(h, 'data-gohome='), 7, 'renderHome: every card names its destination view');
   eq(count(h, 'data-gohome="Detail"'), 1, 'renderHome: destination views keep their display capitalisation');
 
   D2.renderHome((d) => d === '2026-10-01');
@@ -839,7 +834,6 @@ const D2 = await load();
   p1.live = ['s1', 's2'];
   p1.failures_recent = [{}, {}];
   D2.renderHome();
-  has(e.homecards.innerHTML, '<span class="hc-stat">90.0% \u00B7 2 recent</span>', 'renderHome: plural recent failures');
   has(e.homecards.innerHTML, '<span class="hc-stat">3 rows</span>', 'renderHome: no filter -> every row counted');
 
   DATA.profiles.p1 = {};
@@ -848,10 +842,6 @@ const D2 = await load();
   has(e.homecards.innerHTML, '<span class="hc-stat">0 calls</span>', 'renderHome: zero calls');
   has(e.homecards.innerHTML, '<span class="hc-stat">$0.00</span>', 'renderHome: zero cost');
   has(e.homecards.innerHTML, '<span class="hc-stat">0 rows</span>', 'renderHome: zero rows');
-  has(e.homecards.innerHTML, '<span class="hc-stat">\u2014</span>',
-    'renderHome: no health samples -> an em dash, never NaN%');
-  has(e.homecards.innerHTML, '<span class="hc-stat">No data</span>',
-    'renderHome: no spend -> No data instead of a bogus top project');
   has(e.homecards.innerHTML, '<span class="hc-stat"><span class="bwup">\u2191 0 B</span>', 'renderHome: zero bytes');
   DATA.profiles.p1 = p1;
 

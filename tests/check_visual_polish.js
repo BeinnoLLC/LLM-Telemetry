@@ -19,8 +19,6 @@ chk(/const emptyHTML = \(icon, msg, hint\) =>/.test(html),
     'a single shared emptyHTML() builder exists for empty-state markup');
 chk(/box\.innerHTML = emptyHTML\('○', 'Nothing running right now\.'/.test(html),
     'the Live view\'s "nothing running" state uses the shared empty-state pattern (icon + message + hint), not bare muted text');
-chk(/fl\.innerHTML = !groups\.length\s*\n\s*\? emptyHTML\('✓',/.test(html),
-    'the failures panel\'s empty state uses the shared pattern too, and varies its hint when a filter is the reason for the empty view');
 chk(/\.empty\{display:flex;flex-direction:column;align-items:center;justify-content:center/.test(html),
     'the .empty/.e-ico/.e-msg/.e-hint CSS (previously dead, unused by any markup) now backs real empty states');
 

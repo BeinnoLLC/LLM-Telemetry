@@ -11,8 +11,6 @@ import time
 SOURCES = {
     "prices": {"file": "pricing-cache.json", "env": "LLM_TELEMETRY_STALE_PRICES_H",
                "default_h": 24.0, "timer": "llm-telemetry-prices.timer", "cadence_s": 24 * 3600},
-    "rankings": {"file": "rankings-data.json", "env": "LLM_TELEMETRY_STALE_RANKINGS_H",
-                 "default_h": 12.0, "timer": "llm-telemetry-rankings.timer", "cadence_s": 6 * 3600},
     "router": {"file": "router-data.json", "env": "LLM_TELEMETRY_STALE_ROUTER_H",
                "default_h": 3.0, "timer": "llm-telemetry-router.timer", "cadence_s": 3600},
     "quota": {"file": "quota-data.json", "env": "LLM_TELEMETRY_STALE_QUOTA_H",
@@ -69,8 +67,6 @@ def _error(payload):
 def _stamp(name, payload, utc=False):
     if name == "prices":
         return _ts(payload.get("fetched_at"), utc=utc) or _ts(payload.get("fetched"), utc=utc)
-    if name == "rankings":
-        return _ts(payload.get("fetched_at"), utc=utc)
     if name == "analytics":
         return _ts(payload.get("generated"), utc=utc)
     return _ts(payload.get("collected_at"), utc=utc)

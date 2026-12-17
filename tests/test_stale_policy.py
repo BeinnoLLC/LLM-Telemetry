@@ -37,25 +37,24 @@ def _reports(tmp_path, price_age_h=1, rank_age_h=1, router_age_h=0.1, quota_age_
 def test_fresh_sources_not_stale(tmp_path):
     d, now = _reports(tmp_path)
     out = S.compute(d, now=now, env={})
-    assert set(out) == {"prices", "rankings", "router", "quota", "analytics"}
+    assert set(out) == {"prices", "router", "quota", "analytics"}
     assert not any(r["stale"] for r in out.values())
-    assert out["prices"]["policy_s"] == 24 * H and out["rankings"]["policy_s"] == 12 * H
+    assert out["prices"]["policy_s"] == 24 * H and out["router"]["policy_s"] == 3 * H
 
 
 def test_default_policies_flag_old_sources(tmp_path):
     d, now = _reports(tmp_path, price_age_h=25, rank_age_h=13, rank_error="HTTP 503")
     out = S.compute(d, now=now, env={})
-    assert out["prices"]["stale"] and out["rankings"]["stale"]
-    assert out["rankings"]["last_error"] == "HTTP 503"
+    assert out["prices"]["stale"]
     assert out["prices"]["age_s"] == 25 * H
 
 
 def test_env_knobs_override_and_bad_values_fall_back(tmp_path):
     d, now = _reports(tmp_path, price_age_h=25)
-    env = {"LLM_TELEMETRY_STALE_PRICES_H": "48", "LLM_TELEMETRY_STALE_RANKINGS_H": "junk"}
+    env = {"LLM_TELEMETRY_STALE_PRICES_H": "48", "LLM_TELEMETRY_STALE_ROUTER_H": "junk"}
     out = S.compute(d, now=now, env=env)
     assert out["prices"]["policy_s"] == 48 * H and not out["prices"]["stale"]
-    assert out["rankings"]["policy_s"] == 12 * H
+    assert out["router"]["policy_s"] == 3 * H
 
 
 def test_missing_artifact_is_unknown_not_stale(tmp_path):

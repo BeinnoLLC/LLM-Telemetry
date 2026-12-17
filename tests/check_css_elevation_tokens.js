@@ -51,7 +51,7 @@ function parseElevation(part){
 }
 
 const offenders=[];
-for(const f of ['dashboard.css','hive.css','utilities.css']){
+for(const f of ['dashboard.css','utilities.css']){
   const src = fs.readFileSync(path.join(CSS_DIR,f),'utf8');
   for(const r of parseRules(src)){
     const bsMatch = r.decls.match(/box-shadow\s*:\s*[^;]+/g);
@@ -97,7 +97,7 @@ for(const [sel,tok] of checks){
 }
 
 let totalBS = 0;
-for(const f of ['dashboard.css','hive.css','utilities.css']){
+for(const f of ['dashboard.css','utilities.css']){
   const s = fs.readFileSync(path.join(CSS_DIR,f),'utf8');
   totalBS += (s.match(/box-shadow:/g)||[]).length;
 }

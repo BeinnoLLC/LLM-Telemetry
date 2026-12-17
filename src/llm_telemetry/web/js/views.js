@@ -4,23 +4,18 @@
  * own container and reads the profile payload.
  */
 import {
-  $, AC, AGE_CUTS, buildCuts, BD, MU, PAL, ago, colorOf, costCell, emptyHTML, esc, escA, fade, fmt, fmtB, ic, icon, money, short, stampFreshness, trapFocus, trapTab,
+  $, AC, AGE_CUTS, buildCuts, BD, MU, PAL, ago, colorOf, costCell, esc, escA, fade, fmt, fmtB, ic, icon, money, short, stampFreshness, trapFocus, trapTab,
 } from './palette.js';
-import { TABLE_SORT, enhanceTable, sortValues } from './table.js';
-import { renderSkeleton, renderEmpty, renderError } from './state.js';
-import {
-  PROJ_WEIGHT, PROJ_WEIGHT_LABELS, agg, charts, ctxSpark, current, mk, noLeg, olBar, projDistNormalized, projTrendStacked, sparkSvg, weightValue,
-} from './charts.js';
-import { flowControls, renderFlow } from './flow.js';
-import { attachZoom } from './zoom.js';
+import { enhanceTable } from './table.js';
+import { renderSkeleton, renderEmpty } from './state.js';
+import { agg, charts, ctxSpark, current, mk, noLeg, olBar, sparkSvg } from './charts.js';
 import { kindLogo, meterStat, renderLive, statHtml } from './live.js';
-import { renderRouterView, routerStat, RT_SVG, RT_LOGO, rtColor } from './routerview.js';
-import { renderQuotaView, qvStat, renderLifeQuota } from './quotaview.js';
+import { RT_SVG, RT_LOGO, rtColor } from './routerview.js';
+import { renderLifeQuota } from './quotaview.js';
 import {
-  HOUR_RANGE, MODEL_FILTER, POWER, PROJECT_FILTER, PROVIDER_FILTER, clearCrossFilters, hourRowsFor,
-  hydrateViewParams, pickView, setCrossFilter, setHash, setViewParam, view,
+  HOUR_RANGE, MODEL_FILTER, POWER, PROJECT_FILTER, PROVIDER_FILTER, clearCrossFilters, hourRowsFor, pickView, setCrossFilter, setHash, view,
 } from './router.js';
-import { COSTS_DATA, DATA, LOCAL_HOSTS, RANKINGS_DATA, SCHEMA_VERSION, css } from './main.js';
+import { COSTS_DATA, DATA, LOCAL_HOSTS, SCHEMA_VERSION, css } from './main.js';
 
 export function schemaProblem(payload, name){
   if (!payload || typeof payload !== 'object') return `${name}: not a JSON object`;
@@ -56,17 +51,15 @@ export function showSchemaError(msg){
   }
 }
 {
-  // RANKINGS_DATA/COSTS_DATA (#189/#192): collected separately from DATA, so they
-  // carry their own schema_version and need their own guard — a stale rankings or
+  // COSTS_DATA (#192): collected separately from DATA, so it
+  // carries its own schema_version and needs its own guard — a stale
   // pricing cache must not silently render as empty/wrong-shaped rows. An empty {}
   // (collector never ran / file missing) is NOT a schema mismatch: build_dashboard.py
   // falls back to {} on a missing file and the views' own "unavailable" states
   // already handle that gracefully — only a non-empty payload lacking/mismatching
   // schema_version is a real stale-payload error here.
   const isEmpty = (p) => !p || typeof p !== 'object' || Object.keys(p).length === 0;
-  const badR = isEmpty(RANKINGS_DATA) ? '' : schemaProblem(RANKINGS_DATA, 'rankings-data.json');
-  const badC = isEmpty(COSTS_DATA) ? '' : schemaProblem(COSTS_DATA, 'costs-data.json');
-  const bad = badR || badC;
+  const bad = isEmpty(COSTS_DATA) ? '' : schemaProblem(COSTS_DATA, 'costs-data.json');
   if (bad) {
     const go = () => { showSchemaError(bad); const b = document.getElementById('boot'); if (b) b.remove(); };
     if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
@@ -720,28 +713,14 @@ export function render(){
   // Live data is independent of the date filter — render it before the early
   // return, so an empty range never blanks the Live tab.
   renderLive();
-  renderHealth(rows);
-  renderStalePolicy();
-  renderDeleg();
   renderHome(inR);
   renderXfer(rows);
   renderHeatmap(p.heatmap);
   renderSessionsTree(p.sessions_tree);
   renderContext(p.context);
-  // Flow graph before the empty-rows early return below, so switching to an
-  // empty date range clears the graph instead of leaving a stale one on screen.
-  flowControls();
-  if (view === 'Flow') renderFlow(rows);
-  // Router tab (#130) reads DATA.router, not the ledger rows, so it renders
-  // before the empty-range return too.
-  if (view === 'Router') renderRouterView();
-  if (view === 'Orchestration') renderOrchestration();
-  if (view === 'Kanban') renderKanban();
-  // Quota tab (#115) also reads its own payload (DATA.quota), not the ledger.
-  if (view === 'Quota') renderQuotaView();
+  // Live keeps its provider-headroom strip (DATA.quota), not the ledger.
   if (view === 'Life') renderLifeQuota();
   if (view === 'Prices') renderPrices();
-  if (view === 'Rankings') renderRankings();
 
   // Before the empty-range return: a range with no ledger rows must say so,
   // not keep showing the previous range's numbers.
@@ -752,16 +731,6 @@ export function render(){
   renderAttribution(p.attribution);
   renderProjects(dateRows, null, null);
   renderRepoBranch(p.repo_branch);
-  renderProjectMatrix(dateRows);
-  renderProjectDistribution(dateRows);
-  renderProjectTrend(dateRows);
-  if ($('projweightnote')){
-    const wl = PROJ_WEIGHT_LABELS[PROJ_WEIGHT];
-    $('projweightnote').textContent = `Showing ${wl.axis.toLowerCase()}. `
-      + (PROJ_WEIGHT === 'sessions'
-        ? 'Sessions weighting is the mode most likely to show a large Unattributed share — that is expected and not hidden.'
-        : '');
-  }
 
   if(!rows.length){
     // P4-09 (#46): an explicit empty state when a filter is why there are no
@@ -1045,51 +1014,16 @@ export function renderHome(inR){
   const upB = sum(r => (+r.up_bytes || 0) + (+r.lan_up_bytes || 0));
   const downB = sum(r => (+r.down_bytes || 0) + (+r.lan_down_bytes || 0));
 
-  // Health: the payload carries a list of per-day entries, so derive the rate
-  // rather than assuming a precomputed field exists.
-  const hl = Array.isArray(p.health) ? p.health : [];
-  const hOk = hl.reduce((a, h) => a + (+h.ok || 0), 0);
-  const hTot = hl.reduce((a, h) => a + (+h.ok || 0) + (+h.fail || 0), 0);
-  const okPct = hTot ? (hOk / hTot * 100).toFixed(1) + '%' : '\u2014';
-  const fails = (p.failures_recent || []).length;
-
-  // P4-11 (#48): top project by spend + unattributed share, both derived
-  // from the SAME date-scoped rows every other home card uses — no
-  // hardcoded project name.
-  const projSpend = new Map();
-  rows.forEach(r => {
-    const proj = r.project || 'Unattributed';
-    projSpend.set(proj, (projSpend.get(proj) || 0) + (+r.act || +r.est || 0));
-  });
-  const totalSpend = [...projSpend.values()].reduce((a, b) => a + b, 0);
-  const unattrSpend = projSpend.get('Unattributed') || 0;
-  const topProject = [...projSpend.entries()]
-    .filter(([k]) => k !== 'Unattributed')
-    .sort((a, b) => b[1] - a[1])[0];
-  const unattrPct = totalSpend > 0 ? (100 * unattrSpend / totalSpend).toFixed(0) + '%' : '\u2014';
-  const projStat = topProject
-    ? `${esc(topProject[0])} \u00b7 ${unattrPct} unattributed`
-    : (totalSpend > 0 ? `${unattrPct} unattributed` : 'No data');
-
   // LST-179: single data table of homecards (title/value/blurb/route) instead
   // of positional tuples. Each row carries the derived stat it already used.
   const cards = [
-    // #173: Live IS Home now; a card pointing at the page it sits on is noise.
-    {title:'Flow', icon:icon('swap'), color:AC, blurb:'Provider \u2192 model \u2192 task routing',
-      value:models.size + (models.size === 1 ? ' model' : ' models'), route:'Flow'},
-    {title:'Router', icon:icon('target'), color:PAL[5], blurb:'Which model handles which kind of work, and why',
-      value:routerStat(), route:'Router'},
-    {title:'Quota', icon:icon('scale'), color:PAL[4], blurb:'How much headroom is left on each provider',
-      value:qvStat(), route:'Quota'},
+    {title:'Live', icon:icon('swap'), color:AC, blurb:'Task queue, workers and provider headroom right now',
+      value:models.size + (models.size === 1 ? ' model' : ' models'), route:'Life', href:'life'},
     {title:'Usage', icon:icon('layers'), color:PAL[1], blurb:'Calls and tokens over time',
       value:fmt(calls) + ' calls', route:'Usage'},
-    {title:'Sessions', icon:icon('folder'), color:PAL[5], blurb:'Spend and calls broken down by project',
-      value:projStat, route:'Sessions'},
     {title:'Cost', icon:icon('dollar'), color:PAL[4], blurb:'What the traffic is worth at public rates',
       value:'$' + cost.toFixed(2), route:'Cost'},
-    {title:'Health', icon:icon('check'), color:PAL[6], blurb:'Success rate and recent failures',
-      value:okPct + (fails ? ' \u00b7 ' + fails + ' recent' : ''), route:'Health'},
-    {title:'Detail', icon:icon('grid'), color:PAL[2], blurb:'Per-model table and the activity calendar',
+    {title:'Activity', icon:icon('grid'), color:PAL[2], blurb:'Per-model table and the activity calendar',
       value:rows.length + ' rows', route:'Detail'},
     {title:'Settings', icon:icon('cog'), color:MU, blurb:'Electricity tariff and hardware behind local cost',
       value:'$' + (+POWER.tariff.electricity_rate_kwh) + ' / kWh', route:'Settings'},
@@ -1116,9 +1050,9 @@ export function renderHome(inR){
     value:`<span class="bwup">\u2191 ${fmtB(upB)}</span><span class="muted" style="font-weight:400"> / </span><span class="bwdown">\u2193 ${fmtB(downB)}</span>`,
     route:'Usage', href:'usage?s=bandwidth', sec:'bwpanel'});
 
-  // Prices is an in-app view now (was the standalone costs.html page).
-  html += xc({title:'Prices', icon:icon('scale'), color:PAL[8],
-    blurb:'Per-million-token rates &amp; spend', value:'per 1M tokens', route:'Prices', href:'prices'});
+  // Models: the OpenRouter-sourced price list (the in-app Prices view).
+  html += xc({title:'Models', icon:icon('scale'), color:PAL[8],
+    blurb:'Per-million-token rates &amp; spend, refreshed from OpenRouter', value:'per 1M tokens', route:'Prices', href:'prices'});
 
   box.innerHTML = html;
   // Route in-page instead of relying on the hash alone, so a card works even
@@ -1524,134 +1458,6 @@ export function renderProjects(rows, fromDate, toDate){
   });
 }
 
-// P4-05 (#42): project × model matrix — reuses the SAME colorOf() every
-// other view uses for a model's color, so a model never gets a second,
-// disagreeing shade here (an explicit acceptance criterion). Cap on how
-// many model columns render before folding the tail into "+N more" — a
-// deployment with 15 distinct models would otherwise produce unreadably
-// thin columns.
-export const PROJ_MATRIX_MAX_COLS = 8;
-
-// P4-08 (#45): ONE shared weighting value drives the matrix, the provider
-// bars and (once P4-10 lands) the trend — three charts disagreeing about
-// their unit would be worse than no toggle at all. Persisted like theme
-// and view choice (localStorage), so it survives a reload.
-export function renderProjectMatrix(rows){
-  const table = $('projmatrix'), empty = $('projmatrixempty');
-  if (!table) return;
-  if (!rows || !rows.length){
-    table.innerHTML = '';
-    empty.hidden = false;
-    return;
-  }
-  empty.hidden = true;
-
-  const wl = PROJ_WEIGHT_LABELS[PROJ_WEIGHT];
-
-  // project -> model -> [rows in that bucket]. Grouped by RAW ROWS rather
-  // than a running sum, because "sessions" weighting needs the distinct
-  // session_id count per bucket, not a pre-summed number — no hardcoded
-  // project or model list anywhere in this function; both axes come
-  // entirely from what's in `rows`.
-  const byProject = new Map();
-  const modelGroups = new Map();
-  rows.forEach(r => {
-    const proj = r.project || 'Unattributed';
-    if (!byProject.has(proj)) byProject.set(proj, new Map());
-    const models = byProject.get(proj);
-    if (!models.has(r.model)) models.set(r.model, []);
-    models.get(r.model).push(r);
-    if (!modelGroups.has(r.model)) modelGroups.set(r.model, []);
-    modelGroups.get(r.model).push(r);
-  });
-
-  // Row order: by project total descending, Unattributed always last (same
-  // convention as the Cost-by-project card, #41) so it never competes for
-  // rank against a real project.
-  const projectTotal = proj => weightValue([...byProject.get(proj).values()].flat());
-  const projects = [...byProject.keys()].sort((a, b) => {
-    if (a === 'Unattributed') return 1;
-    if (b === 'Unattributed') return -1;
-    return projectTotal(b) - projectTotal(a);
-  });
-
-  // Column order: by GLOBAL model total descending (in the CURRENT
-  // weighting), capped, tail folded.
-  const modelTotal = m => weightValue(modelGroups.get(m));
-  const allModels = [...modelGroups.keys()].sort((a, b) => modelTotal(b) - modelTotal(a));
-  const shownModels = allModels.slice(0, PROJ_MATRIX_MAX_COLS);
-  const restModels = allModels.slice(PROJ_MATRIX_MAX_COLS);
-  const restTotal = weightValue(restModels.flatMap(m => modelGroups.get(m)));
-
-  const grandTotal = weightValue(rows);
-
-  const headCells = shownModels.map(m =>
-    `<th class="text-right px-2 py-1.5" style="color:${colorOf(m)}">${provLogoSvg(short(m))}${esc(short(m))}</th>`).join('');
-  const restHeadCell = restModels.length
-    ? `<th class="text-right px-2 py-1.5 muted" title="${esc(restModels.map(short).join(', '))}">+${restModels.length} more</th>`
-    : '';
-
-  const bodyRows = projects.map(proj => {
-    const models = byProject.get(proj);
-    const cells = shownModels.map(m => {
-      const grp = models.get(m);
-      // Empty cell != zero cell (explicit acceptance criterion): a project
-      // that never touched a model renders blank, not a formatted zero.
-      if (grp === undefined) return '<td class="text-right px-2 py-1.5 muted">—</td>';
-      const v = weightValue(grp);
-      return `<td class="text-right px-2 py-1.5 proj-cell" data-project="${esc(proj)}" data-model="${esc(m)}" ` +
-        `style="cursor:pointer" title="${esc(proj)} × ${esc(short(m))}: ${wl.fmt(v)} ${wl.unit}">${wl.fmt(v)}</td>`;
-    }).join('');
-    let restCell = '';
-    if (restModels.length){
-      const restGrp = restModels.flatMap(m => models.get(m) || []);
-      const restV = weightValue(restGrp);
-      restCell = restV > 0
-        ? `<td class="text-right px-2 py-1.5 muted">${wl.fmt(restV)}</td>`
-        : '<td class="text-right px-2 py-1.5 muted">—</td>';
-    }
-    const rowTotal = projectTotal(proj);
-    return `<tr><td class="px-2 py-1.5 font-medium">${esc(proj)}</td>${cells}${restCell}` +
-      `<td class="text-right px-2 py-1.5 font-semibold">${wl.fmt(rowTotal)}</td></tr>`;
-  }).join('');
-
-  const colTotalCells = shownModels.map(m =>
-    `<td class="text-right px-2 py-1.5 font-semibold">${wl.fmt(modelTotal(m))}</td>`).join('');
-  const restColTotal = restModels.length
-    ? `<td class="text-right px-2 py-1.5 font-semibold muted">${wl.fmt(restTotal)}</td>` : '';
-
-  // Unit is labelled on the header itself (explicit acceptance criterion:
-  // "an unlabelled number that silently switches between dollars and call
-  // counts is a reporting bug") — not just implied by the toggle state.
-  table.innerHTML =
-    `<thead><tr><th class="text-left px-2 py-1.5">Project <span class="muted normal-case font-normal">(${esc(wl.axis)})</span></th>${headCells}${restHeadCell}` +
-    `<th class="text-right px-2 py-1.5">Total</th></tr></thead>` +
-    `<tbody>${bodyRows}</tbody>` +
-    `<tfoot><tr class="border-t" style="border-color:var(--border)"><td class="px-2 py-1.5 muted">Total</td>` +
-    `${colTotalCells}${restColTotal}<td class="text-right px-2 py-1.5 font-semibold">${wl.fmt(grandTotal)}</td></tr></tfoot>`;
-
-  // Click targets -> P4-07 drill-down panel (#44). Focusable (tabIndex+role)
-  // so "focus returns to the trigger" on close has a real trigger to return
-  // to — a <td> is not focusable by default.
-  table.querySelectorAll('.proj-cell').forEach(td => {
-    td.tabIndex = 0;
-    td.setAttribute('role', 'button');
-    td.onclick = () => pdOpen(td.dataset.project, rows, td.dataset.model);
-    td.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pdOpen(td.dataset.project, rows, td.dataset.model); } };
-  });
-  enhanceTable(table, 'projmatrix');
-  // Acceptance: "opens from a matrix cell AND from a project row label."
-  table.querySelectorAll('tbody tr').forEach(tr => {
-    const labelCell = tr.firstElementChild;
-    const proj = labelCell.textContent;
-    labelCell.style.cursor = 'pointer';
-    labelCell.tabIndex = 0;
-    labelCell.setAttribute('role', 'button');
-    labelCell.onclick = () => pdOpen(proj, rows, null);
-    labelCell.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pdOpen(proj, rows, null); } };
-  });
-}
-
 export let pdFocusReturn = null, pdTrap = null;
 export let pdOpenState = false;
 
@@ -1775,40 +1581,12 @@ export function installProjectDrilldown(){
   $('pdscrim')?.addEventListener('click', pdClose);
 }
 
-// P4-08 (#45): weighting toggle wiring. A real radiogroup of <button>s
-// (native tab order + :focus-visible, same discipline as the P4-06
-// legend) rather than a <select>, so the four options are always visible
-// at once instead of hidden behind a dropdown.
-export function installProjWeight(){
-  const group = $('projweight');
-  if (!group) return;
-  group.querySelectorAll('button').forEach(btn => {
-    btn.addEventListener('click', () => {
-      PROJ_WEIGHT = btn.dataset.w;
-      localStorage.setItem('hermes-dash-projweight', PROJ_WEIGHT);
-      group.querySelectorAll('button').forEach(b => {
-        const on = b === btn;
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', String(on));
-      });
-      render();
-    });
-  });
-  // Reflect the persisted choice in the UI on load, in case it was
-  // restored from localStorage as something other than the HTML default.
-  group.querySelectorAll('button').forEach(b => {
-    const on = b.dataset.w === PROJ_WEIGHT;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', String(on));
-  });
-}
-
 // P4-09 (#46): project cross-filter. Populates the <select> from whatever
 // projects actually exist in the CURRENT profile's rows (no hardcoded
 // list — same discipline as the matrix's axes), syncs the visible chip on
 // every view the filter affects, and drives the hash so the filter is
 // deep-linkable and survives reload.
-export const PROJ_FILTER_VIEWS = new Set(['Usage', 'Cost', 'Flow', 'Health', 'Sessions']);
+export const PROJ_FILTER_VIEWS = new Set(['Usage', 'Cost']);
 
 export function populateProjFilterSelect(){
   const sel = $('projfiltersel');
@@ -2052,249 +1830,6 @@ export function installProjFilter(){
   });
 }
 
-// P4-06 (#43): project × provider distribution — a stacked horizontal bar
-// per project. Reuses PROV/provOf/provIcon exactly as every other view
-// does; introduces no second provider palette (explicit acceptance
-// criterion).
-export function renderProjectDistribution(rows){
-  const card = $('projdistcard'), empty = $('projdistempty');
-  if (!card) return;
-  if (!rows || !rows.length){
-    const el = $('cProjDist');
-    const prev = el && (typeof Chart.getChart === 'function') ? Chart.getChart(el) : null;
-    if (prev) { try { prev.destroy(); } catch(_){} }
-    empty.hidden = false;
-    return;
-  }
-  empty.hidden = true;
-
-  const wl = PROJ_WEIGHT_LABELS[PROJ_WEIGHT];
-
-  // project -> provider -> [rows]. Grouped by raw rows (not a running sum)
-  // for the same reason as the matrix: "sessions" weighting needs the
-  // distinct session_id count per bucket. Both axes entirely derived from
-  // the row set, same discipline as renderProjectMatrix — no hardcoded
-  // project or provider list.
-  const byProject = new Map();
-  const providersSeen = new Set();
-  rows.forEach(r => {
-    const proj = r.project || 'Unattributed';
-    const prov = provOf(r.provider, r.model, r.base_url);
-    if (!byProject.has(proj)) byProject.set(proj, new Map());
-    const provs = byProject.get(proj);
-    if (!provs.has(prov)) provs.set(prov, []);
-    provs.get(prov).push(r);
-    providersSeen.add(prov);
-  });
-
-  const projectTotal = proj => weightValue([...byProject.get(proj).values()].flat());
-  const projects = [...byProject.keys()].sort((a, b) => {
-    if (a === 'Unattributed') return 1;
-    if (b === 'Unattributed') return -1;
-    return projectTotal(b) - projectTotal(a);
-  });
-
-  // Provider stacking order: by GLOBAL provider total descending, so the
-  // segment order is consistent across every project's bar.
-  const provTotal = p => weightValue(projects.flatMap(proj => byProject.get(proj).get(p) || []));
-  const providers = [...providersSeen].sort((a, b) => provTotal(b) - provTotal(a));
-
-  const datasets = providers.map(p => {
-    const s = PROV[p] || {icon: '\u25CB', bg: css('--lt-s14'), fg: MU};
-    return {
-      label: `${s.icon} ${p}`,
-      data: projects.map(proj => {
-        const raw = weightValue(byProject.get(proj).get(p) || []);
-        if (!projDistNormalized) return raw;
-        const total = projectTotal(proj);
-        // Normalised mode: every bar becomes exactly 100 wide — the
-        // ticket's own acceptance criterion, asserted by the test as
-        // "every bar sums to 100 (within floating-point tolerance)".
-        return total > 0 ? (100 * raw / total) : 0;
-      }),
-      backgroundColor: rtColor(s.fg),
-      stack: 'proj',
-    };
-  });
-
-  mk('cProjDist', 'bar', projects, datasets, {
-    indexAxis: 'y',
-    plugins: {
-      legend: {
-        labels: {boxWidth: 8},
-        // Chart.js's default legend markers are canvas-drawn and not
-        // individually keyboard-focusable. This dashboard already treats
-        // "no keyboard access to a legend" as a defect (see the
-        // #focus-visible convention on other interactive controls) — the
-        // acceptance criterion here is a REAL <ul> legend the browser's
-        // own tab order and :focus-visible ring handle for free, laid out
-        // to look like the chart legend. generateLegend() below builds it;
-        // this onClick still supports mouse/pointer toggling for parity.
-        onClick: (e, item, legend) => {
-          const ci = legend.chart;
-          const idx = item.datasetIndex;
-          ci.setDatasetVisibility(idx, !ci.isDatasetVisible(idx));
-          ci.update();
-        },
-      },
-      tooltip: {mode: 'index', intersect: true},
-    },
-    scales: {
-      x: {stacked: true, grid: {color: BD}, beginAtZero: true,
-          max: projDistNormalized ? 100 : undefined,
-          title: {display: true, text: projDistNormalized ? '% of project total' : wl.axis, color: MU, font: {size: 10}}},
-      y: {stacked: true, grid: {display: false}},
-    },
-  });
-
-  renderProjDistLegend(datasets);
-}
-
-// A real, keyboard-reachable <ul> legend (see the comment above). Built as
-// actual focusable <button> elements with a visible :focus-visible ring
-// from the shared stylesheet, rather than relying on Chart.js's
-// canvas-drawn (mouse-only) legend.
-export function renderProjDistLegend(datasets){
-  const el = $('projdistlegend');
-  if (!el) return;
-  el.innerHTML = datasets.map((d, i) =>
-    `<button type="button" class="proj-legend-item inline-flex items-center gap-1.5 px-2 py-1 rounded text-[length:var(--fs-xs)]"
-       data-idx="${i}" style="border:1px solid ${BD}">
-      <span style="width:8px;height:8px;border-radius:2px;background:${d.backgroundColor};display:inline-block"></span>
-      ${esc(d.label)}
-     </button>`).join('');
-  el.querySelectorAll('.proj-legend-item').forEach(btn => {
-    btn.onclick = () => {
-      const chart = Chart.getChart($('cProjDist'));
-      if (!chart) return;
-      const idx = +btn.dataset.idx;
-      chart.setDatasetVisibility(idx, !chart.isDatasetVisible(idx));
-      chart.update();
-      btn.setAttribute('aria-pressed', String(chart.isDatasetVisible(idx)));
-    };
-    btn.setAttribute('aria-pressed', 'true');
-  });
-}
-
-// P4-10 (#47): one line/area series per project over the selected range,
-// driven by the SAME weightValue() as the matrix (P4-05) and provider bars
-// (P4-06) via PROJ_WEIGHT (P4-08) — the trend can't disagree with the
-// other two charts about its unit because it calls the identical function.
-export const PROJ_TREND_TOP_N = 6;
-export function renderProjectTrend(rows){
-  const card = $('projtrendcard'), empty = $('projtrendempty');
-  if (!card) return;
-  if (!rows || !rows.length){
-    const el = $('cProjTrend');
-    const prev = el && (typeof Chart.getChart === 'function') ? Chart.getChart(el) : null;
-    if (prev) { try { prev.destroy(); } catch(_){} }
-    if ($('projtrendlegend')) $('projtrendlegend').innerHTML = '';
-    empty.hidden = false;
-    return;
-  }
-  empty.hidden = true;
-
-  const wl = PROJ_WEIGHT_LABELS[PROJ_WEIGHT];
-
-  // date -> project -> [rows]. No hardcoded project/date list; both axes
-  // come entirely from the row set, same discipline as the matrix.
-  const days = [...new Set(rows.map(r => r.date))].sort();
-  const byProjDate = new Map();
-  const projTotals = new Map();
-  rows.forEach(r => {
-    const proj = r.project || 'Unattributed';
-    if (!byProjDate.has(proj)) byProjDate.set(proj, new Map());
-    const byDate = byProjDate.get(proj);
-    if (!byDate.has(r.date)) byDate.set(r.date, []);
-    byDate.get(r.date).push(r);
-  });
-  byProjDate.forEach((byDate, proj) => {
-    projTotals.set(proj, weightValue([...byDate.values()].flat()));
-  });
-
-  // Top-N cap by TOTAL weight over the range, rest folded into an explicit
-  // "Other" series rather than silently dropped — 12+ series is an
-  // unreadable chart (the ticket's own explicit reasoning), but every
-  // project must still be represented somewhere in the total.
-  const allProjects = [...byProjDate.keys()].sort((a, b) => {
-    if (a === 'Unattributed') return 1;
-    if (b === 'Unattributed') return -1;
-    return projTotals.get(b) - projTotals.get(a);
-  });
-  const shown = allProjects.slice(0, PROJ_TREND_TOP_N);
-  const rest = allProjects.slice(PROJ_TREND_TOP_N);
-
-  function seriesFor(proj){
-    return days.map(d => weightValue(byProjDate.get(proj).get(d) || []));
-  }
-
-  // colorOf() is keyed for MODEL names elsewhere in the dashboard; reusing
-  // it here for project names still yields a stable, distinct hue per
-  // label (it hashes the string), which is all a project-trend legend
-  // needs — no second color system invented.
-  const colorForProject = proj => proj === 'Unattributed' ? MU : colorOf(proj);
-
-  const rawSeries = shown.map(proj => ({ label: proj, data: seriesFor(proj), color: colorForProject(proj) }));
-  if (rest.length){
-    const restData = days.map(d => weightValue(rest.flatMap(p => byProjDate.get(p).get(d) || [])));
-    rawSeries.push({ label: `Other (+${rest.length})`, data: restData, color: MU });
-  }
-
-  // Stacked mode: each day's series becomes a % share of that day's total
-  // across ALL shown+Other series (not the global grand total), so a
-  // sparse early day still reads as "100% of what happened that day".
-  const dayTotals = days.map((_, i) => rawSeries.reduce((s, ser) => s + ser.data[i], 0));
-  const datasets = rawSeries.map(ser => ({
-    label: ser.label,
-    data: projTrendStacked
-      ? ser.data.map((v, i) => dayTotals[i] > 0 ? (100 * v / dayTotals[i]) : 0)
-      : ser.data,
-    borderColor: ser.color,
-    backgroundColor: ser.color + (projTrendStacked ? '' : '33'),
-    fill: projTrendStacked ? true : 'origin',
-    stack: projTrendStacked ? 'proj' : undefined,
-    tension: 0.25,
-    pointRadius: 0,
-    borderWidth: 1.5,
-  }));
-
-  mk('cProjTrend', 'line', days, datasets, {
-    plugins: {
-      legend: { display: false }, // custom keyboard-operable legend below, same pattern as P4-06
-    },
-    scales: {
-      x: {stacked: projTrendStacked, grid: {display: false}},
-      y: {stacked: projTrendStacked, grid: {color: BD}, beginAtZero: true,
-          max: projTrendStacked ? 100 : undefined,
-          title: {display: true, text: projTrendStacked ? '% of day total' : wl.axis, color: MU, font: {size: 10}}},
-    },
-  });
-
-  renderProjTrendLegend(datasets);
-}
-
-export function renderProjTrendLegend(datasets){
-  const el = $('projtrendlegend');
-  if (!el) return;
-  el.innerHTML = datasets.map((d, i) =>
-    `<button type="button" class="proj-legend-item inline-flex items-center gap-1.5 px-2 py-1 rounded text-[length:var(--fs-xs)]"
-       data-idx="${i}" style="border:1px solid ${BD}">
-      <span style="width:8px;height:8px;border-radius:2px;background:${d.borderColor};display:inline-block"></span>
-      ${esc(d.label)}
-     </button>`).join('');
-  el.querySelectorAll('.proj-legend-item').forEach(btn => {
-    btn.onclick = () => {
-      const chart = Chart.getChart($('cProjTrend'));
-      if (!chart) return;
-      const idx = +btn.dataset.idx;
-      chart.setDatasetVisibility(idx, !chart.isDatasetVisible(idx));
-      chart.update();
-      btn.setAttribute('aria-pressed', String(chart.isDatasetVisible(idx)));
-    };
-    btn.setAttribute('aria-pressed', 'true');
-  });
-}
-
 export const FKIND = {
   rate_limit:  {get c(){return css('--c-amber')}, t:'throttled'},
   overloaded:  {get c(){return css('--c-orange')}, t:'overloaded'},
@@ -2323,338 +1858,6 @@ export function installKindCSS(){
 // kill the whole page script.
 installKindCSS();
 export const fk = k => FKIND[k] || {c:MU, t:k||'—'};
-// Track colour for a row where EVERY call failed. The segments already paint
-// the bar, but 'unavailable' grey sat so close to the empty-track grey that a
-// 100%-failure row was indistinguishable from a row with no data. A red wash
-// behind it makes total failure read as failure at a glance.
-export const FAILTRACK = 'rgba(239,68,68,.22)';
-// Green above 95%, amber 80-95, red below: matches how you would triage it.
-export const rateColor = r => r===null ? MU : r>=95 ? css('--c-green') : r>=80 ? css('--c-amber') : css('--c-red');
-
-// Delegation outcomes (#90). Two sources of truth live side by side here and
-// must never merge: the per-child rates are MEASURED by the runtime, while the
-// tool failure rates elsewhere in this dashboard are inferred from message
-// text. The panel says "measured" out loud for that reason.
-export function renderDeleg(){
-  const card = $('delegcard');
-  if (!card) return;
-  const p = DATA.profiles[current] || {};
-  const g = p.delegations || null;
-  if (!g || !g.children){ card.hidden = true; return; }
-  card.hidden = false;
-
-  // Headline: the three numbers that change a decision — how many children
-  // ran, what share came back clean, and how much wall-clock the rest burned.
-  const bad = g.children - g.ok;
-  $('delegkpi').innerHTML = `
-    <div class="dkpi"><span class="dkpi-n">${g.children}</span><span class="lbl">children</span></div>
-    <div class="dkpi"><span class="dkpi-n ${g.rate >= 95 ? 'ok' : 'bad'}">${g.rate}%</span><span class="lbl">completed</span></div>
-    <div class="dkpi"><span class="dkpi-n ${bad ? 'bad' : ''}">${g.wasted_hours}h</span><span class="lbl">burned on failures</span></div>
-    <div class="dkpi"><span class="dkpi-n">${money(g.cost_usd)}</span><span class="lbl">child spend</span></div>`;
-
-  // Per model: this is the routing decision. A model that finishes 56% of the
-  // work it is handed is not cheaper than one that finishes 100%, whatever its
-  // per-token price says.
-  const rows = (g.by_model || []).map(m => {
-    const w = Math.max(0, Math.min(100, m.rate));
-    return `<div class="drow">
-      <div class="dname" title="${esc(m.model)}">${provLogoSvg(short(m.model))} ${esc(short(m.model))}</div>
-      <div class="dbar"><span style="width:${w}%" class="${m.rate >= 95 ? 'ok' : 'bad'}"></span></div>
-      <div class="dpct ${m.rate >= 95 ? 'ok' : 'bad'}">${m.rate}%</div>
-      <div class="dmeta muted">${m.n} run${m.n === 1 ? '' : 's'}${m.wasted_hours ? ` · ${m.wasted_hours}h lost` : ''}</div>
-    </div>`;
-  }).join('');
-  $('delegmodels').innerHTML = rows || '<div class="muted text-[length:var(--fs-xs)]">No child runs.</div>';
-
-  // Why they failed. Counts only — the reasons come from the runtime's own
-  // failure_reason field, so no guessing about what "rate_limit" means.
-  const rs = Object.entries(g.reasons || {});
-  $('delegreasons').innerHTML = rs.length
-    ? rs.map(([k, v]) => `<span class="chip" style="text-transform:none">${esc(k)} <b>${v}</b></span>`).join('')
-    : '<span class="muted text-[length:var(--fs-xs)]">No failures in range.</span>';
-
-  // Measured tool outcomes from inside delegated runs.
-  const tl = (g.tools || []).slice(0, 8);
-  $('delegtools').innerHTML = tl.length
-    ? tl.map(t => `<div class="drow">
-        <div class="dname">${esc(t.tool)}</div>
-        <div class="dbar"><span style="width:${Math.max(0, Math.min(100, t.rate))}%" class="${t.rate >= 95 ? 'ok' : 'bad'}"></span></div>
-        <div class="dpct ${t.rate >= 95 ? 'ok' : 'bad'}">${t.rate}%</div>
-        <div class="dmeta muted">${t.calls} call${t.calls === 1 ? '' : 's'}${t.fail ? ` · ${t.fail} failed` : ''}</div>
-      </div>`).join('')
-    : '<div class="muted text-[length:var(--fs-xs)]">No tool calls recorded.</div>';
-
-  // Recent runs, newest first. Goal text is set with textContent by esc() —
-  // it is model-authored and must never be interpolated as markup.
-  const rec = (g.recent || []).slice(0, 12);
-  $('deleglist').innerHTML = rec.map(r => {
-    const okc = r.status === 'completed';
-    const why = r.failure_reason || r.exit_reason || r.status;
-    return `<div class="ditem">
-      <span class="ddot ${okc ? 'ok' : 'bad'}"></span>
-      <div class="dgoal" title="${esc(r.goal || '')}">${esc(r.goal || '(no goal recorded)')}</div>
-      <div class="muted text-[length:var(--fs-xs)]">${provLogoSvg(short(r.model || ''))} ${esc(short(r.model || ''))} · ${ago(r.seconds)}${okc ? '' : ' · ' + esc(why)}</div>
-    </div>`;
-  }).join('') || '<div class="muted text-[length:var(--fs-xs)]">Nothing yet.</div>';
-}
-
-export function renderHealth(rows){
-  const p = DATA.profiles[current] || {};
-  let H = (p.health||[]).filter(h => h.total > 0);
-  // P4-09 (#46): the project filter narrows Health to the MODELS the
-  // filtered project actually used. Per-model success/failure RATES stay
-  // global (failures.py's errors.log has no project dimension to slice by
-  // — inventing a per-project failure count from data that doesn't carry
-  // it would be a worse lie than not filtering at all), but which rows
-  // appear is honestly scoped to "models this project touched".
-  if (PROJECT_FILTER && rows){
-    const modelsUsed = new Set(rows.map(r => r.model));
-    H = H.filter(h => modelsUsed.has(h.model));
-  }
-  renderHealthSummary(H, p.failures_recent || []);
-  const box = $('healthgrid');
-  if(!box) return;
-  if(!H.length){
-    renderEmpty(box, {icon: '\u2205', message: PROJECT_FILTER
-      ? `No calls recorded for "${esc(PROJECT_FILTER)}" in this range.`
-      : 'No calls recorded.'});
-  }
-  else {
-    box.innerHTML = H.slice(0,14).map(h=>{
-      const r = h.rate;
-      const col = rateColor(r);
-      // A 0% on one call and a 0% on a thousand are different claims; fade
-      // the thin ones so they do not read as outages.
-      const thin = h.total < 5;
-      // stacked bar: green success, then one segment per failure kind
-      const segs = Object.entries(h.kinds||{}).map(([k,v])=>
-        `<div title="${fk(k).t}: ${v}" style="width:${(v/h.total*100).toFixed(2)}%;background:${fk(k).c}"></div>`).join('');
-      const okPct = (h.ok/h.total*100).toFixed(2);
-      const chips = Object.entries(h.kinds||{}).sort((a,b)=>b[1]-a[1]).slice(0,3)
-        .map(([k,v])=>`<span class="text-[length:var(--fs-xs)] px-1 rounded" style="background:${fk(k).c}22;color:${fk(k).c}">${fk(k).t} ${v}</span>`).join(' ');
-      // "236 ok / 27" read as "236 out of 27". Say what each number is.
-      const count = h.fail
-        ? `${h.ok.toLocaleString()} of ${h.total.toLocaleString()} · <span style="color:${col}">${h.fail.toLocaleString()} failed</span>`
-        : `${h.ok.toLocaleString()} of ${h.total.toLocaleString()}`;
-      return `<div class="flex items-center gap-2.5 hrow${thin?' hthin':''}" title="${thin?'Fewer than 5 calls — too few to judge':''}">
-        <div class="hname text-[length:var(--fs-md)] font-semibold truncate" style="width:172px;color:${colorOf(short(h.model))}" title="${short(h.model)}">${provLogoSvg(short(h.model))} ${short(h.model)}</div>
-        <div class="hbar flex-1 flex h-[9px] rounded overflow-hidden" style="background:${h.fail===h.total ? FAILTRACK : BD}">
-          <div style="width:${okPct}%;background:${css('--c-green')}"></div>${segs}
-        </div>
-        <div class="hrate text-[length:var(--fs-xs)] font-semibold text-right" style="width:52px;color:${col}">${r===null?'—':r+'%'}</div>
-        <div class="hcount text-[length:var(--fs-xs)] muted text-right" style="width:150px">${count}</div>
-        <div class="hchips flex gap-1 shrink-0 flex-wrap" style="width:170px">${chips}</div>
-      </div>`;
-    }).join('');
-  }
-
-  // Recent failures: individual events, filterable by kind and by model. The
-  // filter state lives outside renderHealth so a data refresh does not reset
-  // the view the user is currently reading.
-  renderFailures(p.failures_recent || []);
-  renderLifecycle(p.compression_pressure || []);
-  renderOutcomes(p.outcomes);
-  renderToolReliability(p.tools, p.terminal_top_fail_commands);
-}
-
-// P9-04 (#81): compression-pressure sessions. end_reason breakdown moved to
-// renderOutcomes (#91) — kept as a SEPARATE function/card rather than
-// merged in, since pressure and outcome are independent axes (a session
-// can end cleanly and still have fought its context window the whole
-// time, per the comment that already lived here).
-export function renderLifecycle(pressure){
-  const card = $('lifecard');
-  if (!card) return;
-  const hasPressure = pressure.length > 0;
-  if (!hasPressure){ card.hidden = true; return; }
-  card.hidden = false;
-
-  $('lifereasons').innerHTML = '';
-  $('lifepressure').innerHTML =
-    `<div class="muted text-[length:var(--fs-xs)] mb-1">Compression pressure — ${pressure.length} session(s)</div>` +
-    pressure.slice(0,20).map(s => {
-      const bits = [];
-      if (s.fallback_streak > 0) bits.push(`fallback streak ${s.fallback_streak}`);
-      if (s.ineffective_count > 0) bits.push(`${s.ineffective_count} ineffective`);
-      return `<div class="flex items-center gap-2 text-[length:var(--fs-xs)] py-0.5">
-        <span class="truncate flex-1" title="${esc(s.id)}">${esc(s.title)}</span>
-        <span class="muted">${bits.map(esc).join(' · ')}</span>
-        ${s.error ? `<span style="color:var(--z-bad)" title="${esc(s.error)}">error</span>` : ''}
-      </div>` +
-      (s.error ? `<div class="text-[length:var(--fs-xs)] muted pl-1" style="overflow-wrap:anywhere" title="${esc(s.error)}">${esc(failMsgHuman(s.error))}</div>` : '');
-    }).join('');
-}
-
-// P10-03 (#91): session outcomes — end_reason breakdown, source-split,
-// orphan reaps as their own KPI, and a "silent" bucket for NULL end_reason
-// sessions that is NEVER folded into an "ok"/normal count (the whole point
-// of the ticket is to surface the ones that died without saying why).
-export const OUTCOME_ABNORMAL = new Set(['(none)', 'startup_orphan_reap', 'ws_orphan_reap']);
-export const OUTCOME_LABELS = { '(none)': 'Ended silently', 'startup_orphan_reap': 'Reaped (startup)',
-  'ws_orphan_reap': 'Reaped (websocket)' };
-export function renderOutcomes(outcomes){
-  const card = $('outcard');
-  if (!card) return;
-  const o = outcomes || {};
-  const byReason = o.by_reason || {};
-  const total = Object.values(byReason).reduce((a,n)=>a+n,0);
-  const reapedN = (o.reaped || []).length;
-  const silentN = (o.silent || []).length;
-  if (!total){ card.hidden = true; return; }
-  card.hidden = false;
-
-  const kpi = (v, l, col) => `<div class="dkpi"><div class="dkv" style="${col?`color:${col}`:''}">${v}</div><div class="dkl">${l}</div></div>`;
-  $('outkpis').innerHTML =
-    kpi(total.toLocaleString(), 'Sessions ended · 30d', '') +
-    kpi(reapedN.toLocaleString(), 'Orphan reaps', reapedN ? css('--c-red') : css('--c-green')) +
-    kpi(silentN.toLocaleString(), 'Ended silently', silentN ? css('--c-amber') : css('--c-green')) +
-    kpi(total ? (100*(total-reapedN-silentN)/total).toFixed(1)+'%' : '\u2014', 'Ended cleanly', '');
-
-  // Source-split: a cron session ending as anything other than
-  // cron_complete is the alarm this ticket exists to surface, so every
-  // source's OWN reason mix is shown, not just a global rollup.
-  const bySource = o.by_source_reason || {};
-  $('outbysource').innerHTML = Object.entries(bySource).map(([src, reasons]) => {
-    const srcTotal = Object.values(reasons).reduce((a,n)=>a+n,0);
-    const chips = Object.entries(reasons).sort((a,b)=>b[1]-a[1]).map(([reason,n]) => {
-      const abnormal = OUTCOME_ABNORMAL.has(reason);
-      const label = OUTCOME_LABELS[reason] || reason;
-      return `<span class="text-[length:var(--fs-xs)] px-2 py-1 rounded" style="${
-        abnormal
-          ? 'background:color-mix(in srgb,var(--z-bad) 13%,var(--card));color:var(--z-bad);border:1px solid color-mix(in srgb,var(--z-bad) 33%,transparent)'
-          : 'background:var(--bg);color:var(--muted);border:1px solid var(--border)'
-      }" title="${esc(reason)}: ${n} session(s)">${abnormal ? '&#9888; ' : ''}${esc(label)} <b>${n}</b></span>`;
-    }).join(' ');
-    return `<div class="flex items-center gap-2 flex-wrap text-[length:var(--fs-xs)]">
-      <span class="font-semibold" style="min-width:5rem">${esc(src)} <span class="muted">(${srcTotal})</span></span>
-      ${chips}
-    </div>`;
-  }).join('');
-
-  // Orphan-reap trend line: a text sparkline is enough here (no new canvas
-  // chart needed for a card this focused) — a run of days all showing
-  // reaps is the signal, and a plain list makes that visible without
-  // pulling in Chart.js scale machinery for one line.
-  const trend = o.reap_trend || [];
-  $('outreaptrend').innerHTML = trend.length
-    ? `<div class="muted text-[length:var(--fs-xs)] mb-1">Orphan reaps per day</div>` +
-      `<div class="flex flex-wrap gap-1">` + trend.map(t =>
-        `<span class="text-[length:var(--fs-xs)] px-1.5 py-0.5 rounded" style="background:color-mix(in srgb,var(--z-bad) 13%,var(--card));color:var(--z-bad);border:1px solid color-mix(in srgb,var(--z-bad) 33%,transparent)" title="${esc(t.date)}">${esc(t.date.slice(5))}: ${t.n}</span>`
-      ).join('') + `</div>`
-    : '';
-
-  $('outsilentlist').innerHTML = silentN
-    ? `<div class="muted text-[length:var(--fs-xs)] mb-1">Ended silently — ${silentN} session(s)</div>` +
-      (o.silent || []).slice(0,20).map(s =>
-        `<div class="flex items-center gap-2 text-[length:var(--fs-xs)] py-0.5">
-          <button type="button" class="chip lntimelinebtn truncate flex-1" style="text-align:left" data-tsession="${esc(s.id)}" data-tprofile="${esc(current)}" data-title="${esc(s.title)}" title="${esc(s.title)} — view timeline">${esc(s.title)}</button>
-          <span class="muted">${esc(s.source)} \u00b7 ${esc(s.model || '')}</span>
-        </div>`).join('')
-    : '';
-}
-
-// P10-04 (#92): tool reliability — fail rate per tool, trend vs the prior
-// 30-day window, cost of failures in wasted tokens, and the actual failing
-// terminal commands. Classification of ok/fail/unknown happens server-side
-// (tool_outcomes.py) from structured signals only; this function only
-// renders the aggregate the collector already computed — it does not
-// re-derive pass/fail from result text.
-export function renderToolReliability(tools, cmds){
-  const card = $('toolcard');
-  if (!card) return;
-  const list = tools || [];
-  if (!list.length){ card.hidden = true; return; }
-  card.hidden = false;
-
-  const trendArrow = (t) => {
-    if (t.prev_fail_rate == null || t.fail_rate == null) return '';
-    const delta = t.fail_rate - t.prev_fail_rate;
-    if (Math.abs(delta) < 0.01) return '<span class="muted">\u2192</span>';
-    const up = delta > 0;
-    return `<span style="color:${up ? css('--c-red') : css('--c-green')}" title="was ${(t.prev_fail_rate*100).toFixed(1)}% in the prior 30 days">${up ? '\u2191' : '\u2193'}</span>`;
-  };
-
-  $('toolrows').innerHTML = list.map(t => {
-    const rateText = t.fail_rate == null ? '<span class="muted">no confident calls</span>' : `${(t.fail_rate*100).toFixed(1)}%`;
-    const rateColor = t.fail_rate == null ? '' : (t.fail_rate >= 0.2 ? css('--c-red') : t.fail_rate > 0 ? css('--c-amber') : css('--c-green'));
-    return `<div class="flex items-center gap-2 text-[length:var(--fs-xs)] py-1" style="border-bottom:1px solid var(--border)">
-      <span class="font-semibold flex-1">${esc(t.name)}</span>
-      <span class="muted">${t.calls.toLocaleString()} calls</span>
-      <span style="${rateColor?`color:${rateColor}`:''};min-width:3.5rem;text-align:right">${rateText}</span>
-      ${trendArrow(t)}
-      <span class="muted" title="tokens consumed by failing results" style="min-width:5rem;text-align:right">${t.tok_wasted ? t.tok_wasted.toLocaleString()+' tok wasted' : ''}</span>
-    </div>`;
-  }).join('');
-
-  const cmdList = cmds || [];
-  $('toolcmds').innerHTML = cmdList.length
-    ? `<div class="muted text-[length:var(--fs-xs)] mb-1">Top failing terminal commands</div>` +
-      `<div class="flex flex-wrap gap-1">` + cmdList.map(c =>
-        `<span class="text-[length:var(--fs-xs)] px-2 py-1 rounded" style="background:color-mix(in srgb,var(--z-bad) 13%,var(--card));color:var(--z-bad);border:1px solid color-mix(in srgb,var(--z-bad) 33%,transparent)">${esc(c.cmd)} <b>${c.n}</b></span>`
-      ).join('') + `</div>`
-    : '';
-}
-
-
-const STALE_LABELS = {prices: 'Prices', rankings: 'Rankings', router: 'Router', quota: 'Quota', analytics: 'Analytics'};
-
-export function renderStalePolicy(){
-  const st = (DATA && DATA.stale) || {};
-  const names = Object.keys(STALE_LABELS).filter(k => st[k]);
-  const box = $('datasources');
-  if (box) {
-    box.innerHTML = names.length ? `<table class="dsrc"><thead><tr><th>Source</th><th>Age</th><th>Policy</th><th>Timer</th><th>Last error</th></tr></thead><tbody>${
-      names.map(k => {
-        const r = st[k];
-        const state = r.age_s == null ? 'unknown' : r.stale ? 'stale' : 'fresh';
-        return `<tr data-source="${k}" data-fresh-state="${state}"><td>${STALE_LABELS[k]}</td>` +
-          `<td class="dsrc-age">${r.age_s == null ? 'no data' : esc(ago(r.age_s)) + (r.stale ? ' · stale' : '')}</td>` +
-          `<td>stale after ${esc(ago(r.policy_s))}</td>` +
-          `<td>${esc(r.timer || '')} · every ${esc(ago(r.cadence_s || 0))}</td>` +
-          `<td>${r.last_error ? esc(r.last_error) : '<span class="muted">none</span>'}</td></tr>`;
-      }).join('')}</tbody></table>` : '<div class="muted p-4">No freshness policy in this build.</div>';
-  }
-  const note = $('coststale');
-  if (note) {
-    const pr = st.prices;
-    note.hidden = !(pr && pr.stale);
-    if (!note.hidden) note.textContent = `Rates last refreshed ${ago(pr.age_s)} ago (policy ${ago(pr.policy_s)}); costs use the last good price sheet.`;
-  }
-}
-
-// Headline strip: the three numbers that answer "is anything wrong" before
-// any chart is read. Computed from the same rows the grid shows.
-export function renderHealthSummary(H, F){
-  const el = $('hsummary'); if (!el) return;
-  const tot = H.reduce((a,h)=>a+h.total,0), ok = H.reduce((a,h)=>a+h.ok,0);
-  const rate = tot ? +(ok/tot*100).toFixed(1) : null;
-  const failing = H.filter(h => h.fail > 0);
-  // "Worst" needs enough calls to mean something; otherwise one 0/1 wins.
-  const judged = failing.filter(h => h.total >= 5).sort((a,b)=>(a.rate??101)-(b.rate??101));
-  const worst = judged[0];
-  const card = (v, l, col, sub, ico) => `<div class="card hsumc"><div class="kpi-badge" style="background:color-mix(in srgb,${col||MU} 14%,var(--card));color:${col||MU};box-shadow:inset 0 0 0 1px color-mix(in srgb,${col||MU} 30%,transparent)"><span class="kpi-icon" aria-hidden="true">${ico}</span></div>
-    <div class="hsumv" style="${col?`color:${col}`:''}">${v}</div>
-    <div class="hsuml">${l}</div>${sub?`<div class="muted hsums">${sub}</div>`:''}</div>`;
-  el.innerHTML =
-    card(rate===null?'—':rate+'%', 'Overall success', rate===null?'':rateColor(rate), `${ok.toLocaleString()} of ${tot.toLocaleString()} calls`, icon('check')) +
-    card(F.length.toLocaleString(), 'Failures · last 7 days', F.length?css('--c-red'):css('--c-green'), F.length?`${groupFailures(F).length} distinct errors`:'none recorded', icon('alert')) +
-    card(`${failing.length} <span class="muted" style="font-size:var(--fs-md)">of ${H.length}</span>`, 'Models with failures', PAL[3], '', icon('layers')) +
-    card(worst ? short(worst.model) : '—', 'Least reliable (≥5 calls)', worst ? colorOf(short(worst.model)) : MU,
-      worst ? `${worst.rate}% · ${worst.fail.toLocaleString()} failed` : 'nothing below 100%', icon('target'));
-}
-
-// Same model + kind + message (with run-specific ids stripped) is one
-// problem, not N. Raw rows repeated the same 524 seven times.
-export function failMsgClean(m){
-  m = String(m||'');
-  // Cloudflare error pages arrive as a JSON blob; the title is the message.
-  const t = m.match(/"title"\s*:\s*"([^"]+)"/);
-  const code = m.match(/^HTTP (\d{3})/);
-  if (t) return (code ? `HTTP ${code[1]} · ` : '') + t[1];
-  return m.replace(/\bthread=\S+/g, '')
-          .replace(/\bprompt-turn-[\w:.-]+/g, '')
-          .replace(/\s{2,}/g, ' ').trim();
-}
 // One readable line for the Failures and Lifecycle rows. The raw text (error_type=…
 // base_url=… key=value runs, JSON payloads) stays in the row's title; this only
 // keeps the part a person acts on: what happened, which status, which host.
@@ -2677,111 +1880,6 @@ export function failMsgHuman(m){
     .filter(Boolean).join(' · ');
   return out.length > 160 ? out.slice(0, 157) + '…' : out;
 }
-export function groupFailures(F){
-  const g = new Map();
-  F.forEach(f => {
-    const msg = failMsgClean(f.msg);
-    const key = short(f.model) + '|' + f.kind + '|' + msg;
-    const e = g.get(key);
-    if (e) { e.n++; if ((f.when||'') > e.last) e.last = f.when||''; if ((f.when||'') < e.first) e.first = f.when||''; }
-    else g.set(key, {model:f.model, kind:f.kind, msg, raw:f.msg||'', n:1, first:f.when||'', last:f.when||''});
-  });
-  return [...g.values()].sort((a,b)=> b.last.localeCompare(a.last));
-}
-
-export let failKind = 'all', failModel = 'all';
-
-export function renderFailures(F){
-  const fl = $('faillist'), ff = $('failfilters'), fc = $('failcount');
-  if (!fl) return;
-
-  // A filter for a kind that never happened is noise — build from the data.
-  const kinds = {}, models = {};
-  F.forEach(f => {
-    kinds[f.kind] = (kinds[f.kind] || 0) + 1;
-    models[short(f.model)] = (models[short(f.model)] || 0) + 1;
-  });
-  // Drop a stale selection when that kind/model vanished from the payload.
-  if (failKind !== 'all' && !kinds[failKind]) failKind = 'all';
-  if (failModel !== 'all' && !models[failModel]) failModel = 'all';
-
-  if (ff){
-    const kc = Object.entries(kinds).sort((a,b)=>b[1]-a[1]);
-    const mc = Object.entries(models).sort((a,b)=>b[1]-a[1]).slice(0,8);
-    const chip = (act, val, label, col, n) =>
-      `<button class="fchip${act?' on':''}" data-${val}="${label}"
-        style="${act&&col?`border-color:${col};color:${col}`:''}">${label}${
-        n!==undefined?` <span class="muted">${n}</span>`:''}</button>`;
-    // Two labelled rows: kind and model were one run-on line of chips with
-    // only a hairline between them.
-    ff.innerHTML =
-      `<div class="ffrow"><span class="fflbl">Kind</span>` +
-        chip(failKind==='all','fk','all',AC,F.length) +
-        kc.map(([k,n])=>chip(failKind===k,'fk',k,fk(k).c,n)).join('') + `</div>` +
-      (mc.length > 1
-        ? `<div class="ffrow"><span class="fflbl">Model</span>` +
-          chip(failModel==='all','fm','all models') +
-          mc.map(([m,n])=>chip(failModel===m,'fm',m,colorOf(m),n)).join('') + `</div>`
-        : '');
-    ff.querySelectorAll('[data-fk]').forEach(b => b.onclick = () => {
-      failKind = b.dataset.fk; renderFailures(F);
-    });
-    ff.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => {
-      failModel = b.dataset.fm === 'all models' ? 'all' : b.dataset.fm;
-      renderFailures(F);
-    });
-  }
-
-  const rows = F.filter(f =>
-    (failKind === 'all' || f.kind === failKind) &&
-    (failModel === 'all' || short(f.model) === failModel));
-  const groups = groupFailures(rows);
-  const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-  const fs = TABLE_SORT.faillist;
-  const FKEY = {Kind: g => g.kind, Model: g => short(g.model), When: g => g.last, Count: g => g.n};
-  if (fs && FKEY[fs.label]){
-    const key = FKEY[fs.label], sign = fs.dir === 'asc' ? 1 : -1;
-    groups.sort((a, b) => sign * sortValues(key(a), key(b), fs.label === 'Count'));
-  }
-  const fsb = $('failsort');
-  if (fsb){
-    fsb.innerHTML = groups.length
-      ? Object.keys(FKEY).map(l => {
-          const on = fs && fs.label === l;
-          const st = on ? (fs.dir === 'asc' ? 'ascending' : 'descending') : 'none';
-          return `<span role="columnheader" aria-sort="${st}"><button type="button" class="dt-sort" data-fsort="${l}">${l}<span class="dt-ar" aria-hidden="true">${st === 'ascending' ? '\u25B2' : st === 'descending' ? '\u25BC' : '\u2195'}</span></button></span>`;
-        }).join('')
-      : '';
-    fsb.querySelectorAll('[data-fsort]').forEach(b => {
-      const fire = () => {
-        const cur = TABLE_SORT.faillist;
-        TABLE_SORT.faillist = {label: b.dataset.fsort, dir: cur && cur.label === b.dataset.fsort && cur.dir === 'asc' ? 'desc' : 'asc'};
-        renderFailures(F);
-        const again = $('failsort').querySelector(`[data-fsort="${b.dataset.fsort}"]`);
-        if (again) again.focus();
-      };
-      b.addEventListener('click', fire);
-      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fire(); } });
-      b.addEventListener('keyup', e => { if (e.key === ' ') e.preventDefault(); });
-    });
-  }
-
-  fl.innerHTML = !groups.length
-    ? emptyHTML('✓', F.length ? 'No failures match this filter.' : 'No failures recorded in the last 7 days.',
-        F.length ? 'Clear the kind/model filter above to see everything.' : undefined)
-    : groups.map(g=>`<div class="flex items-start gap-2 text-[length:var(--fs-xs)] py-0.5 frow" data-n="${g.n}">
-        <span class="text-[length:var(--fs-xs)] px-1 rounded shrink-0 fkind" style="background:${fk(g.kind).c}22;color:${fk(g.kind).c}">${fk(g.kind).t}</span>
-        <span class="shrink-0 text-[length:var(--fs-md)] font-semibold truncate fmodel" style="color:${colorOf(short(g.model))}" title="${short(g.model)}">${provLogoSvg(short(g.model))} ${short(g.model)}</span>
-        <span class="muted shrink-0 text-[length:var(--fs-xs)] fwhen">${g.n > 1 && g.first.slice(5,16) !== g.last.slice(5,16) ? `${g.first.slice(5,16)} → ${g.last.slice(11,16)}` : g.last.slice(5,16)}</span>
-        <span class="truncate text-[length:var(--fs-xs)] fmsg" title="${esc(g.raw)}">${esc(failMsgHuman(g.msg))}</span>
-        <span class="fcnt shrink-0"${g.n > 1 ? ` title="${g.n} identical failures">&times;${g.n}` : ' style="visibility:hidden">'}</span>
-      </div>`).join('');
-
-  if (fc) fc.textContent = rows.length === F.length
-    ? `${F.length} failures in ${groups.length} groups · last 7 days`
-    : `${rows.length} of ${F.length} failures (${groups.length} groups)`;
-}
-
 // ---- Ollama fleet panel -------------------------------------------------
 // Three load signals per host, because no single number answers "is this box
 // in trouble":
@@ -3520,212 +2618,3 @@ function installPriceControls(){
   }));
 }
 
-
-// ---- Rankings view (#113 in-app) ------------------------------------------
-// The OpenRouter rankings table, rendered client-side from the payload
-// build_rankings.py collects (same JSON the standalone page consumed):
-//   {status, source, as_of, views:{day,week,month:{days,start,end,total,
-//    top:[{rank,model,tokens,share,trend}], other:{tokens,share,models}}}}
-// One window visible at a time; the chooser is a pure show/hide, mirroring the
-// old page so muscle memory carries over. Model names come from a third
-// party and are escaped here like everywhere else.
-let RANKINGS_STATE = { window: 'week' };
-
-// LST-239/243: Orchestration tab. DATA.orchestration = {nodes:[{id,name,kind}],
-// edges:[{from,to,type,count,last}]} from analytics_store. Hermes nodes sit in
-// the left column (blue), PI in the right (green); an edge is a directed
-// trigger labelled with its signal type and count.
-const ORCH_KIND = {hermes: ['Hermes', 'var(--accent)'], pi: ['PI', 'var(--c-ok)']};
-function renderOrchestration(){
-  const el = document.getElementById('orchview');
-  if (!el) return;
-  const o = DATA.orchestration || {};
-  const nodes = o.nodes || [], edges = o.edges || [];
-  const sub = document.getElementById('orchsub');
-  if (sub) sub.textContent = edges.length ? `${edges.length} trigger paths \u00b7 ${nodes.length} agents` : '';
-  if (!edges.length) {
-    el.innerHTML = '<div class="card orch-empty muted">No orchestration detected yet \u2014 Hermes\u2194PI triggers appear here once agents start handing work to each other.</div>';
-    return;
-  }
-  const cols = {hermes: [], pi: [], other: []};
-  nodes.forEach(n => (cols[n.kind] || cols.other).push(n));
-  const lane = {};
-  const NW = 150, NH = 34, GAP = 22, PAD = 20, W = 640;
-  const x = {hermes: PAD, other: W / 2 - NW / 2, pi: W - PAD - NW};
-  Object.keys(cols).forEach(k => cols[k].forEach((n, i) => { lane[n.id] = {x: x[k], y: PAD + i * (NH + GAP)}; }));
-  const H = PAD * 2 + Math.max(1, ...Object.values(cols).map(c => c.length)) * (NH + GAP) - GAP;
-  const maxc = Math.max(1, ...edges.map(e => e.count));
-  const paths = edges.map(e => {
-    const a = lane[e.from], b = lane[e.to];
-    if (!a || !b) return '';
-    const right = b.x >= a.x;
-    const x1 = a.x + (right ? NW : 0), y1 = a.y + NH / 2, x2 = b.x + (right ? 0 : NW), y2 = b.y + NH / 2;
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-    const w = 1 + 3 * e.count / maxc;
-    return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" class="orch-edge" stroke-width="${w.toFixed(1)}" marker-end="url(#orch-arrow)"><title>${escA(e.from)} \u2192 ${escA(e.to)}: ${escA(e.type)} \u00d7${e.count}</title></path>` +
-      `<text x="${mx}" y="${my - 4}" class="orch-lbl" text-anchor="middle"><tspan>${esc(e.type)} \u00d7${e.count}</tspan></text>`;
-  }).join('');
-  const boxes = nodes.map(n => {
-    const p = lane[n.id], [lab, c] = ORCH_KIND[n.kind] || [n.kind, 'var(--muted)'];
-    return `<g class="orch-node"><rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="6" style="stroke:${c}"/>` +
-      `<text x="${p.x + 8}" y="${p.y + NH / 2 + 4}" class="orch-name"><tspan>${esc(n.name.length > 18 ? n.name.slice(0, 17) + '\u2026' : n.name)}</tspan></text>` +
-      `<text x="${p.x + NW - 8}" y="${p.y + NH / 2 + 4}" class="orch-kind" text-anchor="end" style="fill:${c}"><tspan>${esc(lab)}</tspan></text></g>`;
-  }).join('');
-  el.innerHTML = `<div class="card orch-card"><svg class="orch-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Agent orchestration graph">` +
-    `<defs><marker id="orch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" class="orch-head"/></marker></defs>` +
-    `${paths}${boxes}</svg></div>`;
-  // LLMTELEMET-279: the same shared zoom as Flow/Life (wheel zoom to cursor,
-  // drag pan, double-click reset, +/−/Fit). Keyed by 'orch' (not the element:
-  // this render throws the old <svg> away) so the zoom survives live refresh.
-  const orchSvg = el.querySelector('.orch-svg');
-  if (orchSvg) attachZoom(orchSvg, {
-    key: 'orch',
-    getBase: () => ({ x: 0, y: 0, w: W, h: H }),
-  });
-}
-
-// LST-249: Kanban tab. DATA.kanban = {boards:[{name,total,counts,columns:[
-// {status,count,tasks:[{id,title,assignee,priority,...}]}]}]} from
-// collect_kanban.py. One board at a time (selector), one swimlane per status.
-let KANBAN_BOARD = '';
-function renderKanban(){
-  const el = document.getElementById('kanbanview');
-  if (!el) return;
-  const boards = (DATA.kanban && DATA.kanban.boards) || [];
-  const sub = document.getElementById('kanbansub');
-  if (sub) sub.textContent = boards.length ? `${boards.length} boards · ${boards.reduce((n, b) => n + b.total, 0)} tasks` : '';
-  if (!boards.length) {
-    el.innerHTML = '<div class="card kb-empty muted">No kanban boards found — boards appear here once Hermes creates tasks under its kanban directory.</div>';
-    return;
-  }
-  if (!boards.some(b => b.name === KANBAN_BOARD)) KANBAN_BOARD = boards[0].name;
-  const b = boards.find(x => x.name === KANBAN_BOARD);
-  const opts = boards.map(x => `<option value="${escA(x.name)}"${x.name === b.name ? ' selected' : ''}>${esc(x.name)} (${x.total})</option>`).join('');
-  const lanes = b.columns.map(c => {
-    const cards = c.tasks.map(t => `<div class="kb-card" title="${escA(t.id)}">` +
-      `<div class="kb-title">${esc(t.title)}</div>` +
-      `<div class="kb-meta muted">${esc(t.assignee || 'unassigned')}${t.priority ? ` · P${esc(String(t.priority))}` : ''}</div></div>`).join('');
-    const more = c.count > c.tasks.length ? `<div class="kb-more muted">+${c.count - c.tasks.length} more</div>` : '';
-    return `<section class="kb-lane" data-status="${escA(c.status)}"><header class="kb-head"><span>${esc(c.status)}</span><span class="kb-count">${c.count}</span></header>` +
-      `<div class="kb-cards">${cards || '<div class="kb-none muted">empty</div>'}${more}</div></section>`;
-  }).join('');
-  el.innerHTML = `<div class="kb-bar"><label class="muted" for="kb-board">Board</label>` +
-    `<select id="kb-board" class="kb-select">${opts}</select></div><div class="kb-board">${lanes}</div>`;
-  document.getElementById('kb-board').addEventListener('change', e => { KANBAN_BOARD = e.target.value; renderKanban(); });
-}
-
-function renderRankings(){
-  const host = document.getElementById('view-rankings-container');
-  if (!host) return;
-  const d = RANKINGS_DATA || {};
-  // LST-196: an unavailable board must say which timer to inspect and why it
-  // failed — otherwise the only recovery is guessing at units. The hint names
-  // the real unit, and last_error carries the collector's own reason.
-  const timerHint = 'systemctl --user status llm-telemetry-rankings.timer';
-  if (!d || d.status !== 'ok' || !d.views) {
-    const le = d && d.last_error;
-    const why = le ? `${esc(le.reason || 'collector failed')}${le.at ? ` (at ${esc(le.at)})` : ''}`
-                   : esc(d && d.detail || 'Set OPENROUTER_API_KEY and run the rankings collector; nothing is shown rather than a guess.');
-    if (!RANKINGS_DATA) { renderEmpty(host, {icon: '\u2205', message: 'No rankings data embedded in this build.'}); return; }
-    renderError(host, {
-      message: '<b>Rankings unavailable.</b> ' + why +
-        (d.as_of ? ' <span class="muted">Last good data ' + esc(d.as_of) + '.</span>' : ''),
-      lastError: le ? why : '',
-      whereToLook: '<code>' + esc(timerHint) + '</code>',
-    });
-    return;
-  }
-  const wins = ['day', 'week', 'month'].filter(k => d.views[k]);
-  // LST-196: the window lives in the URL (#/rankings?span=week) so a link
-  // restores it. Seed from the hash first, then validate against what the
-  // payload actually carries.
-  const rkParams = hydrateViewParams('Rankings', ['span']);
-  const fromUrl = rkParams.get('span');
-  if (fromUrl && wins.includes(fromUrl)) RANKINGS_STATE.window = fromUrl;
-  if (!wins.includes(RANKINGS_STATE.window)) RANKINGS_STATE.window = wins[0];
-  setViewParam('Rankings', 'span', RANKINGS_STATE.window);
-  const cur = d.views[RANKINGS_STATE.window] || { top: [], other: {}, total: 0, start: '', end: '', days: 0 };
-  const lbl = { day: 'Day', week: 'Week', month: 'Month' };
-  // A proper segmented control: one role=group, buttons with aria-pressed, a
-  // visible active state, and arrow-key movement — the old .tab buttons were
-  // three unrelated buttons that looked like tabs.
-  const wv = wins.map(k =>
-    `<button type="button" class="seg-btn${k === RANKINGS_STATE.window ? ' on' : ''}" role="radio"
-      aria-checked="${k === RANKINGS_STATE.window}" tabindex="${k === RANKINGS_STATE.window ? '0' : '-1'}"
-      data-rk-window="${k}">${lbl[k] || k}</button>`).join('');
-  // LST-196: the freshness pill carries both halves a reader needs — the
-  // window the board covers and how long ago it was fetched. Amber past 48 h,
-  // the ticket's cut, because a two-day-old leaderboard answers yesterday's
-  // question.
-  const rAge = (() => {
-    const ts = d.fetched_at ? Date.parse(d.fetched_at) : null;
-    return ts && isFinite(ts) ? Math.max(0, Math.round((Date.now() - ts) / 1000)) : null;
-  })();
-  const rState = rAge == null ? 'unknown' : rAge < 48 * 3600 ? 'fresh' : 'old';
-  const rPill = `<span class="pv-freshpill" data-fresh-state="${rState}"
-      title="usable window ${esc(cur.start)} → ${esc(cur.end)} · fetched ${rAge == null ? 'unknown' : ago(rAge) + ' ago'} · amber past 48h · fed by llm-telemetry-rankings.timer"
-      >· ${esc(cur.start)} → ${esc(cur.end)} · fetched ${rAge == null ? 'unknown' : esc(ago(rAge)) + ' ago'}</span>`;
-  // LST-196: the trend needs to say what it is. "7d trend" was a lie on a
-  // Day board — the number is share-of-tokens percentage points, second half
-  // of the selected window vs its first half, so the tooltip states the actual
-  // comparison and the header carries the same definition once.
-  const tr = (t) => {
-    if (t == null || t === 0) return '<span class="muted" title="no earlier usage to compare against">\u2014</span>';
-    const up = t > 0;
-    const tone = up ? 'color:var(--z-ok)' : 'color:var(--z-bad)';
-    return `<span style="${tone}" title="share of tokens in the second half of this window vs its first half: ${t > 0 ? '+' : ''}${t.toFixed(1)} percentage points">${up ? '\u2191' : '\u2193'} ${Math.abs(t).toFixed(1)}</span>`;
-  };
-  const ntop = cur.top.length;
-  let body = cur.top.map(r =>
-    `<tr><td class="muted">${r.rank}</td>` +
-    `<td title="${esc(r.model)}">${provLogoSvg(short(r.model))} ${esc(short(r.model))}</td>` +
-    `<td class="num">${fmt(r.tokens)}</td>` +
-    `<td><span class="bar"><span style="width:${Math.min(100, r.share || 0).toFixed(1)}%;background:var(--pal-${['mint','indigo','amber','rose','slate'][((r.rank || 1) - 1) % 5]})"></span></span> ${(r.share || 0).toFixed(1)}%</td>` +
-    `<td class="num">${tr(r.trend)}</td></tr>`).join('');
-  const oth = cur.other || {};
-  if (oth && oth.tokens) {
-    body += `<tr class="rk-other" data-pin="end"><td class="muted">&mdash;</td>` +
-      `<td class="muted">Other <span title="${oth.models || 0} more ranked models plus the long tail, outside this board's top ${ntop}">(${oth.models || 0} more)</span></td>` +
-      `<td class="num">${fmt(oth.tokens)}</td>` +
-      `<td><span class="bar"><span class="muted" style="width:${Math.min(100, oth.share || 0).toFixed(1)}%;background:var(--pal-slate)"></span></span> ${(oth.share || 0).toFixed(1)}%</td>` +
-      `<td class="num"><span class="muted">&mdash;</span></td></tr>`;
-  }
-  host.innerHTML = `
-  <div class="card p-4">
-    <div class="flex items-end justify-between flex-wrap gap-3 mb-2.5">
-      <div>
-        <div class="lbl">OpenRouter rankings · ${esc(lbl[RANKINGS_STATE.window] || RANKINGS_STATE.window)} (${cur.days}d)${rPill}</div>
-        <div class="muted" style="font-size:var(--fs-xs)">${esc(cur.start)} → ${esc(cur.end)} · ${fmt(cur.total)} tokens total · ${esc(d.source || '')}</div>
-      </div>
-      <div class="seg" role="radiogroup" aria-label="Ranking window">${wv}</div>
-    </div>
-    <table class="w-full" style="border-collapse:collapse">
-      <thead><tr><th class="lbl" style="text-align:left">#</th><th class="lbl" style="text-align:left">Model</th><th class="lbl" style="text-align:right">Tokens</th><th class="lbl" style="text-align:left">Share</th><th class="lbl" style="text-align:right"><span
-        title="Each row compares the second half of the selected window against its first half, in share-of-tokens percentage points — that is what collect_rankings.py computes, so it is not always a 7-day trend."
-        style="cursor:help;border-bottom:1px dotted currentColor">Trend \u24d8</span></th></tr></thead>
-      <tbody>${body}</tbody>
-    </table>
-    <div class="muted" style="font-size:var(--fs-xs);margin-top:8px">${esc((d.attribution || {}).url || '')}</div>
-  </div>`;
-  enhanceTable(host.querySelector('table'), 'rankings');
-  host.querySelectorAll('[data-rk-window]').forEach(b =>
-    b.addEventListener('click', () => {
-      RANKINGS_STATE.window = b.dataset.rkWindow;
-      setViewParam('Rankings', 'span', RANKINGS_STATE.window);
-      setHash('Rankings');
-      renderRankings();
-    }));
-  // Arrow keys move between segments, as a real radio group does — the
-  // segmented control is one tab stop, not three.
-  const seg = host.querySelector('.seg');
-  if (seg) seg.addEventListener('keydown', (ev) => {
-    const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
-    if (!keys.includes(ev.key)) return;
-    ev.preventDefault();
-    const btns = [...seg.querySelectorAll('[data-rk-window]')];
-    const i = btns.findIndex(b => b.dataset.rkWindow === RANKINGS_STATE.window);
-    const dir = (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') ? 1 : -1;
-    const next = btns[(i + dir + btns.length) % btns.length];
-    if (next) next.click();
-  });
-}

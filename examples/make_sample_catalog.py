@@ -67,8 +67,10 @@ def pick(real):
     # KEEP is an assertion, not a preference: a KEEP id missing from the real
     # cache must fail the generator loudly (a silently windowed id prices its
     # rows at $0 downstream).
-    for k in KEEP:
-        assert k in out, f"KEEP id missing from the real cache: {k}"
+    missing = sorted(k for k in KEEP if k not in out)
+    if missing:
+        raise SystemExit(
+            "KEEP id(s) missing from the real cache: " + ", ".join(missing))
     return out
 
 

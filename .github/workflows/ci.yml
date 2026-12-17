@@ -1,11 +1,27 @@
 name: ci
-on: [push, pull_request]
+# Pushes run on main only; PR branches are covered by the pull_request trigger,
+# so a push to a PR branch no longer runs CI twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege: the workflow only reads the repository.
+permissions:
+  contents: read
+
+# One run per PR (newer pushes cancel older ones). Pushes to main are never
+# cancelled, so every merged commit keeps its result.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - uses: actions/setup-node@v4
@@ -77,26 +93,10 @@ jobs:
       # vitest, parity and the leak gate. Moved, not removed: every Python
       # suite still gates every push, once instead of twice. This job keeps
       # what gates only the Python stack: ruff, mypy, web lint, the leak gate,
-      # schema check, sample render, goldens, the legacy DOM suites and the
-      # real-Chrome quota layout probe.
+      # schema check, sample render, goldens, and the legacy DOM suites.
 
-      - name: Quota view layout probe (#115)
-        # Real geometry in real Chrome: every card sized, every bar drawn inside
-        # its row, nothing overflowing the viewport. Cheaper and more specific
-        # than reading screenshots, so this one blocks the merge (unlike the
-        # artifact-only screenshot step below).
-        run: |
-          pip install playwright
-          CHROME="$(which google-chrome-stable || which google-chrome)"
-          python3 tools/quota_layout_probe.py --chrome "$CHROME"
-          # Two controls, because a layout probe that cannot fail is not a gate.
-          # A: revert the row CSS and REQUIRE the failure — proves this probe
-          #    would have caught the real 360px bug (5 collapsed bar tracks).
-          # B: keep the fixed CSS but widen the reset column to the runner's
-          #    font metrics and REQUIRE no failure — proves the shipped fix is
-          #    font-proof, not merely a fit on the machine that wrote it.
-          python3 tools/quota_layout_probe.py --control --control-part revert --chrome "$CHROME"
-          python3 tools/quota_layout_probe.py --control --control-part widen --chrome "$CHROME"
+      # The Quota view layout probe (#115) went with the Quota view in the
+      # Dec 2026 slim-down; Live shows a compact headroom list instead.
 
       - name: Breakpoint screenshots (#21) — non-blocking QA artifact
         # Dev-extra tooling: playwright is never a runtime dependency (the
@@ -116,7 +116,7 @@ jobs:
         # every push also triggers CI, so uploading on push doubled the
         # artifact storage (~2.5 GB over 141 runs). 3-day retention.
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: breakpoint-shots
           path: breakpoint-shots/
@@ -129,8 +129,9 @@ jobs:
   # (docs/plans/node-nextjs-migration.md §8: "Keep: Python job during overlap").
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: {node-version: '24'}
       # The collector parity suites run the Python producers as the oracle

@@ -77,15 +77,6 @@ setTimeout(() => {
     const costText = d.getElementById('cModelCost') ? 'has-canvas' : 'no-canvas';
     chk(chipOn().includes(targetProject), 'the chip is also visible on Cost');
 
-    w.eval("pickView('Health');");
-    chk(chipOn().includes(targetProject), 'the chip is also visible on Health');
-    const healthFilteredHTML = d.getElementById('healthgrid').textContent;
-
-    w.eval("PROJECT_FILTER=''; syncProjFilterUI(); render();");
-    const healthUnfilteredHTML = d.getElementById('healthgrid').textContent;
-    chk(healthFilteredHTML !== healthUnfilteredHTML,
-        'Health view is actually narrower when a project filter is active (models scoped to what the project used)');
-
     // Restore filter, check a view NOT in the affected set hides the chip.
     w.eval(`PROJECT_FILTER=${JSON.stringify(targetProject)}; syncProjFilterUI();`);
     w.eval("pickView('Home');");

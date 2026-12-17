@@ -180,6 +180,9 @@ RATE_OVERRIDES = {
 }
 
 # Fallback only (see precedence above): models with no live catalogue entry.
+# Fallbacks for ids the live OpenRouter catalogue lacks. deepseek-v4.1-flash,
+# gpt-oss:120b and minimax-m3 were re-synced to the live /api/v1/models rates
+# on 2026-12-17 (Cairo; 473 models in the catalogue).
 WEB_RATES = {
     "gpt-6-astra":     (10.00, 50.00, 1.00),
     "gpt-5.6-luna":    (0.20,  1.20,  0.02),
@@ -188,20 +191,20 @@ WEB_RATES = {
     "gpt-5.3-codex":   (1.75,  14.00, 0.175),
     # deepseek-v4.1-flash is the busiest model in live usage data; the live
     # OpenRouter listing for deepseek/deepseek-v4.1-flash is $0.0503/$0.48/$0.018
-    # (re-verified 2026-12-07T21:27Z, identical at 14:58Z and 18:16Z the same
-    # day), so while that entry exists this fallback never fires. The cheaper
+    # (re-verified 2026-12-07T21:27Z and again 2026-12-16T23:55Z), so while
+    # that entry exists this fallback never fires; the fallback now mirrors it. The cheaper
     # $0.02/$0.20 listing belongs to the separate -1017 SKU, not this id.
     # Fireworks bills its own v4p1 SKUs via RATE_OVERRIDES above.
-    "deepseek-v4.1-flash":    (0.22,  0.66,  0.007),
+    "deepseek-v4.1-flash":    (0.05,  0.48,  0.018),
     "deepseek-v4-flash":      (0.22,  0.66,  0.007),
     "deepseek-v4-pro":        (0.66,  1.98,  0.022),
     "gemma4":                 (0.14,  0.40,  0.05),
     "glm-5.3-flash":          (0.15,  0.50,  0.03),
-    "gpt-oss:120b":           (0.15,  0.60,  0.015),
+    "gpt-oss:120b":           (0.09,  0.36,  0.0),
     "gpt-oss:20b":            (0.07,  0.30,  0.035),
     "kimi-k2.7-code":         (0.95,  4.00,  0.19),
     "kimi-k2.6":              (0.95,  4.00,  0.16),
-    "minimax-m3":             (0.60,  2.40,  0.12),
+    "minimax-m3":             (0.30,  1.20,  0.06),
     "nemotron-3-nano":        (0.06,  0.24,  0.0),
     "nemotron-3-super":       (0.30,  2.40,  0.0),
     "nemotron-3-ultra":       (0.60,  2.40,  0.0),

@@ -30,18 +30,3 @@ export function renderEmpty(container, opts) {
   }
   return html;
 }
-
-export function renderError(container, opts) {
-  opts = opts || {};
-  const message = opts.message || 'Something went wrong.';
-  const lastError = opts.lastError ? '<div class="state-lasterr">Last error: ' + opts.lastError + '</div>' : '';
-  const where = opts.whereToLook ? '<div class="state-where">See: ' + opts.whereToLook + '</div>' : '';
-  const html = '<div class="state-error"><p class="state-msg">' + message + '</p>' + lastError + where + '</div>';
-  if (typeof container === 'string') {
-    const el = document.querySelector(container);
-    if (el) el.innerHTML = html;
-  } else if (container) {
-    container.innerHTML = html;
-  }
-  return html;
-}
