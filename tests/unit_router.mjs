@@ -103,7 +103,7 @@ const mkEl = (tag = 'div') => {
 const els = new Map();
 const getEl = id => { if (!els.has(id)) { const e = mkEl(); e.id = id; els.set(id, e); } return els.get(id); };
 
-const BASE_VIEWS = ['Home', 'Flow', 'Router', 'Quota', 'Usage', 'Sessions', 'Cost', 'Prices', 'Health', 'Detail', 'Logs', 'Settings'];
+const BASE_VIEWS = ['Home', 'Usage', 'Cost', 'Prices', 'Detail', 'Settings'];
 const EXTRA_VIEWS = ['A B', 'A?B', 'Ünicode Ünïts'];
 const viewEls = [...BASE_VIEWS, ...EXTRA_VIEWS].map(n => {
   const e = mkEl('section');
@@ -273,13 +273,16 @@ eq(R.PROFILE_LOGO_MAX_BYTES, 204800, 'PROFILE_LOGO_MAX_BYTES: 200 KiB');
 // both from flow.js) and Hive (placeholder for the standalone-Hive parity
 // port). Every pre-regroup view name survives untouched; nothing is renamed,
 // so old #/slugs resolve without new aliases.
-eq(R.NAV_GROUPS.map(g => g.name), ['Live', 'Usage & Costs', 'Models & Providers', 'Tasks & Queue', 'System'], 'NAV_GROUPS: group names/order');
-eq(R.NAV_GROUPS.map(g => g.views.length), [4, 4, 4, 2, 3], 'NAV_GROUPS: group sizes');
-eq(R.NAV_GROUPS[0].views, ['Home', 'Life', 'Flow', 'Hive'], 'NAV_GROUPS: Live leads with the real-time surfaces');
+eq(R.NAV_GROUPS.map(g => g.name), ['Live', 'Usage & Costs', 'System'], 'NAV_GROUPS: group names/order');
+eq(R.NAV_GROUPS.map(g => g.views.length), [2, 3, 2], 'NAV_GROUPS: group sizes');
+eq(R.NAV_GROUPS[0].views, ['Home', 'Life'], 'NAV_GROUPS: Live leads with the real-time surfaces');
 ok(!R.NAV_GROUPS.some(g => g.views.includes('Live')), 'NAV_GROUPS: no view named Live — Live is the group; #/live aliases Home (#173)');
-eq(Object.keys(R.NAV_ICONS).length, 17, 'NAV_ICONS: one icon per built-in view (incl. Rankings, Life, Hive)');
+eq(Object.keys(R.NAV_ICONS).length, 7, 'NAV_ICONS: one icon per built-in view (lightweight set)');
 eq(R.NAV_ICONS.Life, 'Life', 'NAV_ICONS: the Life view carries its own icon id (sprite has #icon-Life)');
-eq(R.NAV_ICONS.Hive, 'Hive', 'NAV_ICONS: Hive carries its own icon id (sprite has #icon-Hive)');
+ok(!('Hive' in R.NAV_ICONS), 'NAV_ICONS: Hive is gone (standalone Hive app)');
+eq(R.navLabel('Life'), 'Live', 'navLabel: Life shows as Live');
+eq(R.navLabel('Prices'), 'Models', 'navLabel: Prices shows as Models');
+eq(R.navLabel('Usage'), 'Usage', 'navLabel: unmapped views keep their name');
 ok(!('Live' in R.NAV_ICONS), 'NAV_ICONS: no stale Live key (retired view, #173)');
 
 // ==================================================== slugOf / viewFromHash ==
@@ -300,7 +303,7 @@ loc._h = '#/live';
 eq(R.viewFromHash(), 'Home', 'viewFromHash: #/live -> Home (retired-slug alias)');
 loc._h = '#/LIVE?project=Alpha';
 eq(R.viewFromHash(), 'Home', 'viewFromHash: alias is case-insensitive and ignores the query');
-eq(R.VIEW_ALIASES, { live: 'Home' }, 'VIEW_ALIASES: exactly the retired slugs, nothing else');
+eq(R.VIEW_ALIASES, { live: 'Home', flow: 'Life', hive: 'Life', orchestration: 'Life', kanban: 'Life', quota: 'Life', router: 'Prices', rankings: 'Prices', sessions: 'Usage', health: 'Detail', logs: 'Detail' }, 'VIEW_ALIASES: exactly the retired slugs, nothing else');
 loc._h = '#/Settings';
 eq(R.viewFromHash(), 'Settings', 'viewFromHash: #/Settings -> Settings');
 loc._h = '#/a b';
@@ -608,19 +611,17 @@ eq(R.rangeParam(), '', 'rangeParam: no bounds means no param (All)');
 
 // =============================================================== nav drawer =
 eq(R.navViews(), BASE_VIEWS.concat(EXTRA_VIEWS), 'navViews: every .view in DOM order');
-// LLMTELEMET-277 regroup. The fixture DOM has no Life/Hive/Rankings/Kanban/
-// Orchestration views, so Live filters to its two present members, Models &
-// Providers drops Rankings, and Tasks & Queue is omitted as empty.
-eq(R.navGroups().map(g => g.name), ['Live', 'Usage & Costs', 'Models & Providers', 'System', 'More'],
+// Lightweight nav: the fixture DOM has no Life view, so Live filters to Home.
+eq(R.navGroups().map(g => g.name), ['Live', 'Usage & Costs', 'System', 'More'],
   'navGroups: the non-empty declared groups plus the fallback for unlisted views');
-eq(R.navGroups()[4], { name: 'More', views: EXTRA_VIEWS },
+eq(R.navGroups()[3], { name: 'More', views: EXTRA_VIEWS },
   'navGroups: unlisted views land in More, in DOM order');
 const flat = R.navGroups().flatMap(g => g.views);
 eq(flat.slice().sort(), R.navViews().slice().sort(), 'navGroups: covers every view, none invented');
 eq(new Set(flat).size, flat.length, 'navGroups: no view appears twice');
-eq(R.navGroups()[0], { name: 'Live', views: ['Home', 'Flow'] },
+eq(R.navGroups()[0], { name: 'Live', views: ['Home'] },
   'navGroups: Live keeps the declared view list (filtered to what exists)');
-eq(R.navGroups()[2], { name: 'Models & Providers', views: ['Router', 'Quota', 'Health'] },
+eq(R.navGroups()[2], { name: 'System', views: ['Detail', 'Settings'] },
   'navGroups: a group lists only the views that exist, in declared order');
 const spare = viewEls.splice(0);
 viewEls.length = 0;
@@ -841,16 +842,16 @@ eq(getEl('crumb').textContent, '', 'setCrumb: null is coerced to empty (the || \
 // ================================================================ pickView ===
 R.clearCrossFilters();
 loc._h = '';
-R.pickView('Sessions');
-eq(R.view, 'Sessions', 'pickView: switches the visible view');
-ok(loc.hash.startsWith('#/sessions'), 'pickView: and mirrors it into the hash');
-eq(R.viewFromHash(), 'Sessions', 'pickView: the hash it writes parses back to the view');
+R.pickView('Usage');
+eq(R.view, 'Usage', 'pickView: switches the visible view');
+ok(loc.hash.startsWith('#/usage'), 'pickView: and mirrors it into the hash');
+eq(R.viewFromHash(), 'Usage', 'pickView: the hash it writes parses back to the view');
 R.pickView('Home');
 eq(R.view, 'Home', 'pickView: switches back');
 eq(R.navOpen, false, 'pickView: does not open the drawer');
 // #173: a stale localStorage 'Live' (or an old onclick string) must land on
 // Home, not hide every panel.
-R.pickView('Sessions');
+R.pickView('Usage');
 R.pickView('Live');
 eq(R.view, 'Home', 'pickView: retired view name resolves through VIEW_ALIASES');
 ok(loc.hash.startsWith('#/home'), 'pickView: and the hash says #/home, not #/live');

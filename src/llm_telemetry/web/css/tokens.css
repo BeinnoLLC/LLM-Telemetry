@@ -1,3 +1,8 @@
+/* Dec 2026 lightweight pass (OpenRouter look): neutral zinc surfaces
+ * (light #fafafa/#fff, ink #09090b, muted #666670; dark #0a0a0b/#111113,
+ * ink #ededef, muted #a1a1aa), ONE indigo accent (#4f46e5 light, 6.3:1 on
+ * card / #8b8cf8 dark, 6.6:1 on card), flat title (no gradient), no glows,
+ * 8px control radius. Semantic --z-* / --kind-* / chart colours unchanged. */
 /* Theme tokens — the ONE place the shared palette is declared.
  *
  * LST-278 (Hive look, app-wide): the dark theme IS the Hive palette — bg #05060a,
@@ -90,28 +95,28 @@
   /* the reference board look, sampled off Hazem's scorecard screenshot:
      off-white page, pure-white cards, cool green-grey ink, one muted
      #3F8358 emerald accent; pastel tiles ride on the washes below */
-  --bg:#fbfbf9;
+  --bg:#fafafa;
   --card:#ffffff;
-  --fg:#1a201c;
-  --muted:#6f746f;
-  --border:rgba(26,32,28,.12);
+  --fg:#09090b;
+  --muted:#666670;
+  --border:rgba(9,9,11,.10);
   --border-input:#6b6e78;        /* control boundaries: 3:1 on the card (WCAG 1.4.11) */
-  --accent:#1f62c9;
+  --accent:#4f46e5;
   --accent-ink:#ffffff;
-  --accent-wash:rgba(31,98,201,.10);
+  --accent-wash:rgba(79,70,229,.08);
   /* LST-310: --accent2 darkened from #7793a2 (3.13/3.24 — failed body-text AA)
      to #566e7e, same muted blue-grey family (hue ~204, sat ~19%), so its text
      uses (.olbadge, .costpulse, .rt-hits) clear AA: 5.16 on --bg, 5.35 on
      --card, 4.63 on the accent-wash badge surface; chart/bar strokes stay
      well over the 3:1 graphic floor. Dark is unchanged (6.44/6.00). */
   --accent2:#566e7e;
-  --border-strong:rgba(26,32,28,.22);
-  --active-a:#1f62c9;            /* active glow pair, light: blue / green (AA on card) */
+  --border-strong:rgba(9,9,11,.18);
+  --active-a:#4f46e5;            /* active glow pair, light: blue / green (AA on card) */
   --active-b:#1a7f3c;
   --live-dot:#1a7f3c;
-  --glow-live:0 0 0 2px rgba(26,127,60,.18);
-  --glow-active:0 0 0 1px var(--active-a),0 0 10px rgba(31,98,201,.28);
-  --grad-title:linear-gradient(90deg,#0b6fb3,#b0287a,#1a7f3c,#8a5a00,#0b6fb3);
+  --glow-live:0 0 0 2px rgba(26,127,60,.15);
+  --glow-active:0 0 0 1px var(--active-a);
+  --grad-title:linear-gradient(90deg,var(--fg),var(--fg));
 
   /* pastel washes on white cards */
   --wash-indigo:rgba(99,110,164,.12);
@@ -207,7 +212,7 @@
      declared once here and no component shell carries a colour literal. */
   --scrim-bg:rgba(0,0,0,.55);
   --elev-modal:0 24px 70px rgba(0,0,0,.5);
-  --radius-ctl:10px;
+  --radius-ctl:8px;
   --r-sm:4px;
   --r-md:8px;
   --r-lg:12px;
@@ -347,23 +352,23 @@
   --chart-8:#37872d;
   --chart-9:#fade2a;
   /* base surfaces: Hive neutral blue-grey night values */
-  --bg:#05060a;
-  --card:#0f1118;
-  --fg:#f5f5f5;
-  --muted:#8a8f9a;
-  --border:#1d2130;
+  --bg:#0a0a0b;
+  --card:#111113;
+  --fg:#ededef;
+  --muted:#a1a1aa;
+  --border:#232326;
   --border-input:#6b6e78;        /* control boundaries: 3.4:1 on the card (WCAG 1.4.11) */
   /* the single calm accent: Hive periwinkle blue */
-  --accent:#88aaff;
-  --accent-ink:#05060a;          /* text/icon on accent fills */
-  --accent-wash:rgba(136,170,255,.14);
-  --border-strong:#262a36;
-  --active-a:#88aaff;            /* Hive active glow pair: #8af / #5f8 */
-  --active-b:#55ff88;
-  --live-dot:#55ff88;
-  --glow-live:0 0 8px 2px rgba(85,255,136,.55);
-  --glow-active:0 0 0 1px var(--active-a),0 0 12px rgba(85,255,136,.35);
-  --grad-title:linear-gradient(90deg,#66ccff,#ff66cc,#77ff99,#ffcc66,#66ccff);
+  --accent:#8b8cf8;
+  --accent-ink:#0a0a0b;          /* text/icon on accent fills */
+  --accent-wash:rgba(139,140,248,.12);
+  --border-strong:#2e2e33;
+  --active-a:#8b8cf8;            /* Hive active glow pair: #8af / #5f8 */
+  --active-b:#22c55e;
+  --live-dot:#22c55e;
+  --glow-live:0 0 0 2px rgba(34,197,94,.22);
+  --glow-active:0 0 0 1px var(--active-a);
+  --grad-title:linear-gradient(90deg,var(--fg),var(--fg));
   --accent2:#b877d9;             /* muted violet — charts' secondary */
 
   /* calm pastel washes (family/role colours, ~4-7% alpha tints) */

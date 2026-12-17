@@ -7,7 +7,7 @@ const html = fs.readFileSync(REPORTS + '/dashboard.html', 'utf8').replace(/<scri
 const d = new JSDOM(html).window.document;
 let pass = 0, fail = 0;
 const chk = (ok, name) => { ok ? pass++ : fail++; console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}`); };
-for (const v of ['Prices', 'Rankings']) {
+for (const v of ['Prices']) {
   const el = d.querySelector(`.view[data-view="${v}"]`);
   chk(!!el, `${v} view exists`);
   chk(!!el && !el.parentElement.closest('.view'), `${v} view is not nested inside another view`);

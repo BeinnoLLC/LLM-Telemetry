@@ -91,7 +91,7 @@ setTimeout(() => {
       (d.querySelector('#navdrawer a[data-nav="Prices"]') || {}).href);
   // Logs is a full view now (#104), so it comes from the .view list like every
   // other section; the drawer keeps its own entry as the live tail.
-  chk(!!d.querySelector('#navdrawer [data-nav="Logs"]'), 'rail has a Logs view entry');
+  chk(!d.querySelector('#navdrawer [data-nav="Logs"]'), 'the retired Logs view has no rail entry (the drawer is the live tail)');
   chk(!!d.getElementById('navdrawerbtn'), 'rail has a live-tail drawer entry');
 
   console.log(`\n${f === 0 ? 'ALL PASS' : 'FAILED'}  (${p} passed, ${f} failed)`);

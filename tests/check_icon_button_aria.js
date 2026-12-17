@@ -527,12 +527,10 @@ if (require.main === module) {
   chk(bad.length === 0, 'every button-like control has visible text or aria-label/aria-labelledby',
     '\n    ' + bad.join('\n    '));
 
-  // ---- the two proj-matrix cell sites (views.js:1596/1607) actually scanned and passing ----
+  // ---- views.js JS role=button sites (the proj-matrix cells went with the Sessions view) ----
   const viewsSrc = fs.readFileSync(path.join(WEB, 'js', 'views.js'), 'utf8');
   const vr = scanSource(viewsSrc, 'views.js');
-  chk(vr.stats.roleJs >= 2, 'views.js JS role=button sites (proj-matrix cells at 1596/1607) were actually scanned',
-    `found ${vr.stats.roleJs}`);
-  chk(vr.findings.length === 0, 'views.js:1596/1607 pass: the cells carry text content',
+  chk(vr.findings.length === 0, 'views.js role=button sites carry text content',
     '\n    ' + vr.findings.map((f) => `${f.line} [${f.kind}] ${f.detail}`).join('\n    '));
 
   // ---- fixtures ----

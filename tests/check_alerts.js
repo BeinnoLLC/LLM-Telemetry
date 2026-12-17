@@ -64,11 +64,11 @@ setTimeout(() => {
     // Jump-to-view button wires to the real pickView() with the real target_view.
     const buttons = [...d.querySelectorAll('#alertslist button')];
     chk(buttons.length === 5, 'every alert has a jump-to-view button', buttons.length);
-    chk(buttons[0].getAttribute('onclick') === "pickView('Health')",
-        'the first alert\'s button jumps to its real target_view (Health)');
+    chk(buttons[0].getAttribute('onclick') === "pickView('Detail')",
+        'the first alert\'s button jumps to its real target_view (Detail)');
     buttons[0].click();
     const visibleView = [...d.querySelectorAll('.view')].find(v => !v.hidden);
-    chk(visibleView && visibleView.dataset.view === 'Health',
+    chk(visibleView && visibleView.dataset.view === 'Detail',
         'clicking the jump button actually calls the real pickView() and switches the visible view');
 
     // ---- the ticket's own negative control: personal profile has only 1 alert ----

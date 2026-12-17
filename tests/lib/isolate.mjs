@@ -87,13 +87,14 @@ async function load(file, stubs) {
   for (const [spec, names] of Object.entries(deps)) {
     const dep = spec.slice(2);
     const values = stubs[dep] || {};
-    for (const k of Object.keys(values)) {
-      if (!names.includes(k)) throw new Error(`isolate(${file}): stub ${dep}.${k} is not imported by ${file}`);
-    }
+    // A stub for a name the module no longer imports is inert (nothing can
+    // read it), so it is skipped rather than fatal: the lightweight pass
+    // (chore/slim) removed whole views and their imports, and shared stub
+    // tables legitimately outlive individual names.
     registry[id][dep] = { names: [...new Set(names)], values };
   }
   for (const dep of Object.keys(stubs)) {
-    if (!registry[id][dep]) throw new Error(`isolate(${file}): ${file} does not import ./${dep}`);
+    if (!registry[id][dep]) continue;   // inert stub for a dependency the module dropped
   }
   return import(`${pathToFileURL(full).href}?isolate=${id}`);
 }

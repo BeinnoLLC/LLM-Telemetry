@@ -23,11 +23,8 @@ eq(P.CADENCE.probe, 5, 'the probe cadence is 5s');
 eq(P.CADENCE.dashboard, 60, 'the dashboard build cadence is 60s');
 eq([P.CADENCE.router, P.CADENCE.quota], [3600, 3600],
    'the hourly artifacts share one cadence');
-// LST-209: rankings moved off the hourly group to 6h, so it must NOT be counted
-// with them — the old assertion would have quietly pinned the old cadence.
-eq(P.CADENCE.rankings, 21600, 'rankings is the 6h outlier, not an hourly artifact');
 eq(P.STALE_FACTOR, 2, 'stale begins at 2x the cadence');
-chk(['live', 'logs', 'dashboard', 'probe', 'router', 'quota', 'rankings'].every(k => P.CADENCE[k] > 0),
+chk(['live', 'logs', 'dashboard', 'probe', 'router', 'quota'].every(k => P.CADENCE[k] > 0),
     'every section the page shows has a cadence');
 
 // The table must agree with the units that actually run the collectors.
@@ -46,15 +43,6 @@ eq(P.CADENCE.router, timerCadence('llm-telemetry-router.timer'), 'the router cad
 chk(/OnCalendar=hourly|OnUnitActiveSec=(3600|1h)/.test(timerText('llm-telemetry-quota.timer')),
     'the quota timer really is hourly', 'see systemd/llm-telemetry-quota.timer');
 eq(P.CADENCE.quota, timerCadence('llm-telemetry-quota.timer'), 'the quota cadence matches its timer');
-// LST-209 moved the rankings timer to 6h with jitter; the CADENCE constant is the
-// promise the UI ages against, so it has to move with the unit or every rankings
-// stamp would read stale for five hours of a six-hour cycle.
-eq(P.CADENCE.rankings, timerCadence('llm-telemetry-rankings.timer'), 'the rankings cadence matches its timer');
-eq(P.CADENCE.rankings, 6 * 3600, 'the rankings cadence is 6h, the ticket cut');
-chk(/RandomizedDelaySec=\d+/.test(timerText('llm-telemetry-rankings.timer')),
-    'the rankings timer jitters its fire time', 'see systemd/llm-telemetry-rankings.timer');
-chk(/Persistent=true/.test(timerText('llm-telemetry-rankings.timer')),
-    'the rankings timer catches up a missed run');
 
 // ---- the bands, at the boundaries -------------------------------------
 const NOW = 1_700_000_000;

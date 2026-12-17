@@ -108,8 +108,8 @@ const code = f => fs.readFileSync(path.join(JS_DIR, f), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const defs = jsFiles.filter(f => /export function tipPlace\b/.test(code(f)));
 chk(defs.length === 1 && defs[0] === 'views.js', 'tipPlace is defined exactly once (views.js)', defs.join(','));
-const users = ['flow.js', 'drawer.js', 'hive.js'].filter(f => /\btipPlace\(/.test(code(f)));
-chk(users.length === 3, 'flow/drawer/hive all place through tipPlace', users.join(','));
+const users = ['flow.js', 'drawer.js'].filter(f => /\btipPlace\(/.test(code(f)));
+chk(users.length === 2, 'flow/drawer both place through tipPlace', users.join(','));
 chk(!jsFiles.some(f => /\bqtPlace\b/.test(code(f))),
   'the old per-view placement code (qtPlace) is gone');
 

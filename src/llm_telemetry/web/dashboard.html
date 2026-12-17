@@ -192,64 +192,18 @@ __DASHBOARD_CSS__
  </div>
  <!-- #130: model router per profile — responsibility chart, routing matrix,
       decisions, background workers, provider auth. Filled by routerview.js. -->
- <div class="view" data-view="Router" hidden>
-  <div class="lbl mb-2.5">Model router
-   <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1" id="routersub"></span>
-  </div>
-  <div id="routerview"></div>
- </div>
 
  <!-- LST-239/243: Hermes<->PI agent triggers, from analytics_store
       orchestration_edges. Filled by renderOrchestration() in views.js. -->
- <div class="view" data-view="Orchestration" hidden>
-  <div class="lbl mb-2.5">Orchestration
-   <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1" id="orchsub"></span>
-  </div>
-  <div id="orchview"></div>
- </div>
 
  <!-- LST-249: Hermes kanban boards, grouped by status. Filled by
       renderKanban() in views.js from DATA.kanban (collect_kanban.py). -->
- <div class="view" data-view="Kanban" hidden>
-  <div class="lbl mb-2.5">Kanban
-   <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1" id="kanbansub"></span>
-  </div>
-  <div id="kanbanview"></div>
- </div>
 
  <!-- #115: provider quota headroom per profile — usage windows, account
       balances and provider notes, from the Hermes quota plugin cache.
       Filled by quotaview.js. -->
- <div class="view" data-view="Quota" hidden>
-  <div class="lbl mb-2.5">Provider quota
-   <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1" id="quotasub"></span>
-  </div>
-  <div id="quotaview"></div>
- </div>
 
-<div class="view" data-view="Flow" hidden>
-  <div class="card p-4">
-   <div class="lbl mb-2.5">Provider → model → task
-    <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1" id="flowsub"></span>
-    <span class="flowctl" id="flowctl"></span>
-   </div>
-   <div id="flowwrap"><svg id="flow"></svg><div id="flowtip" class="flowtip"></div></div>
-  </div>
- </div>
 
- <!-- LLMTELEMET-271 (H-4): Hive page. Filled by hive.js from /api/hive (real data only). -->
- <div class="view" data-view="Hive" hidden>
-  <div class="card p-4 hv-card">
-   <div class="lbl mb-2.5 hv-head">Hive <span id="hive-pill" class="stamp hv-pill muted text-[length:var(--fs-xs)] normal-case tracking-normal ml-1">connecting…</span>
-    <a id="hive-standalone-link" class="hv-link" href="#" target="_blank" rel="noopener noreferrer">Standalone Hive &#8599;</a><script>(function(){var a=document.getElementById('hive-standalone-link');if(a){a.href=location.protocol+'//'+location.hostname+':8790';}})();</script>
-    <span class="hv-snd" role="group" aria-label="Sound"><button id="hive-snd" type="button" class="seg-btn on" aria-pressed="true">Sound</button><button id="hive-amb" type="button" class="seg-btn" aria-pressed="false">Ambient</button><button id="hive-voice" type="button" class="seg-btn on" aria-pressed="true">Voice</button><input id="hive-vol" type="range" min="0" max="100" aria-label="Volume"></span>
-    <span class="hv-act"><button id="hive-fire" type="button" class="seg-btn on" aria-pressed="true">Firing mode</button><button id="hive-replay" type="button" class="seg-btn">Replay</button><span id="hive-fresh" class="muted"></span><span id="hive-lastreal" class="muted"></span></span>
-    <span id="hive-views" class="hv-views" role="group" aria-label="Family view"></span></div>
-   <div id="hive-tabs" class="hv-tabs"></div>
-   <div id="hive-stage" class="hv-stage"><svg id="hive-svg" role="img" aria-label="Hive: Hazem, assistants, brains and agents"><g id="hive-edges"></g><g id="hive-nodes"></g></svg><div id="hive-tip" class="qtip hv-tip" role="tooltip"></div><div id="hive-gauge" class="hv-gauge" role="status" aria-label="System pressure"><div class="hv-g-top"><span>System pressure</span><b id="hive-g-v">–</b></div><div class="hv-g-bar"><i id="hive-g-fill"></i></div><span id="hive-g-sub"></span></div></div>
-   <div class="hv-panels"><section class="hv-panel"><h2>Conversations <span id="hive-ccount" class="muted"></span></h2><div id="hive-clist"></div></section><section class="hv-panel"><h2>Task events</h2><div id="hive-feed"><p id="hive-feedempty" class="muted">No task changes since this page opened. Real ones will appear here.</p></div></section></div>
-  </div>
- </div>
 
  <!-- Settings (P7-03, #67). The power model that prices local inference.
       Explains each number, recomputes live, and saves to the SAME config file
@@ -375,137 +329,7 @@ __DASHBOARD_CSS__
   </div>
  </div>
 
- <div class="view" data-view="Logs" hidden>
-  <div class="card p-4 mb-3">
-   <div class="flex items-center gap-2 flex-wrap mb-3">
-    <div class="lbl">Log events</div>
-    <span class="muted text-[length:var(--fs-xs)]" id="lgscope">—</span>
-    <span id="lgcountbadge" hidden></span>
-    <span style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-     <input id="lgq" type="search" placeholder="Search text, tool, session…"
-       style="background:var(--bg);border:1px solid var(--border);border-radius:7px;
-              padding:5px 9px;font-size:var(--fs-sm);color:var(--fg);min-width:min(260px,52vw)">
-     <button id="lgclear" class="chip" type="button">Clear</button>
-    </span>
-   </div>
-   <!-- Active-filter summary: every applied facet as a removable chip, so the
-        current filter state is legible without scanning six rows below. -->
-   <div id="lgactive"><span class="lbl muted text-[length:var(--fs-xs)]">Active</span></div>
-   <!-- Facet rows. Each chip carries the count over the WHOLE window, not the
-        capped slice, so the numbers stay true when events are truncated. -->
-   <div class="lgfacets">
-    <div class="lgrow"><span class="lglbl">Level</span><span id="lgf-level" class="lgchips"></span></div>
-    <div class="lgrow"><span class="lglbl">Role</span><span id="lgf-role" class="lgchips"></span></div>
-    <div class="lgrow"><span class="lglbl">Tool</span><span id="lgf-tool" class="lgchips"></span></div>
-    <div class="lgrow"><span class="lglbl">Model</span><span id="lgf-model" class="lgchips"></span></div>
-    <div class="lgrow"><span class="lglbl">Session</span><span id="lgf-session" class="lgchips"></span></div>
-    <div class="lgrow" id="lgrow-kind"><span class="lglbl">Failure</span><span id="lgf-kind" class="lgchips"></span></div>
-    <div class="lgrow lgrow-window"><span class="lglbl">Window</span><span class="lgchips">
-      <button class="lgchip" data-win="1">1h</button>
-      <button class="lgchip" data-win="6">6h</button>
-      <button class="lgchip on" data-win="24">24h</button>
-      <button class="lgchip" data-win="0">All loaded</button>
-    </span></div>
-   </div>
-  </div>
-  <div class="card p-4">
-   <div class="flex items-center gap-2 mb-2">
-    <span class="muted text-[length:var(--fs-xs)]" id="lgcount">—</span>
-    <span class="muted text-[length:var(--fs-xs)]" id="lgcap" hidden></span>
-    <button id="lgcsv" class="chip" type="button" style="margin-left:auto">Export CSV</button>
-   </div>
-   <div id="lglist" style="max-height:clamp(320px,58vh,760px);overflow:auto"></div>
-  </div>
- </div>
 
- <div class="view" data-view="Health">
-  <!-- Order follows the question a reader brings here: "is anything failing?"
-       (headline strip) -> "which model?" (success rate) -> "what exactly?"
-       (failures) -> subagent runs, the narrowest slice, last. The delegated
-       panel used to open the page and push the main answer below the fold. -->
-  <div id="hsummary" class="hsum mb-3"></div>
-  <div class="card p-4 mb-3">
-   <div class="lbl mb-2.5 hhdr">Data sources
-    <span class="muted hsub">age against the stale policy</span>
-   </div>
-   <div id="datasources" class="dsrc-wrap"></div>
-  </div>
-  <div class="card p-4 mb-3">
-   <div class="lbl mb-2.5 hhdr">Success rate by model
-    <span class="muted hsub">most failures first · faded rows have under 5 calls</span>
-   </div>
-   <div id="healthgrid" class="flex flex-col gap-1.5"></div>
-  </div>
-  <div class="card p-4 mb-3">
-   <div class="lbl mb-2.5 hhdr">Recent failures
-    <span class="muted hsub">identical errors grouped</span>
-    <button id="tolog" class="chip" style="margin-left:auto;font-size:var(--fs-xs);text-transform:none;letter-spacing:0">Open live logs &rarr;</button>
-   </div>
-   <!-- Filter chips are built from the data, so a kind only appears when it
-        actually occurred; counts make a burst obvious before you read a row. -->
-   <div id="failfilters" class="ffwrap mb-2.5"></div>
-   <div id="failsort" class="fsort" role="row"></div>
-   <div id="faillist" class="flex flex-col gap-1.5"
-     style="max-height:clamp(260px,38vh,520px);overflow-y:auto;padding-right:4px"></div>
-   <div id="failcount" class="muted text-[length:var(--fs-xs)] mt-2"></div>
-  </div>
-  <!-- P9-04 (#81): session-lifecycle panel — compression-pressure sessions
-       only (end_reason breakdown moved to the Outcomes card below, #91).
-       Hidden entirely (not just empty) when no session in the window has
-       compression pressure, per the ticket's own acceptance criterion. -->
-  <div class="card p-4 mb-3" id="lifecard" hidden>
-   <div class="lbl mb-2.5 hhdr">Session lifecycle
-    <span class="muted hsub">compression pressure · last 30 days</span>
-   </div>
-   <div id="lifereasons" class="flex flex-wrap gap-2 mb-2.5"></div>
-   <div id="lifepressure" class="flex flex-col gap-1.5"></div>
-  </div>
-  <!-- P10-03 (#91): session outcomes — end_reason breakdown, source-split,
-       orphan reaps as their own KPI, silent ends never folded into "ok". -->
-  <div class="card p-4 mb-3" id="outcard" hidden>
-   <div class="lbl mb-2.5 hhdr">Session outcomes
-    <span class="muted hsub">how sessions ended · last 30 days</span>
-   </div>
-   <div id="outkpis" class="dkpis mb-3"></div>
-   <div id="outbysource" class="flex flex-col gap-1.5 mb-3"></div>
-   <div id="outreaptrend"></div>
-   <div id="outsilentlist" class="flex flex-col gap-1.5 mt-2"></div>
-  </div>
-  <!-- P10-04 (#92): tool reliability — per-tool fail rate, trend vs the
-       prior 30-day window, cost of failures in wasted tokens, and the
-       actual failing terminal commands (not a substring guess at
-       'error' — see tool_outcomes.py's own module docstring for why). -->
-  <div class="card p-4 mb-3" id="toolcard" hidden>
-   <div class="lbl mb-2.5 hhdr">Tool reliability
-    <span class="muted hsub">fail rate and wasted tokens per tool · last 30 days</span>
-   </div>
-   <div id="toolrows" class="flex flex-col gap-1"></div>
-   <div id="toolcmds" class="mt-3"></div>
-  </div>
-  <div class="card p-4" id="delegcard" hidden>
-   <div class="lbl mb-2.5">Delegated runs
-    <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400"> — outcomes recorded by the runtime</span>
-   </div>
-   <div id="delegkpi" class="dkpis mb-3"></div>
-   <div class="grid-2 gap-4">
-    <div>
-     <div class="lbl mb-2">Completion rate by model</div>
-     <div id="delegmodels" class="flex flex-col gap-1.5"></div>
-     <div class="lbl mb-2 mt-3">Why runs ended early</div>
-     <div id="delegreasons" class="flex gap-1.5 flex-wrap"></div>
-    </div>
-    <div>
-     <!-- These rates are MEASURED per call by the runtime, unlike the
-          text-inferred tool failures shown elsewhere. Saying so is the point. -->
-     <div class="lbl mb-2">Tool success inside runs <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400">— measured</span></div>
-     <div id="delegtools" class="flex flex-col gap-1.5"></div>
-     <div class="lbl mb-2 mt-3">Recent runs</div>
-     <div id="deleglist" class="flex flex-col gap-1"
-       style="max-height:clamp(160px,22vh,300px);overflow-y:auto;padding-right:4px"></div>
-    </div>
-   </div>
-  </div>
- </div>
 
  <div class="view" data-view="Usage">
   <!-- Row 1: Provider distribution full width -->
@@ -628,76 +452,6 @@ __DASHBOARD_CSS__
       broken down PER MODEL — the question "which models does each project
       actually use" that the global Usage view can't answer, because it
       only ever shows model mix aggregated across everything. -->
- <div class="view" data-view="Sessions" hidden>
-  <!-- P4-08 (#45): weighting control. Drives the matrix (P4-05), the
-       provider bars (P4-06) and, once it lands, the trend (P4-10) — ONE
-       shared value so the three charts can never disagree about their
-       unit. Cost is the default: on the dev database, Unattributed is
-       76-84% of SESSIONS but only 15% of COST — same data, opposite
-       verdict, so the choice of default decides whether this whole phase
-       looks broken or useful. -->
-  <div class="card p-4 mb-4">
-   <div class="lbl mb-2.5 flex items-center justify-between">
-    <span>Weight by</span>
-    <div id="projweight" role="radiogroup" aria-label="Weighting" class="flex gap-1.5">
-     <button type="button" data-w="cost" class="chip on" style="font-size:var(--fs-xs);text-transform:none;letter-spacing:0" aria-pressed="true">Cost</button>
-     <button type="button" data-w="calls" class="chip" style="font-size:var(--fs-xs);text-transform:none;letter-spacing:0" aria-pressed="false">Calls</button>
-     <button type="button" data-w="tokens" class="chip" style="font-size:var(--fs-xs);text-transform:none;letter-spacing:0" aria-pressed="false">Tokens</button>
-     <button type="button" data-w="sessions" class="chip" style="font-size:var(--fs-xs);text-transform:none;letter-spacing:0" aria-pressed="false">Sessions</button>
-    </div>
-   </div>
-   <div id="projweightnote" class="muted text-[length:var(--fs-xs)]"></div>
-  </div>
-  <div class="card p-4">
-   <div class="lbl mb-2.5 flex items-center justify-between">
-    <span>Project × model
-     <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1">— cost weighting, sorted by project total</span>
-    </span>
-   </div>
-   <!-- Horizontal scroll affordance at narrow widths (#21's own acceptance
-        criterion for this ticket): the table scrolls inside this wrapper
-        rather than overflowing the page, and a visible scrollbar/edge
-        fade signals there's more to see instead of silently clipping. -->
-   <div id="projmatrixwrap" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
-    <table id="projmatrix" class="w-full text-[length:var(--fs-sm)]" style="border-collapse:collapse"></table>
-   </div>
-   <div id="projmatrixempty" class="muted text-[length:var(--fs-xs)] mt-3" hidden>No session activity in the selected range.</div>
-
-   <!-- P4-06 (#43): project x provider distribution, beneath the matrix,
-        same view/card family as the matrix above it. -->
-   <div id="projdistcard" class="mt-4 pt-4" style="border-top:1px solid var(--border)">
-    <div class="lbl mb-2.5 flex items-center justify-between">
-     <span>Project × provider
-      <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1">— vendor exposure per project</span>
-     </span>
-     <label class="inline-flex items-center gap-1.5 text-[length:var(--fs-xs)] muted normal-case tracking-normal">
-      <input type="checkbox" id="projdistnorm"> normalise to 100%
-     </label>
-    </div>
-    <div style="height:clamp(200px, 32vw, 420px)"><canvas id="cProjDist"></canvas></div>
-    <div id="projdistlegend" class="flex flex-wrap gap-1.5 mt-2"></div>
-    <div id="projdistempty" class="muted text-[length:var(--fs-xs)] mt-3" hidden>No session activity in the selected range.</div>
-   </div>
-
-   <!-- P4-10 (#47): project burn trend, beneath distribution. Same card
-        family; one series per project over the selected range, driven by
-        the P4-08 weighting so it agrees with the matrix/provider charts
-        about its unit. -->
-   <div id="projtrendcard" class="mt-4 pt-4" style="border-top:1px solid var(--border)">
-    <div class="lbl mb-2.5 flex items-center justify-between">
-     <span>Project trend
-      <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1">— burn over time</span>
-     </span>
-     <label class="inline-flex items-center gap-1.5 text-[length:var(--fs-xs)] muted normal-case tracking-normal">
-      <input type="checkbox" id="projtrendstack"> stacked share of total
-     </label>
-    </div>
-    <div style="height:clamp(200px, 32vw, 420px)"><canvas id="cProjTrend"></canvas></div>
-    <div id="projtrendlegend" class="flex flex-wrap gap-1.5 mt-2"></div>
-    <div id="projtrendempty" class="muted text-[length:var(--fs-xs)] mt-3" hidden>No session activity in the selected range.</div>
-   </div>
-  </div>
- </div>
 
  <div class="view" data-view="Cost" hidden>
   <div id="coststale" class="card p-4 mb-4 stale-note" hidden></div>
@@ -754,9 +508,6 @@ __DASHBOARD_CSS__
  </div>
   <div class="view" data-view="Prices" hidden>
     <div id="view-prices-container"></div>
-  </div>
-  <div class="view" data-view="Rankings" hidden>
-    <div id="view-rankings-container"></div>
   </div>
 
  <div class="view" data-view="Detail" hidden>

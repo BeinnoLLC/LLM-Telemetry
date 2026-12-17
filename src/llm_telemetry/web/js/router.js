@@ -9,9 +9,6 @@ import {
   bounds, charts, current, outPer1M, projDistNormalized, projTrendStacked, usdPerSec,
 } from './charts.js';
 import { flash, provLogoSvg, render, renderResolution, syncProjFilterUI } from './views.js';
-import { renderFlow } from './flow.js';
-import { hvShow } from './hive.js';
-import { loadLogs, logsInstall } from './drawer.js';
 import { KIND_ORDER, LIVE_MS, REBUILD_MS, fleetKindCounts, kindMeta, renderLive } from './live.js';
 import { DATA, buildAll, hueCss, installAll } from './main.js';
 
@@ -234,17 +231,17 @@ export function setHash(v){
 // in order.json — a module-private const here is silently dropped from the built
 // page and the first setHash() throws ReferenceError.
 export const VIEW_PARAMS = new Map();
-export function setViewParam(view, key, value){
-  let p = VIEW_PARAMS.get(slugOf(view));
-  if (!p) { p = new Map(); VIEW_PARAMS.set(slugOf(view), p); }
-  if (value == null || value === '') p.delete(key); else p.set(key, String(value));
-} 
-
 // #173: retired slugs that must keep resolving. 'live' was its own view until
 // Home became the live board; bookmarks, tests and the README all say #/live.
 // LLMTELEMET-277 kept this contract through the nav regroup: 'Live' is now a
 // GROUP name in the rail, never a view slug, so the alias still owns it.
-export const VIEW_ALIASES = { live: 'Home' };
+// Dec 2026 slim-down: the retired views' slugs (bookmarks, alert buttons,
+// stale localStorage) land on the closest surviving view instead of a blank page.
+export const VIEW_ALIASES = {
+  live: 'Home', flow: 'Life', hive: 'Life', orchestration: 'Life', kanban: 'Life',
+  quota: 'Life', router: 'Prices', rankings: 'Prices', sessions: 'Usage',
+  health: 'Detail', logs: 'Detail',
+};
 
 // Resolve a hash to a real view name, case-insensitively, falling back to the
 // stored view then Home. An unknown slug must not blank the page.
@@ -292,20 +289,6 @@ export function filterFromHash(key){
   try {
     return new URLSearchParams(raw.slice(qIdx + 1)).get(key) || '';
   } catch (e) { return ''; }
-}
-
-// LST-196: read a view's own param (span=week) back out of the hash and seed
-// the in-memory map, so the FIRST render after a reload or a pasted link shows
-// the window the URL names instead of the default.
-export function hydrateViewParams(view, keys){
-  const slug = slugOf(view);
-  let p = VIEW_PARAMS.get(slug);
-  if (!p) { p = new Map(); VIEW_PARAMS.set(slug, p); }
-  (keys || []).forEach(k => {
-    const v = filterFromHash(k);
-    if (v) p.set(k, v);
-  });
-  return p;
 }
 
 window.addEventListener('hashchange', () => {
@@ -753,9 +736,12 @@ export function setCrumb(v){
 // sections exist. Items are <a href="#/slug"> so middle-click and "copy link"
 // behave, with a click handler for in-page routing.
 export const NAV_ICONS = {
-  Home:'Home', Life:'Life', Flow:'Flow', Hive:'Hive', Router:'Router', Orchestration:'Orchestration', Kanban:'Kanban', Quota:'Quota', Usage:'Usage', Sessions:'Sessions',
-  Cost:'Cost', Prices:'Prices', Rankings:'Rankings', Health:'Health', Detail:'Detail', Logs:'Logs', Settings:'Settings'
+  Home:'Home', Life:'Life', Usage:'Usage', Cost:'Cost', Prices:'Prices', Detail:'Detail', Settings:'Settings'
 };
+// Display names: the internal view ids stay stable (deep links, localStorage),
+// the rail shows the OpenRouter-style wording.
+export const NAV_LABELS = { Life:'Live', Prices:'Models', Detail:'Activity' };
+export function navLabel(v){ return NAV_LABELS[v] || v; }
 
 // Grouped sections (#122, regrouped by LLMTELEMET-277). The rail is grouped by
 // what a view is FOR, so the list stays scannable as it grows. The order here
@@ -771,11 +757,9 @@ export const NAV_ICONS = {
 // the legacy strip below: it duplicated Home and its chip could never be the
 // active one.
 export const NAV_GROUPS = [
-  {name:'Live',               views:['Home', 'Life', 'Flow', 'Hive']},
-  {name:'Usage & Costs',      views:['Usage', 'Cost', 'Prices', 'Sessions']},
-  {name:'Models & Providers', views:['Router', 'Rankings', 'Quota', 'Health']},
-  {name:'Tasks & Queue',      views:['Kanban', 'Orchestration']},
-  {name:'System',             views:['Detail', 'Logs', 'Settings']},
+  {name:'Live',               views:['Home', 'Life']},
+  {name:'Usage & Costs',      views:['Usage', 'Cost', 'Prices']},
+  {name:'System',             views:['Detail', 'Settings']},
 ];
 export const NAV_FALLBACK_GROUP = 'More';
 
@@ -804,9 +788,9 @@ export function renderNav(){
   if (!box) return;
   const groups = navGroups();
   const item = v => `
-    <a class="navitem" href="#/${slugOf(v)}" data-nav="${v}" data-tip="${v}" aria-label="${v}">
+    <a class="navitem" href="#/${slugOf(v)}" data-nav="${v}" data-tip="${navLabel(v)}" aria-label="${navLabel(v)}">
       <svg class="nvico" aria-hidden="true" width="16" height="16"><use href="#icon-${NAV_ICONS[v] || 'Home'}"/></svg>
-      <span class="nvlabel">${v}</span>
+      <span class="nvlabel">${navLabel(v)}</span>
       <span class="nvbadge" data-navbadge="${v}" hidden></span>
     </a>`;
   box.innerHTML = groups.map((g, i) => `
@@ -961,8 +945,8 @@ export function navInstall(){
 export function views(){
   // LLMTELEMET-277: 'Hive' joins the strip so it agrees with the rail; the dead
   // 'Live' chip is gone — it just re-rendered Home (#/live survives as a slug).
-  $('views').innerHTML=['Home','Life','Flow','Hive','Router','Orchestration','Kanban','Quota','Usage','Sessions','Cost','Prices','Rankings','Health','Detail','Logs','Settings']
-    .map(v=>`<button data-vtab="${v}" onclick="pickView('${v}')" class="px-3 py-1 rounded-md border text-[length:var(--fs-sm)] taboff">${v}</button>`).join('');
+  $('views').innerHTML=['Home','Life','Usage','Cost','Prices','Detail','Settings']
+    .map(v=>`<button data-vtab="${v}" onclick="pickView('${v}')" class="px-3 py-1 rounded-md border text-[length:var(--fs-sm)] taboff">${navLabel(v)}</button>`).join('');
 }
 export function pickView(v){
   // #173: retired view names (a stale localStorage value, an old test, an
@@ -986,24 +970,8 @@ export function pickView(v){
   syncProjFilterUI();
   render();
   if (sec) document.getElementById(sec)?.scrollIntoView?.({block: 'start'});
-  // The logs payload is ~1.3 MB and most visits never open this view, so it
-  // is fetched on first navigation rather than with the page.
-  if (v === 'Logs') loadLogs();
-  hvShow(v === 'Hive');
-  // Re-render the graph AFTER the view is unhidden: the force layout needs the
-  // real wrapper size, and while the tab was hidden it measured 0 — which
-  // collapsed every node into a single clump in the corner.
-  if (v === 'Flow') requestAnimationFrame(() => {
-    const p = DATA.profiles[current];
-    const from = $('from').value, to = $('to').value;
-    const inR = d => d && (!from || d>=from) && (!to || d<=to);
-    let flowRows = p.rows.filter(r=>inR(r.date));
-    if (PROJECT_FILTER) flowRows = flowRows.filter(r => (r.project || 'Unattributed') === PROJECT_FILTER);
-    renderFlow(flowRows);
-  });
 }
 views();
-logsInstall();
 renderNav();
 navInstall();
 document.body.classList.add('hasnav');

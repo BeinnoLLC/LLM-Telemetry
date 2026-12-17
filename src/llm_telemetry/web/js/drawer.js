@@ -3,11 +3,10 @@
  * transcript modal, the session finder and the timeline modal.
  */
 import {
-  $, COLORS, TOOLCOLORS, colorOf, emptyHTML, esc, fmt, hashHue, short, stampFreshness, toolColor,
-  trapFocus, trapTab,
+  $, COLORS, TOOLCOLORS, colorOf, emptyHTML, esc, hashHue, short, toolColor, trapFocus, trapTab,
 } from './palette.js';
 import { current } from './charts.js';
-import { provLogoSvg, schemaProblem, tipPlace } from './views.js';
+import { provLogoSvg, tipPlace } from './views.js';
 import { pickView } from './router.js';
 import { DATA, css, hueCss } from './main.js';
 
@@ -61,209 +60,6 @@ export function sfMatch(session, parsed){
 export function sfSearch(index, query){
   const parsed = sfParseQuery(query);
   return (index || []).filter(s => sfMatch(s, parsed));
-}
-
-export let LOGS = null, logsLoading = false, logsErr = '';
-export const lgSel = {level:new Set(), role:new Set(), tool:new Set(), model:new Set(),
-               session:new Set(), kind:new Set()};
-export let lgWindow = 24, lgQ = '';
-
-export async function loadLogs(){
-  if (LOGS || logsLoading) return;
-  logsLoading = true; logsErr = '';
-  renderLogs();
-  try {
-    const r = await fetch('logs-data.json?t=' + Date.now(), {cache:'no-store'});
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const fresh = await r.json();
-    const bad = schemaProblem(fresh, 'logs-data.json');
-    if (bad) throw new Error(bad);
-    LOGS = fresh;
-  } catch (e) {
-    // file:// and a missing collector both land here. Say which, rather than
-    // showing an empty list that looks like "no logs".
-    logsErr = e.message;
-  } finally {
-    logsLoading = false;
-    renderLogs();
-  }
-}
-
-export function lgProfile(){
-  if (!LOGS || !LOGS.profiles) return null;
-  // The merged "All" tab has no logs profile of its own; fall back to the
-  // first real one rather than rendering nothing.
-  return LOGS.profiles[current] || LOGS.profiles[Object.keys(LOGS.profiles)[0]] || null;
-}
-
-export function lgMatch(e, p){
-  if (lgSel.level.size && !lgSel.level.has(e.level)) return false;
-  if (lgSel.role.size  && !lgSel.role.has(e.role))   return false;
-  if (lgSel.tool.size  && !lgSel.tool.has(e.tool))   return false;
-  if (lgSel.model.size && !lgSel.model.has(e.model)) return false;
-  if (lgSel.session.size && !lgSel.session.has(e.session)) return false;
-  if (lgSel.kind.size  && !lgSel.kind.has(e.kind))   return false;
-  if (lgWindow){
-    const cutoff = (p.generated || (Date.now()/1000)) - lgWindow*3600;
-    if (e.ts < cutoff) return false;
-  }
-  if (lgQ){
-    const hay = (e.preview + ' ' + e.tool + ' ' + e.title + ' ' + e.model + ' ' + e.session).toLowerCase();
-    if (!hay.includes(lgQ)) return false;
-  }
-  return true;
-}
-
-export function lgChips(boxId, key, items, labelOf){
-  const box = $(boxId);
-  if (!box) return;
-  if (!items || !items.length){ box.innerHTML = '<span class="muted text-[length:var(--fs-xs)]">none</span>'; return; }
-  box.innerHTML = items.map(it => {
-    const v = it.v, on = lgSel[key].has(v) ? ' on' : '';
-    return `<button class="lgchip${on}" data-facet="${key}" data-val="${esc(v)}" title="${esc(labelOf ? labelOf(it) : v)}">`
-         + `${esc((labelOf ? labelOf(it) : v) || '—')}<span class="n">${fmt(it.n)}</span></button>`;
-  }).join('');
-}
-
-// Human labels for the active-filter strip. Facet chip labels already apply
-// short()/session-label truncation inside lgChips; duplicate the same rule
-// here so a removable chip in the summary reads identically to its source.
-export function lgActiveLabel(key, v){
-  if (key === 'model') return short(v);
-  if (key === 'session'){
-    const p = lgProfile();
-    const hit = p && p.facets.session && p.facets.session.find(s => s.v === v);
-    return (hit && hit.label) || v.slice(0, 8);
-  }
-  return v;
-}
-export const LG_FACET_NAMES = {level:'Level', role:'Role', tool:'Tool', model:'Model',
-                         session:'Session', kind:'Failure'};
-
-export function renderLgActive(){
-  const bar = $('lgactive');
-  if (!bar) return;
-  const chips = [];
-  for (const key of Object.keys(lgSel)){
-    for (const v of lgSel[key]){
-      chips.push(`<button type="button" class="lgactivechip" data-unfacet="${key}" data-val="${esc(v)}">`
-        + `${esc(LG_FACET_NAMES[key] || key)}: ${esc(lgActiveLabel(key, v))}<span class="x">×</span></button>`);
-    }
-  }
-  bar.classList.toggle('show', chips.length > 0);
-  bar.innerHTML = '<span class="lbl muted text-[length:var(--fs-xs)]">Active</span>' + chips.join('');
-}
-
-export function renderLogs(){
-  const list = $('lglist');
-  if (!list) return;
-  if (logsLoading){ list.innerHTML = '<div class="muted text-[length:var(--fs-sm)]">Loading log events…</div>'; return; }
-  if (logsErr){
-    list.innerHTML = `<div class="muted text-[length:var(--fs-sm)]">Could not load logs-data.json (${esc(logsErr)}).`
-      + ` Run <code>llm-telemetry logs</code>, and note that fetch is blocked when the page is opened from file://.</div>`;
-    return;
-  }
-  const p = lgProfile();
-  if (!p){ list.innerHTML = '<div class="muted text-[length:var(--fs-sm)]">No log events in this window.</div>'; return; }
-
-  // Level facet is derived: errors come from errors.log, everything else is a
-  // message row. Counting them here keeps the chip honest without a second query.
-  const lvl = {};
-  p.events.forEach(e => lvl[e.level] = (lvl[e.level]||0)+1);
-  lgChips('lgf-level', 'level', Object.entries(lvl).map(([v,n])=>({v,n})).sort((a,b)=>b.n-a.n));
-  lgChips('lgf-role', 'role', p.facets.role);
-  lgChips('lgf-tool', 'tool', p.facets.tool);
-  lgChips('lgf-model', 'model', (p.facets.model||[]).map(x=>({...x, v:x.v})), it=>short(it.v));
-  lgChips('lgf-session', 'session', p.facets.session, it => it.label || it.v.slice(0,8));
-  const kindRow = $('lgrow-kind');
-  if (kindRow) kindRow.hidden = !(p.facets.kind && p.facets.kind.length);
-  if (p.facets.kind) lgChips('lgf-kind', 'kind', p.facets.kind);
-  renderLgActive();
-
-  const rows = p.events.filter(e => lgMatch(e, p));
-  $('lgcount').textContent = `${fmt(rows.length)} shown`;
-  const badge = $('lgcountbadge');
-  if (badge){
-    const nActive = Object.values(lgSel).reduce((s, set) => s + set.size, 0);
-    badge.hidden = nActive === 0;
-    badge.textContent = `${nActive} filter${nActive === 1 ? '' : 's'} active`;
-  }
-  const cap = $('lgcap');
-  if (cap){
-    // The cap is disclosed, never hidden: the facet counts are computed over
-    // the whole window, so they legitimately exceed the number of rows here.
-    cap.hidden = !p.capped;
-    cap.textContent = p.capped
-      ? `· newest ${fmt(p.events_shown)} of ${fmt(p.events_total)} in the last ${p.window_h}h — filter counts cover the full window`
-      : '';
-  }
-  $('lgscope').textContent = `last ${p.window_h}h · ${fmt(p.events_total)} events`;
-
-  list.innerHTML = rows.slice(0, 1200).map((e,i) => {
-    const t = new Date(e.ts*1000).toLocaleTimeString();
-    const tag = e.level === 'error' ? (e.kind || 'error') : (e.tool || e.role);
-    const cls = e.level === 'error' ? 'error' : e.role;
-    const meta = [e.title, short(e.model||'')].filter(Boolean).join(' · ');
-    return `<div class="lgev" data-i="${i}">`
-      + `<span class="lgts">${t}</span>`
-      + `<span class="lgtag ${cls}" title="${esc(tag)}">${esc(tag)}</span>`
-      + `<span class="lgmsg">${esc(e.preview||'')}`
-      + (meta ? `<span class="lgmeta">${esc(meta)}</span>` : '') + `</span></div>`;
-  }).join('') || '<div class="muted text-[length:var(--fs-sm)]">Nothing matches these filters.</div>';
-  if (rows.length > 1200){
-    list.insertAdjacentHTML('beforeend',
-      `<div class="muted text-[length:var(--fs-xs)]" style="padding-top:6px">Showing the newest 1,200 of ${fmt(rows.length)} matches — narrow the filters to see more.</div>`);
-  }
-}
-
-export function logsInstall(){
-  // Facet clicks toggle; delegated so re-rendered chips keep working.
-  document.querySelector('[data-view="Logs"]')?.addEventListener('click', e => {
-    const chip = e.target.closest('[data-facet]');
-    if (chip){
-      const k = chip.dataset.facet, v = chip.dataset.val;
-      lgSel[k].has(v) ? lgSel[k].delete(v) : lgSel[k].add(v);
-      renderLogs(); return;
-    }
-    // Removing from the active-filter summary strip does the same thing as
-    // un-clicking the source chip, just reachable without scrolling to it.
-    const unchip = e.target.closest('[data-unfacet]');
-    if (unchip){
-      lgSel[unchip.dataset.unfacet].delete(unchip.dataset.val);
-      renderLogs(); return;
-    }
-    const win = e.target.closest('[data-win]');
-    if (win){
-      lgWindow = +win.dataset.win;
-      document.querySelectorAll('[data-win]').forEach(b =>
-        b.classList.toggle('on', b === win));
-      renderLogs(); return;
-    }
-    // Clicking a row expands it: previews are one line by default so the list
-    // stays scannable, but the full 120 chars must be readable without leaving.
-    const row = e.target.closest('.lgev');
-    if (row) row.classList.toggle('open');
-  });
-  $('lgq')?.addEventListener('input', e => { lgQ = e.target.value.trim().toLowerCase(); renderLogs(); });
-  $('lgclear')?.addEventListener('click', () => {
-    Object.values(lgSel).forEach(s => s.clear());
-    lgQ = ''; const q = $('lgq'); if (q) q.value = '';
-    renderLogs();
-  });
-  $('lgcsv')?.addEventListener('click', () => {
-    const p = lgProfile(); if (!p) return;
-    const rows = p.events.filter(e => lgMatch(e, p));
-    // Quote every field: previews contain commas and quotes routinely.
-    const q = s => '"' + String(s == null ? '' : s).replace(/"/g,'""') + '"';
-    const csv = ['when,level,role,tool,model,session,title,preview']
-      .concat(rows.map(e => [new Date(e.ts*1000).toISOString(), e.level, e.role,
-        e.tool, e.model, e.session, e.title, e.preview].map(q).join(',')))
-      .join('\n');
-    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
-    const a = document.createElement('a');
-    a.href = url; a.download = 'log-events.csv'; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
 }
 
 // Wiring. Every close path the ticket names: scrim, Esc, nav activation, and
@@ -339,8 +135,6 @@ export function drawerSync(){
   if (c) c.textContent = `${rows.length} events · ${errs.length} failures`;
   const s = $('dstamp');
   if (s) s.textContent = 'updated ' + new Date().toLocaleTimeString();
-  // #149: the event list ages on the logs payload, which is a 60s artifact.
-  stampFreshness(s, (lgProfile() || {}).generated, 'logs');
   // Newest is at the top, so "follow" means stay pinned to the top.
   if (stick && atTop) body.scrollTop = 0;
 }

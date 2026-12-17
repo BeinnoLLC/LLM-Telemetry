@@ -48,10 +48,10 @@ setTimeout(() => {
     'breadcrumb announces changes to screen readers');
 
   // 3. Switching views updates both the hash and the crumb.
-  deep.window.pickView('Health');
-  chk(/#\/health$/.test(deep.window.location.hash),
+  deep.window.pickView('Detail');
+  chk(/#\/detail$/.test(deep.window.location.hash),
     'changing view writes the hash', `(${deep.window.location.hash})`);
-  chk(crumb.textContent.trim() === 'Health', 'breadcrumb follows the view change');
+  chk(crumb.textContent.trim() === 'Detail', 'breadcrumb follows the view change');
 
   // 4. Unknown slug must fall back, never blank the page.
   const bad = boot('#/doesnotexist');

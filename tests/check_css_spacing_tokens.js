@@ -132,7 +132,7 @@ for (const f of files){
 }
 chk(tokenViolations.length === 0, `only tokens.css declares --sp-1..--sp-8 (${tokenViolations.join(', ') || 'none elsewhere'})`);
 
-const targets = ['dashboard.css','hive.css','utilities.css'];
+const targets = ['dashboard.css','utilities.css'];
 for (const f of targets){
   const src = blankComments(fs.readFileSync(path.join(CSS_DIR, f), 'utf8'));
   const decls = findDeclarations(src);
