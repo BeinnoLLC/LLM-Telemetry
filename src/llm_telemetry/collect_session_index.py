@@ -11,6 +11,7 @@ says so and points at the existing but unused `messages_fts`/
 cover it).
 """
 import sqlite3
+from . import hermes_store as _hs
 
 
 SESSION_INDEX_SQL = """
@@ -86,9 +87,9 @@ def build_session_index_by_profile(reports_dir=None):
     from_ts = now - 90 * 86400
     out = {}
     for name, db in EA.PROFILES.items():
-        if not os.path.exists(db) or EA.unreadable(db):
+        if not _hs.exists(db) or EA.unreadable(db):
             continue
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _hs.open_ro(db)
         try:
             out[name] = build_session_index_payload(con, from_ts, now)
         finally:

@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sqlite3
+from . import hermes_store as _hs
 import sys
 import time
 
@@ -301,9 +302,9 @@ def build_live():
         "agent_live": read_agent_live(),
     }
     for name, db in EA.PROFILES.items():
-        if not os.path.exists(db):
+        if not _hs.exists(db):
             continue
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _hs.open_ro(db)
         try:
             active = con.execute(EA.ACTIVE).fetchone()[0]
             live = [dict(zip(EA.LIVE_COLS, r)) for r in con.execute(EA.LIVE)]

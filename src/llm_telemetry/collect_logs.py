@@ -22,6 +22,7 @@ messages table carries no error signal, so nothing here guesses one from text.
 """
 import os
 import sqlite3
+from . import hermes_store as _hs
 import time
 
 from . import failures as F
@@ -151,9 +152,9 @@ def build():
     out = {"generated": time.strftime("%Y-%m-%dT%H:%M:%S"), "profiles": {}}
     for prof in cfg.live_profiles():
         db = prof.db
-        if not os.path.exists(db):
+        if not _hs.exists(db):
             continue
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _hs.open_ro(db)
         try:
             payload = collect(con, profile=prof.name)
         finally:

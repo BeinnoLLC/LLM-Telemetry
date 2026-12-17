@@ -15,6 +15,7 @@ independently unit tested); this module owns only the SQL + file I/O.
 import json
 import os
 import sqlite3
+from . import hermes_store as _hs
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -127,9 +128,9 @@ def build_all(max_sessions=MAX_SESSIONS):
     now = time.time()
     out = {}
     for name, db in EA.PROFILES.items():
-        if not os.path.exists(db):
+        if not _hs.exists(db):
             continue
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _hs.open_ro(db)
         try:
             rows = con.execute(SESSIONS_IN_SCOPE, (max_sessions,)).fetchall()
             sessions = {}

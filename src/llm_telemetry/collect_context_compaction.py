@@ -9,6 +9,7 @@ the real DB, so context size is estimated from stored message body
 bytes, same as every other token estimate in this project).
 """
 import time
+from . import hermes_store as _hs
 
 from . import collect_analytics as EA
 from . import context_compaction as CC
@@ -100,9 +101,9 @@ def build_context_payload(max_sessions=MAX_SESSIONS, now=None):
     for name, db in EA.PROFILES.items():
         import os
         import sqlite3
-        if not os.path.exists(db) or EA.unreadable(db):
+        if not _hs.exists(db) or EA.unreadable(db):
             continue
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _hs.open_ro(db)
         try:
             session_ids = [r[0] for r in con.execute(SESSIONS_IN_SCOPE, (max_sessions,))]
             sessions_calls = {}

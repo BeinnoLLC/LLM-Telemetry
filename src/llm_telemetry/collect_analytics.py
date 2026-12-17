@@ -5,6 +5,7 @@ Rows are emitted at DAY granularity so the dashboard can filter any from/to
 range entirely client-side without re-querying.
 """
 import sqlite3
+from . import hermes_store as _hs
 import json
 import os
 import datetime
@@ -69,7 +70,7 @@ select u.session_id, coalesce(nullif(s.title,''), '') title, u.model,
        sum(u.cache_read_tokens), max(u.last_seen)
 from session_model_usage u join sessions s on s.id = u.session_id
 where u.last_seen > strftime('%s','now') - 2592000
-group by u.session_id, u.model
+group by u.session_id, s.title, u.model
 having sum(u.api_call_count) >= ?
 order by sum(u.cache_read_tokens) desc
 limit 60
@@ -681,7 +682,7 @@ def unreadable(db):
     front and reported, instead of crashing the collector for every profile.
     """
     try:
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _hs.open_ro(db)
         try:
             con.execute("select 1 from session_model_usage limit 1").fetchall()
         finally:
@@ -771,14 +772,14 @@ def build():
             res[k] = _tilde(res[k])
     out["resolution"] = res
     for name, db in PROFILES.items():
-        if not os.path.exists(db):
+        if not _hs.exists(db):
             continue
         why = unreadable(db)
         if why:
             res["failed"].append({"name": name, "path": _tilde(str(db)),
                                   "reason": why.replace(os.path.expanduser("~"), "~")})
             continue
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _hs.open_ro(db)
         try:
             rows = fetch_rows(con)
             _enrich_rows(rows, catalog)

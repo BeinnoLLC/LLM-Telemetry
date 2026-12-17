@@ -19,6 +19,7 @@ import datetime
 import json
 import os
 import sqlite3
+from . import hermes_store as _hs
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -75,9 +76,9 @@ def build_transcripts(window=WINDOW):
         "profiles": {},
     }
     for name, db in EA.PROFILES.items():
-        if not os.path.exists(db):
+        if not _hs.exists(db):
             continue
-        con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        con = _hs.open_ro(db)
         try:
             live_ids = [r[0] for r in con.execute(LIVE_SESSION_IDS)]
             sessions = {}
