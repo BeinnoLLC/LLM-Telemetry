@@ -21,6 +21,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { parsePy, pyDumps } from "./pyJson.js";
 import { tuples } from "./sqliteUtil.js";
+import { PgSync } from "./pgSync.js";
 
 export const DEFAULT_DB_PATH = "~/.local/share/llm-telemetry/analytics.db";
 
@@ -187,7 +188,8 @@ function resolvePath(p: string): string {
 
 /** Python treats every sqlite3.IntegrityError as a duplicate and returns -1. */
 function isConstraintError(err: unknown): boolean {
-  return err instanceof Error && /constraint failed/i.test(err.message);
+  return err instanceof Error &&
+    (/constraint failed/i.test(err.message) || (err as Error & { code?: string }).code === "23505");
 }
 
 /** `datetime.now().timestamp()` — epoch seconds at microsecond resolution. */
@@ -204,11 +206,13 @@ function rowId(result: { lastInsertRowid: number | bigint }): number {
 /** Standalone SQLite database for raw telemetry and orchestration signals. */
 export class AnalyticsStore {
   readonly dbPath: string;
-  private con: DatabaseSync | null = null;
+  private con: DatabaseSync | PgSync | null = null;
+  private readonly postgres: boolean;
 
   constructor(dbPath: string = DEFAULT_DB_PATH) {
-    this.dbPath = resolvePath(dbPath);
-    fs.mkdirSync(dirname(this.dbPath), { recursive: true });
+    this.postgres = process.env["LLM_TELEMETRY_BACKEND"] === "postgres";
+    this.dbPath = this.postgres ? `postgresql:${process.env["LLM_TELEMETRY_PG_DATABASE"]}` : resolvePath(dbPath);
+    if (!this.postgres) fs.mkdirSync(dirname(this.dbPath), { recursive: true });
     this.initSchema();
   }
 
@@ -219,13 +223,14 @@ export class AnalyticsStore {
 
   /** Python's thread-local connection is one per store here: node:sqlite is
    * synchronous and a closed connection is reopened lazily. */
-  private connection(): DatabaseSync {
-    if (this.con === null) this.con = new DatabaseSync(this.dbPath);
+  private connection(): DatabaseSync | PgSync {
+    if (this.con === null) this.con = this.postgres ? new PgSync() : new DatabaseSync(this.dbPath);
     return this.con;
   }
 
   private initSchema(): void {
     const con = this.connection();
+    if (this.postgres) return;
     for (const ddl of [
       CREATE_RAW_EVENTS,
       CREATE_ORCHESTRATION_EDGES,
@@ -392,7 +397,12 @@ export class AnalyticsStore {
     const con = this.connection();
     const grouped = (sql: string): Record<string, number> => {
       const out: Record<string, number> = {};
-      for (const [key, count] of tuples(con, sql)) {
+      if (con instanceof PgSync) {
+        for (const row of con.prepare(sql).all()) {
+          const key = Object.keys(row).find((name) => name !== "count");
+          if (key) out[String(row[key])] = Number(row["count"]);
+        }
+      } else for (const [key, count] of tuples(con, sql)) {
         out[String(key)] = Number(count);
       }
       return out;
