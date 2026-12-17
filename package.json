@@ -20,7 +20,7 @@
     "check:leaks": "node scripts/check-leaks.mjs"
   },
   "devDependencies": {
-    "eslint": "^9.13.0",
+    "eslint": "^10.17.0",
     "globals": "^17.13.0",
     "stylelint": "^18.2.0"
   }
