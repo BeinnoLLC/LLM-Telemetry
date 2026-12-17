@@ -1,9 +1,25 @@
 name: ci
-on: [push, pull_request]
+# Pushes run on main only; PR branches are covered by the pull_request trigger,
+# so a push to a PR branch no longer runs CI twice.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege: the workflow only reads the repository.
+permissions:
+  contents: read
+
+# One run per PR (newer pushes cancel older ones). Pushes to main are never
+# cancelled, so every merged commit keeps its result.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -129,6 +145,7 @@ jobs:
   # (docs/plans/node-nextjs-migration.md §8: "Keep: Python job during overlap").
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
