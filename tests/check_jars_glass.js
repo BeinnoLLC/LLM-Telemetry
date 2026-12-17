@@ -43,92 +43,44 @@ const head = ord('.page[data-pageview="Home"] > .pagehead'), rng = ord('.page[da
 chk([head, rng, lk, kp, qc, lg].every(x => x !== null) && head < rng && rng < lk && lk < kp && kp < qc && qc < lg,
   'Home order: title < range < KPI cards < task queue < in progress', [head, rng, lk, kp, qc, lg].join(','));
 
-// ---- CSS: glass + fill motion + reduced motion
-chk(/\.qt-body\{[^}]*backdrop-filter:blur/.test(html), 'jar body has backdrop-filter blur');
-// LLMTELEMET-311: the rim/glass highlights are tokenised as color-mix() of the
-// white --tint primitive with transparent. --tint:#ffffff makes every mix render
-// exactly the pre-token rgba(255,255,255,x) value (premultiplied alpha), so pin
-// the tokenised declaration and the primitive together.
-const TINT_WHITE = /--tint:#ffffff\b/.test(html);
-chk(/\.qt-body\{[^}]*border-radius:0 0 30px 30px[^}]*clip-path:polygon\(/.test(html) && /\.qt-jar\{[^}]*drop-shadow\(0 0 \.7px color-mix\(in srgb,var\(--tint\) 75%,transparent\)\)/.test(html) && TINT_WHITE, 'curved shoulders into a neck (clip-path) with a bright outer rim');
-chk(/\.qt-body\{[^}]*linear-gradient\(180deg,color-mix\(in srgb,var\(--tint\) 7%,transparent\),color-mix\(in srgb,var\(--tint\) 2%,transparent\)\)/.test(html) && /\.qt-body\{[^}]*inset 2px 0 0 color-mix\(in srgb,var\(--tint\) 35%,transparent\)/.test(html) && TINT_WHITE, 'jar body is a translucent glass gradient with bright wall edges');
-chk(/\.qt-jar::after\{[^}]*filter:blur/.test(html), 'blurred specular streak on the jar');
-chk(/\.qt-lid::after\{/.test(html) && !/\.qt-lid\{[^}]*justify-content:space-between/.test(html), 'lid + neck silhouette, no kanban header bar');
-chk(/\.qt-body::before\{[^}]*transition:height \.8s cubic-bezier/.test(html), 'fill level eases on height');
-chk(/\.qt-jar\.qt-splash \.qt-body::after\{[^}]*qt-splash/.test(html) && /@keyframes qt-splash\b/.test(html), 'yard splash keyframes exist');
-chk(/@keyframes qt-wave\b/.test(html) && /@keyframes qt-bump\b/.test(html), 'wave and count-bump keyframes exist');
-chk(/@keyframes qt-ball-in\{0%\{opacity:0;transform:translateY\(calc\(var\(--drop,60px\) \* -1\)\)\}/.test(html) && /\.qt-ball\.qt-arrive\{animation:qt-ball-in/.test(html), 'a new ball drops in from above with a bounce');
-chk(/prefers-reduced-motion: reduce\)\{[^]*?\.qt-body::before,\.qt-body::after,[^{]*\{transition:none;animation:none\}/.test(html), 'reduced motion: instant fill, no wave');
-chk(/prefers-reduced-motion: reduce\)\{[^]*?\.qt-ball\.qt-arrive,\.qt-ball\.qt-land\{animation:qt-ball-fade[^]*?\.qt-run \.qt-ball-g\{box-shadow:0 0 0 3px[^]*?\.qt-ghost\{display:none\}/.test(html), 'reduced motion: no bounce or flight, a static halo on running balls');
+// ---- CSS: Fleet-matching 3D bricks, top flat-dot legend, shelf, completed tray, reduced motion
+chk(/\.bk\{[^}]*display:inline-flex/.test(html) && /\.bk::before\{[^}]*skewX\(-45deg\)/.test(html) && /\.bk::after\{[^}]*skewY\(-45deg\)/.test(html), '3D oblique brick (.bk) has top and right skewed faces');
+chk(/\.bk-wait\{/.test(html) && /\.bk-run\{/.test(html) && /\.bk-warn\{/.test(html) && /\.bk-ok\{/.test(html), 'brick state classes (wait, run, warn, ok) defined');
+chk(/\.fl-shelf\{[^}]*border-bottom:3px/.test(html), 'shelf has inset floor line');
+chk(/\.fl-legend\{/.test(html) && /\.fl-legend i\{[^}]*width:7px;height:7px/.test(html), 'compact flat-dot .fl-legend header bar');
+chk(/\.bk-n\{[^}]*text-overflow:ellipsis/.test(html) && /\.bk-model\{/.test(html) && /\.bk-t\{/.test(html), 'brick front face has prompt title (.bk-n), model pill (.bk-model), and time (.bk-t)');
+chk(/@keyframes qt-brick-in/.test(html) && /@keyframes qt-brick-land/.test(html) && /@keyframes qt-brick-out/.test(html) && /@keyframes qt-bump/.test(html), 'brick arrival, landing, exit, and count-bump keyframes exist');
+const rm = [...html.matchAll(/@media\s*\(prefers-reduced-motion:\s*reduce\)\{([\s\S]*?)\n\}/g)].map(m => m[1]).join('\n');
+chk(/qt-ghost\{display:none\}/.test(rm) && /qt-ball-fade/.test(rm), 'reduced motion disables flight ghost and uses gentle fade');
 
-// ---- balls: material, no scrolling anywhere in a jar, hit target, popover shell
-chk(/\.qt-ball\{[^}]*border-radius:(?:50%|var\(--r-full\))[^}]*radial-gradient\(circle at 32% 26%[^}]*box-shadow:0 0 0 1px[^}]*inset 0 -2px 3px/.test(html), 'a ball is a glossy marble (specular dot, darker rim, core shadow, drop shadow)');
-chk(/\.qt-ball\.qt-run\{[^}]*border-radius:(?:999px|var\(--r-pill\))/.test(html) && /\.qt-ball\.qt-run::after\{/.test(html) && /@keyframes qt-ball-pulse\b/.test(html), 'running = a glowing capsule clip with a pulsing halo');
-chk(/\.qt-ball\.qt-warn\{[^}]*0 0 0 2px var\(--z-warn\)/.test(html), 'waiting/stuck = a thin ring');
-chk(!/\.qt-(?:cars|body|jar|sec)\{[^}]*overflow(?:-y)?:(?:auto|scroll)/.test(html), 'no jar rule scrolls');
-chk(/\.qt-overflow\{[^}]*font-size:14px/.test(html), 'the +N chip is 14px');
-chk(/@media \(pointer:coarse\)\{\.qt-ball::before\{[^}]*inset:calc\(\(32px - 100%\) \/ -2\)/.test(html), 'touch screens get a 32px hit area on small balls');
-chk(/\.qt-legend\{/.test(html) && /qt-sw-claude\{--k:var\(--kind-claude\)/.test(html), 'a legend names the ball colours');
-chk(!/#[0-9a-fA-F]{3,8}\b/.test((html.match(/\.qt-ball\{[^}]*\}/) || [''])[0]), 'ball CSS has no hex colour literals');
-
-// ---- LST-261 pass 2: ghost keeps the destination size (no scaled text), jar bottom padding, tooltip hides
-chk(/qtFly[^]*?width:\$\{to\.width\}px/.test(html) && !/scale\(\$\{sx\}/.test(html), 'the flying ghost is a ball the size of its destination and only translates/rotates');
-chk(/\.qt-body\{[^}]*padding:84px 8px 14px/.test(html), 'jar body keeps padding below the shoulders');
-chk(/tr\.addEventListener\('mouseleave', hide\)/.test(html), 'ball tooltip hides when the pointer leaves the jars');
-chk(/jr\.bottom \+ g/.test(html), 'ball tooltip prefers a spot outside the jar');
-
-const dom = boot('');
+const dom = boot();
 setTimeout(() => {
-  const w = dom.window, d = w.document, ev = s => w.eval(s);
   try {
-    const FOLLOW = w.Node.DOCUMENT_POSITION_FOLLOWING;
-    chk(d.querySelectorAll('.qt-jar').length === 3, 'three jars');
-    chk([...d.querySelectorAll('.qt-jar')].every(j => j.querySelector('.qt-lid > .qt-n') && j.querySelector('.qt-body > .qt-cars')) && d.querySelectorAll('.qt-sec > .qt-name').length === 3, 'each jar: count on the lid, balls in the body, label under the jar');
-    ev(`DATA.ollama={hosts:[]}; DATA.pi_live=null; DATA.agent_live=null; DATA.profiles[current].live=[]; DATA.profiles[current].recent_sessions=[]; renderQueue();`);
-    ev(`paintTrain([], [], [])`);
-    chk(d.getElementById('qt-done').closest('.qt-jar').style.getPropertyValue('--wv') === '0', 'empty jar has no wave');
-    ev(`paintTrain([], [], [{key:'s:z1',kind:'d',label:'Z1',hue:10,last_ts:Date.now()/1000}])`);
-    ev(`paintTrain([], [], [{key:'s:z1',kind:'d',label:'Z1',hue:10,last_ts:Date.now()/1000}])`);
-    d.querySelector('.qt-yard .qt-jar').classList.remove('qt-splash');
-    ev(`paintTrain([], [], [{key:'s:z1',kind:'d',label:'Z1',hue:10,last_ts:Date.now()/1000}])`);
-    chk(!d.querySelector('.qt-yard .qt-jar').classList.contains('qt-splash'), 'no splash when the yard count did not rise');
-    ev(`paintTrain([], [], [{key:'s:z1',kind:'d',label:'Z1',hue:10,last_ts:Date.now()/1000},{key:'s:z2',kind:'d',label:'Z2',hue:10,last_ts:Date.now()/1000}])`);
-    chk(d.querySelector('.qt-yard .qt-jar').classList.contains('qt-splash'), 'yard splashes when a task lands');
-    chk(ev('qtDemoOn()') === false, 'demo hook off without ?demoQueue=1');
-    chk(ev('(()=>{const a=[1],b=[2],c=[3];const r=qtDemoApply(a,b,c);return r[0]===a&&r[1]===b&&r[2]===c})()'), 'demo hook is inert (lists untouched)');
-    // stable ids + FLIP: a task moving jars keeps its key and flies (ghost created) when rects exist
-    ev(`DATA.ollama={hosts:[]}; DATA.pi_live=null; DATA.agent_live=null; DATA.profiles[current].live=[]; DATA.profiles[current].recent_sessions=[]; renderQueue();`);
-    ev(`paintTrain([], [{key:'s:x1',kind:'r',eng:'hermes',label:'T1',state:'running',idle_s:1,hue:10}], [])`);
-    const rb = d.getElementById('qt-running'), db = d.getElementById('qt-done');
-    chk(rb.querySelector('[data-key="s:x1"]'), 'running ball keyed by task id');
-    chk(d.getElementById('qpop') && d.getElementById('qpop').getAttribute('role') === 'dialog', 'click popover shell exists');
-    chk(rb.querySelector('[data-key="s:x1"]').tagName === 'BUTTON' && /running/.test(rb.querySelector('[data-key="s:x1"]').getAttribute('aria-label')), 'a ball is a focusable button with an aria-label');
-    const rect = (l, t) => ({ left: l, top: t, width: 100, height: 50, right: l + 100, bottom: t + 50 });
-    const calls = [];
-    w.Element.prototype.getBoundingClientRect = function () { return this.classList && this.classList.contains('qt-ball') && this.parentNode === db ? rect(400, 10) : rect(10, 10); };
-    const anims = [];
-    w.Element.prototype.animate = function (kf, o) { calls.push({ kf, o, cls: this.className }); const a = {}; anims.push(a); return a; };
-    const yardJar = d.querySelector('.qt-yard .qt-jar');
-    yardJar.classList.remove('qt-splash');
-    ev(`paintTrain([], [], [{key:'s:x1',kind:'d',label:'T1',hue:10,last_ts:Date.now()/1000}])`);
-    const fly = calls.find(c => /qt-ghost/.test(c.cls));
-    chk(!!fly && fly.kf.length === 3 && fly.o.duration >= 600 && fly.o.duration <= 1000, 'running->done flies a ghost along a 3-point arc', JSON.stringify(calls.map(c => c.cls)));
-    chk(!!db.querySelector('[data-key="s:x1"]'), 'same key lands in the yard');
-    chk(!yardJar.classList.contains('qt-splash'), 'no splash while the ball is still in the air');
-    anims[0].onfinish();
-    chk(yardJar.classList.contains('qt-splash'), 'the splash fires when the ball lands');
-    chk(!db.querySelector('[data-key="s:x1"]').style.visibility, 'the real ball is revealed on landing');
-    // six balls move at once: at most four fly, 70ms apart; the rest just appear
-    calls.length = 0; anims.length = 0;
-    const six = n => Array.from({ length: 6 }, (_, i) => `{key:'s:m${i}',kind:'${n}',eng:'hermes',label:'M${i}',state:'running',idle_s:1,last_ts:Date.now()/1000}`).join(',');
+    const w = dom.window, d = w.document, ev = c => w.eval(c);
+    const secs = [...d.querySelectorAll('#qtrain .qt-sec')];
+    chk(secs.length === 3 && !!d.getElementById('fl-traysec'), 'three lanes + #fl-traysec');
+    const leg = d.querySelector('#qcard .fl-legend');
+    const tr = d.getElementById('qtrain');
+    chk(!!leg && !!(leg.compareDocumentPosition(tr) & 4), 'flat-dot .fl-legend sits at top of #qcard above #qtrain (not under COMPLETED)');
+
+    ev(`paintTrain([{key:'q:raider:0',kind:'q',host:'raider',label:'raider',pos:1,depth:1}], [{key:'s:a',kind:'r',eng:'hermes',label:'Summarize PR #42',model:'qwen3.5:9b',state:'running',idle_s:4,hue:1}], [])`);
+    const rb = d.querySelector('#qt-running .qt-ball[data-key="s:a"]');
+    chk(!!rb && rb.classList.contains('bk') && rb.classList.contains('bk-run'), 'running task renders as .bk.bk-run 3D brick');
+    chk(rb && rb.querySelector('.bk-n') && rb.querySelector('.bk-n').textContent === 'Summarize PR #42', 'brick shows readable prompt title');
+    chk(rb && rb.querySelector('.bk-model') && rb.querySelector('.bk-model').textContent === 'qwen3.5:9b', 'brick shows compact model indicator pill');
+
+    const calls = [], anims = [];
+    w.Element.prototype.getBoundingClientRect = function(){ return { left: 10, top: 10, width: 120, height: 28 }; };
+    w.Element.prototype.animate = function(kf, o){ calls.push({ cls: this.className, kf, o }); const a = {}; anims.push(a); return a; };
+    const six = k => Array.from({ length: 6 }, (_, i) => `{key:'s:m${i}',kind:'${k}',eng:'hermes',label:'Task ${i}',model:'qwen3.5:9b',state:'running',idle_s:1,hue:1}`).join(',');
     ev(`paintTrain([], [${six('r')}], [])`);
-    calls.length = 0; anims.length = 0;
+    calls.length = 0; anims.length = 0; ev('QT_FLY.live = 0');
     ev(`paintTrain([], [], [${six('d')}])`);
     const ghosts = calls.filter(c => /qt-ghost/.test(c.cls));
-    chk(ghosts.length === 4, 'at most four balls fly at once', ghosts.length);
-    chk(ghosts.map(g => g.o.delay).join() === '0,70,140,210', 'flights are staggered by 70ms', ghosts.map(g => g.o.delay).join());
-    chk(ghosts.every(g => g.kf[2].transform.includes('rotate(220deg)')), 'balls tumble along the arc');
-    chk(d.getElementById('qt-n-done').classList.contains('qt-bump'), 'yard count bumps');
+    chk(ghosts.length === 4, 'at most four bricks fly at once', ghosts.length);
+    chk(ghosts.map(g => g.o.delay).join() === '0,60,120,180', 'flights are staggered by 60ms', ghosts.map(g => g.o.delay).join());
+    chk(ghosts.every(g => !g.kf[2].transform.includes('rotate')), '3D bricks glide cleanly without tumbling');
+    chk(d.getElementById('qt-n-done').classList.contains('qt-bump'), 'completed count bumps');
   } catch (e) { fail++; console.log('  FAIL threw', e && e.stack); }
 
   // reduced motion: no flight

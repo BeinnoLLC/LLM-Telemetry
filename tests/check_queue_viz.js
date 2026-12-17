@@ -85,11 +85,11 @@ setTimeout(() => {
     chk(true, 'task queue on its own Life view (moved off Home)', series !== null);
 
     // ---- CSS: the motion really exists and is wired -----------------------
-    for (const k of ['qt-ball-in', 'qt-ball-land', 'qt-ball-out', 'qt-ball-pulse'])
+    for (const k of ['qt-brick-in', 'qt-brick-land', 'qt-brick-out', 'qt-brick-pulse'])
       chk(new RegExp('@keyframes ' + k + '\\b').test(html), `@keyframes ${k} defined`);
     chk(!/@keyframes qt-run\b/.test(html), 'no sliding train animation');
-    chk(/\.qt-cars\{[^}]*overflow:hidden/.test(html) && !/\.qt-cars\{[^}]*overflow-y:auto/.test(html), 'a jar never scrolls: balls are placed absolutely inside a clipped box');
-    chk(d.querySelectorAll('.qt-jar').length === 3, 'three jars: depot, line, yard');
+    chk(/\.bk\{[^}]*display:inline-flex/.test(html) && /\.bk::before\{[^}]*skewX\(-45deg\)/.test(html) && /\.bk::after\{[^}]*skewY\(-45deg\)/.test(html), 'Fleet 3D oblique bricks (.bk with skewed top & right faces)');
+    chk(d.querySelectorAll('#qtrain .qt-sec').length === 3 && !!d.getElementById('fl-traysec'), 'three lanes: Queue, Running, Completed (#fl-traysec)');
     chk(/prefers-reduced-motion: reduce\)\{\s*\.qtrain \*/.test(html), 'reduced-motion users get still jars');
     chk(/prefers-reduced-motion: reduce\)\{[^}]*\.qtrain \*::before[^}]*\.qtrain \*::after\{animation:none/.test(html), 'reduced-motion rule also covers ::before/::after pseudo-elements');
     chk(/Math\.min\(94, 100 \* pile \/ body\.clientHeight\)/.test(html) && /pile = \(h - pk\.top\)/.test(html), 'jar fill follows the pile height (never lower than the balls); an empty jar has none');
@@ -173,8 +173,8 @@ setTimeout(() => {
     const leg = d.querySelector('.qt-legend .qt-sw-wait .qt-gl');
     chk(!!leg && !!leg.querySelector('svg') && leg.querySelector('path').getAttribute('d') === ollamaPath, 'legend swatch shows the same Ollama icon');
     chk(!!leg && leg.textContent.trim().length !== 1, 'legend swatch shows no letter glyph');
-    chk(/\.qt-gl\{[^}]*display:flex/.test(html) && /\.qt-gl::before\{[^}]*border-radius:(?:50%|var\(--r-full\))/.test(html), 'icons sit on a white contrast disc and scale with the ball');
-    chk(/\.qt-cars\{[^}]*overflow:hidden/.test(html) && w.eval('QT_MAX') === 28 && w.eval('QT_MIN') === 18, 'no scrolling in a jar; ball ladder 28px -> 18px');
+    chk(/\.qt-gl\{[^}]*display:inline-flex/.test(html) && /\.qt-gl::before\{[^}]*border-radius:(?:50%|var\(--r-full\))/.test(html), 'icons sit on a white contrast disc inside each 3D brick');
+    chk(/\.fl-shelf\{[^}]*border-bottom:3px/.test(html) && /\.bk-n\{[^}]*text-overflow:ellipsis/.test(html) && /\.bk-model\{/.test(html), 'Fleet shelf floor line + readable prompt title (.bk-n) + compact model pill (.bk-model)');
     chk(cars(db).every(c => c.tabIndex === 0), 'yard: every tile is focusable');
     cars(db)[3].dispatchEvent(new w.MouseEvent('mouseover', { bubbles: true }));
     chk(tip.classList.contains('on') && tip.textContent.includes(cars(db)[3]._qt.label), 'yard: tooltip carries the full title');

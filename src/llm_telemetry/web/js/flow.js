@@ -89,7 +89,8 @@ function qtDemoWire(q, r, d){
 
 export function trainBall(it){
   const c = document.createElement('button');
-  c.className = 'qt-ball qt-' + it.kind;
+  const st = it.kind === 'q' ? 'bk-wait' : it.kind === 'r' ? 'bk-run' : 'bk-ok sm';
+  c.className = 'qt-ball bk qt-' + it.kind + ' ' + st;
   c.setAttribute('type', 'button'); c.setAttribute('aria-label', 'Task (queue item)');   // refined per render
   c.dataset.key = it.key;
   c.tabIndex = 0;
@@ -206,17 +207,17 @@ export function paintBalls(box, items, decorate, elsewhere){
   [...box.children].forEach(c => {
     if (c.dataset && c.dataset.key && !c.classList.contains('qt-leaving')) have.set(c.dataset.key, c);
   });
-  // Pile order = first-seen order (a poll brings the newest first, so number them backwards).
+  // Stable order: waiting preserves host queue order; running/done show newest first.
   const seq = box._qtSeq || (box._qtSeq = new Map()), live = new Set(items.map(it => it.key));
   [...seq.keys()].forEach(k => { if (!live.has(k)) seq.delete(k); });
   for (let i = items.length - 1; i >= 0; i--){
     if (!seq.has(items[i].key)) seq.set(items[i].key, box._qtN = (box._qtN || 0) + 1);
   }
-  const byNew = items.slice().sort((a, b) => seq.get(b.key) - seq.get(a.key));
-  let vis = byNew.slice(0, byNew.length > QT_CAP ? QT_CAP - 1 : byNew.length).reverse();
-  // Never draw a ball the jar cannot hold whole (short phone jars): the rest go into the +N count.
-  const fit = qtFit(vis.map(it => it.key), box.clientWidth || 200, box.clientHeight || 240, vis.length < items.length);
-  if (fit < vis.length) vis = vis.slice(vis.length - fit);
+  const byOrder = items.length && items[0].kind === 'q'
+    ? items.slice()
+    : items.slice().sort((a, b) => seq.get(b.key) - seq.get(a.key));
+  const limit = items.length && items[0].kind === 'd' ? 48 : 80;
+  const vis = byOrder.slice(0, Math.min(byOrder.length, QT_CAP, limit));
   const hidden = items.length - vis.length;
   box._qtMore = hidden > 0;
   const where = { q: 'waiting', r: 'running', d: 'finished' };
@@ -225,26 +226,55 @@ export function paintBalls(box, items, decorate, elsewhere){
     let c = have.get(it.key);
     if (!c){ c = trainBall(it); fresh.push(c); }
     keep.add(c); els.push(c);
-    const eng = it.eng && it.eng !== 'hermes' ? ` · ${kindMeta(it.eng).label} agent` : '';
+    const eng = it.eng && it.eng !== 'hermes' ? (' · ' + kindMeta(it.eng).label + ' agent') : '';
     const when = carMeta(it);
     const ik = it.model || ('#' + it.kind);
     let gl = c.querySelector('.qt-gl');
     if (!gl){ gl = document.createElement('span'); gl.className = 'qt-gl'; gl.setAttribute('aria-hidden', 'true'); c.appendChild(gl); }
     if (gl.dataset.g !== ik){ gl.dataset.g = ik; gl.innerHTML = qtBallIcon(it); }
-    c.setAttribute('aria-label', `${where[it.kind] || ''}: ${it.label}${it.model ? ' · ' + it.model : ''}${eng}${when ? ' · ' + when : ''}`);
+
+    // Front face of the 3D brick: readable prompt/task title + compact model pill + time/position.
+    let nm = c.querySelector('.bk-n');
+    if (!nm){ nm = document.createElement('span'); nm.className = 'bk-n'; c.appendChild(nm); }
+    const titleTxt = it.kind === 'q' ? String(it.host || it.label || 'queue') : String(it.label || it.model || 'session');
+    if (nm.textContent !== titleTxt) nm.textContent = titleTxt;
+
+    let md = c.querySelector('.bk-model');
+    const modTxt = it.kind === 'q' ? 'ollama' : (it.model || '');
+    if (modTxt){
+      if (!md){ md = document.createElement('span'); md.className = 'bk-model'; c.appendChild(md); }
+      if (md.textContent !== modTxt) md.textContent = modTxt;
+    } else if (md){ md.remove(); }
+
+    let tm = c.querySelector('.bk-t');
+    const timeTxt = it.kind === 'q' ? ('#' + it.pos + '/' + it.depth)
+      : it.kind === 'r' ? (it.idle_s != null ? ago(Math.max(0, +it.idle_s)) : '')
+      : (it.dur_s != null ? ago(Math.max(0, +it.dur_s)) : (it.last_ts ? ago(Math.max(0, Date.now() / 1000 - it.last_ts)) : ''));
+    if (timeTxt){
+      if (!tm){ tm = document.createElement('span'); tm.className = 'bk-t'; c.appendChild(tm); }
+      if (tm.textContent !== timeTxt) tm.textContent = timeTxt;
+    } else if (tm){ tm.remove(); }
+
+    c.setAttribute('aria-label', (where[it.kind] || '') + ': ' + it.label + (it.model ? ' · ' + it.model : '') + eng + (when ? ' · ' + when : ''));
     c._qt = it;
+    const isWarn = it.state === 'waiting' || it.state === 'compressing';
     c.classList.toggle('qt-run', it.kind === 'r');
     c.classList.toggle('qt-warn', it.state === 'waiting');
+    c.classList.toggle('bk-wait', it.kind === 'q');
+    c.classList.toggle('bk-run', it.kind === 'r' && !isWarn);
+    c.classList.toggle('bk-warn', it.kind === 'r' && isWarn);
+    c.classList.toggle('bk-diag', it.kind === 'r' && isWarn);
+    c.classList.toggle('bk-ok', it.kind === 'd');
+    c.classList.toggle('sm', it.kind === 'd');
     decorate(c, it);
   });
-  qtLayout(box, els);
-  fresh.slice().reverse().forEach(c => box.appendChild(c));   // DOM order = list order (newest first)
+  fresh.forEach(c => box.appendChild(c));
   box._qtEls = els;
   have.forEach((c, k) => {
     if (keep.has(c)) return;
     if (elsewhere && elsewhere.has(k)){ c.remove(); return; }
     c.classList.add('qt-leaving');
-    setTimeout(() => c.remove(), 400);
+    setTimeout(() => c.remove(), 360);
   });
   let chip = box._qtChip;
   if (hidden > 0){
@@ -253,7 +283,7 @@ export function paintBalls(box, items, decorate, elsewhere){
       box._qtChip = chip; box.appendChild(chip);
     }
     chip.textContent = '+' + hidden;
-    chip.setAttribute('aria-label', `${hidden} more tasks in this jar; open the session finder`);
+    chip.setAttribute('aria-label', hidden + ' more tasks; open the session finder');
   } else if (chip){ chip.remove(); box._qtChip = null; }
   return fresh;
 }
@@ -322,22 +352,21 @@ export function qtFly(tr, fromRect, toEl, cls){
   if (QT_FLY.live >= 4) return false;
   const base = tr.getBoundingClientRect(), to = toEl.getBoundingClientRect();
   if (!to.width || !fromRect.width) return false;
-  const g = document.createElement('span');
-  g.className = 'qt-ball qt-ghost ' + cls + (toEl.classList.contains('qt-run') ? ' qt-run' : '');
-  g.style.cssText = `left:${fromRect.left - base.left}px;top:${fromRect.top - base.top}px;`
-    + `width:${to.width}px;height:${to.height}px`;
-  ['--k', '--rz'].forEach(v => { const x = toEl.style.getPropertyValue(v); if (x) g.style.setProperty(v, x); });
-  const gl = toEl.querySelector('.qt-gl');
-  if (gl) g.appendChild(gl.cloneNode(true));
+  const g = toEl.cloneNode(true);
+  g.classList.add('qt-ghost');
+  g.removeAttribute('data-key');
+  g.style.cssText = 'position:absolute;left:' + (fromRect.left - base.left) + 'px;top:' + (fromRect.top - base.top) + 'px;'
+    + 'width:' + to.width + 'px;height:' + to.height + 'px;margin:0';
+  ['--k'].forEach(v => { const x = toEl.style.getPropertyValue(v); if (x) g.style.setProperty(v, x); });
   tr.appendChild(g);
   toEl.style.visibility = 'hidden';
   const dx = to.left - fromRect.left, dy = to.top - fromRect.top, dist = Math.hypot(dx, dy);
-  const lift = Math.min(44, Math.max(18, dist * 0.1));
+  const lift = Math.min(32, Math.max(12, dist * 0.08));
   const anim = g.animate([
-    { transform: 'translate(0,0) rotate(0deg)', easing: 'cubic-bezier(.32,0,.67,0)' },
-    { transform: `translate(${dx / 2}px,${dy / 2 - lift}px) rotate(110deg)`, offset: 0.45, easing: 'cubic-bezier(.33,1,.68,1)' },
-    { transform: `translate(${dx}px,${dy}px) rotate(220deg)` },
-  ], { duration: Math.min(900, Math.max(600, 480 + dist * 0.55)), delay: QT_FLY.batch++ * 70, fill: 'backwards' });
+    { transform: 'translate(0,0)', easing: 'cubic-bezier(.22,.61,.36,1)' },
+    { transform: 'translate(' + (dx / 2) + 'px,' + (dy / 2 - lift) + 'px)', offset: 0.45, easing: 'cubic-bezier(.22,.61,.36,1)' },
+    { transform: 'translate(' + dx + 'px,' + dy + 'px)' },
+  ], { duration: Math.min(720, Math.max(420, 380 + dist * 0.45)), delay: QT_FLY.batch++ * 60, fill: 'backwards' });
   QT_FLY.live++;
   let fin = false;
   const land = () => {
@@ -469,7 +498,7 @@ export function qtPopOpen(ball){
   ball.classList.add('qt-tip-on');
   pop.innerHTML = carPop(it);
   pop.classList.add('on');
-  tipPlace(pop, ball.getBoundingClientRect(), { jar: ball.closest('.qt-jar') });
+  tipPlace(pop, ball.getBoundingClientRect(), { jar: ball.closest('.qt-sec') });
   const go = pop.querySelector('.pp-open');
   if (go && go.focus) go.focus(); else if (pop.focus) pop.focus();
   return true;
@@ -489,7 +518,7 @@ export function qtTipWire(tr){
     cur = c; c.classList.add('qt-tip-on');
     tip.innerHTML = carTip(c._qt);
     tip.classList.add('on');
-    tipPlace(tip, c.getBoundingClientRect(), { jar: c.closest('.qt-jar') });
+    tipPlace(tip, c.getBoundingClientRect(), { jar: c.closest('.qt-sec') });
   };
   const carOf = t => (t && t.closest) ? t.closest('.qt-ball') : null;
   tr.addEventListener('mouseover', e => { const c = carOf(e.target); if (c) show(c); });

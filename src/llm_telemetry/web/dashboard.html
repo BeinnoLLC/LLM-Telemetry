@@ -162,12 +162,21 @@ __DASHBOARD_CSS__
    <div class="lbl mb-2.5">Task queue
     <span class="muted normal-case tracking-normal text-[length:var(--fs-xs)] ml-1" id="qsub"></span>
    </div>
-   <div class="qtrain" id="qtrain">
-    <section class="qt-sec qt-depot" aria-label="Depot: waiting"><div class="qt-jar"><div class="qt-lid"><b class="qt-n" id="qt-n-queued">0</b></div><div class="qt-body"><div class="qt-cars" id="qt-queued" role="group" aria-label="Waiting tasks" data-empty="Nothing queued"></div></div></div><div class="qt-name">Depot</div></section>
-    <section class="qt-sec qt-line" aria-label="On the line: running"><div class="qt-jar"><div class="qt-lid"><b class="qt-n" id="qt-n-running">0</b></div><div class="qt-body"><div class="qt-cars" id="qt-running" role="group" aria-label="Running tasks" data-empty="No live sessions"></div></div></div><div class="qt-name">On the line</div></section>
-    <section class="qt-sec qt-yard" aria-label="Yard: done"><div class="qt-jar"><div class="qt-lid"><b class="qt-n" id="qt-n-done">0</b></div><div class="qt-body"><div class="qt-cars" id="qt-done" role="group" aria-label="Finished tasks" data-empty="No finished sessions"></div></div></div><div class="qt-name">Yard</div></section>
+   <div class="fl-legend qt-legend" aria-label="Task status legend"><span class="fl-legend-label">Legend</span><span class="lg-wait"><i aria-hidden="true"></i>waiting</span><span class="lg-run"><i aria-hidden="true"></i>running</span><span class="lg-warn"><i aria-hidden="true"></i>waiting approval</span><span class="lg-ok"><i aria-hidden="true"></i>done</span><span class="lg-ico"><i class="qt-sw qt-sw-wait" aria-hidden="true"><b class="qt-gl" id="qt-leg-ico"></b></i>provider icon</span></div>
+   <div class="qtrain fl-stage" id="qtrain">
+    <section class="qt-sec qt-depot fl-queue" aria-label="Queue: waiting">
+     <div class="fl-lane-head"><h3 class="qt-name">Queue <b class="qt-n" id="qt-n-queued">0</b></h3><span class="fl-note">Ollama host backlog</span></div>
+     <div class="fl-shelf"><div class="qt-cars fl-qlane" id="qt-queued" role="list" aria-label="Waiting tasks" data-empty="Nothing queued"></div></div>
+    </section>
+    <section class="qt-sec qt-line fl-work" aria-label="Running: active sessions">
+     <div class="fl-lane-head"><h3 class="qt-name">Running <b class="qt-n" id="qt-n-running">0</b></h3><span class="fl-note">Hermes · Claude · Codex · Pi</span></div>
+     <div class="fl-shelf"><div class="qt-cars fb-tasks" id="qt-running" role="list" aria-label="Running tasks" data-empty="No live sessions"></div></div>
+    </section>
+    <section id="fl-traysec" class="qt-sec qt-yard fl-traysec" aria-label="Completed tasks">
+     <div class="fl-lane-head"><h3 class="qt-name">Completed <b class="qt-n" id="qt-n-done">0</b></h3><span class="fl-note">Recent finished sessions</span></div>
+     <div class="qt-cars fl-tray" id="qt-done" role="list" aria-label="Finished tasks" data-empty="No finished sessions"></div>
+    </section>
    </div>
-   <div class="qt-legend" aria-hidden="true"><span><i class="qt-sw qt-sw-wait"><b class="qt-gl" id="qt-leg-ico"></b></i>Ollama request</span><span><i class="qt-sw qt-sw-glow"></i>Glow = live now</span><span><i class="qt-sw qt-sw-ring"></i>Ring = waiting on approval</span><span>Ball icon = LLM provider</span></div>
    <div id="qtip" class="flowtip qtip" role="tooltip"></div>
    <div id="qpop" class="flowtip qtip qt-pop" role="dialog" aria-label="Task details" tabindex="-1"></div>
   </div>

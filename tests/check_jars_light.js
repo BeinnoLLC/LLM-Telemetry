@@ -38,22 +38,10 @@ chk(r('jar-ring', 'jar-glass') >= 3 && r('jar-glow', 'jar-glass') >= 3, 'ring an
 const dash = css('dashboard.css');
 const rules = dash.slice(dash.indexOf('task queue, LIGHT theme material')).replace(/^[^]*?\*\/\s*/, '');
 const sels = [...rules.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)].map(m => m[1].trim()).filter(s => !s.startsWith('/*'));
-chk(sels.length > 20 && sels.every(s => s.split(',').every(p => p.trim().startsWith(':root:not([data-theme="dark"]) #qcard'))), 'every light rule is scoped to :root:not([data-theme="dark"]) #qcard', sels.length);
+chk(sels.length >= 3 && sels.every(s => s.split(',').every(p => p.trim().startsWith(':root:not([data-theme="dark"]) #qcard'))), 'every light rule is scoped to :root:not([data-theme="dark"]) #qcard', sels.length);
 chk(!/#[0-9a-fA-F]{3,8}\b/.test(rules), 'light rules use no hex literals');
-chk(/\.qt-ball\.qt-warn\{outline:2px dashed var\(--jar-ring\)/.test(rules) && /\.qt-sw-ring\{[^}]*dashed/.test(rules) && /\.qt-sw-glow\{[^}]*--jar-glow/.test(rules), 'ring is a 2px dashed outline; glow and ring legend swatches are restyled');
-chk(/\.qt-sec::before\{[^}]*bottom:\d+px[^}]*var\(--jar-shadow\)/.test(rules), 'a soft grounding shadow sits under each jar base (from --jar-shadow)');
-// LLMTELEMET-311: the inset highlight is tokenised (color-mix of the white
-// --tint primitive with transparent); with --tint:#ffffff it renders exactly
-// hsl(0 0% 100% / .95), so pin the tokenised declaration and the primitive.
-chk(/\.qt-lid\{[^}]*border:1\.5px solid var\(--jar-edge\)[^}]*inset 0 1px 0 color-mix\(in srgb,var\(--tint\) 95%,transparent\)/.test(rules) && /--tint:#ffffff\b/.test(tokens), 'count cap has a 1px+ border and an inset highlight');
-// LLMTELEMET-317: the dark block declares every --jar-* token the light block does (both themes read them).
-const darkBlock = tokens.match(/\[data-theme="dark"\]\{([\s\S]*?)\n\}/)[1];
-const jarNames = [...lightBlock.matchAll(/--(jar-(?:glass|edge|ink|label|label-soft|lid-top|lid-bot|shadow|glow|ring|hermes|pi|claude|codex|wait)):/g)].map(m => m[1]);
-chk(jarNames.length === 15 && jarNames.every(k => new RegExp('--' + k + ':').test(darkBlock)), 'dark block declares all 15 --jar-* tokens', jarNames.length);
-chk(['hermes', 'pi', 'claude', 'codex'].every(k => new RegExp('--jar-' + k + ':var\\(--kind-' + k + '\\)').test(darkBlock)) && /--jar-wait:var\(--qk-wait\)/.test(darkBlock), 'dark marbles resolve to the unchanged --kind-* / --qk-wait');
-const log = (a, b) => console.log(`  contrast ${a} vs ${b}: ${r(a, b)}:1`);
-log('jar-edge', 'card'); log('jar-ink', 'jar-glass');
-for (const k of ['jar-hermes', 'jar-pi', 'jar-claude', 'jar-codex', 'jar-wait']) { log(k, 'jar-glass'); log('jar-ink', k); }
-log('jar-glow', 'jar-glass'); log('jar-ring', 'jar-glass'); log('jar-label', 'card'); log('jar-label-soft', 'card');
-console.log(`${pass} passed, ${fail} failed`);
+chk(/\.fl-shelf\{/.test(rules) && /\.fl-legend\{/.test(rules), 'light rules style the 3D brick shelf and top legend');
+chk(['--bk-wait:', '--bk-run:', '--bk-warn:', '--bk-ok:'].every(k => tokens.includes(k)), 'Fleet 3D brick state tokens live in tokens.css');
+
+console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

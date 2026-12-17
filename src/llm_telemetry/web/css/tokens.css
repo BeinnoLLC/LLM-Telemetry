@@ -192,6 +192,11 @@
   --jar-claude:hsl(18 88% 48%);
   --jar-codex:hsl(152 75% 33%);
   --jar-wait:hsl(215 30% 54%);
+  /* Fleet-matching 3D brick state tokens (wait, run, warn, ok) */
+  --bk-wait:hsl(101 54% 31%);--bk-wait-hi:hsl(101 54% 35%);--bk-wait-top:hsl(101 54% 46%);--bk-wait-side:hsl(101 54% 20%);--bk-wait-edge:hsl(101 54% 25%);
+  --bk-run:hsl(174 64% 29%);--bk-run-hi:hsl(174 64% 33%);--bk-run-top:hsl(174 64% 44%);--bk-run-side:hsl(174 64% 18%);--bk-run-edge:hsl(174 64% 23%);
+  --bk-warn:hsl(38 82% 36%);--bk-warn-hi:hsl(38 82% 40%);--bk-warn-top:hsl(38 82% 51%);--bk-warn-side:hsl(38 82% 25%);--bk-warn-edge:hsl(38 82% 30%);
+  --bk-ok:hsl(135 66% 39%);--bk-ok-hi:hsl(135 66% 43%);--bk-ok-top:hsl(135 66% 54%);--bk-ok-side:hsl(135 66% 28%);--bk-ok-edge:hsl(135 66% 33%);
   /* glass/lid shading inks for the light jar (dashboard.css mixes them with
      transparent at use). Theme-invariant pair values; only the
      :root:not([data-theme="dark"]) jar rules consume them. */
