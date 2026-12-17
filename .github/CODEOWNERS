@@ -1,0 +1,12 @@
+# Default owner for everything not matched below.
+*                         @hazemhagrass
+
+# CI, dependency and repository policy.
+/.github/                 @hazemhagrass
+
+# Deployed service units and operational scripts.
+/systemd/                 @hazemhagrass
+/scripts/                 @hazemhagrass
+
+# HTTP server that serves the dashboard.
+/src/llm_telemetry/serve.py @hazemhagrass
