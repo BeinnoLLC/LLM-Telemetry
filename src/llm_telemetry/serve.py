@@ -40,14 +40,13 @@ import json
 import os
 import sys
 import tempfile
-import time
 import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from . import config as C
 from . import __version__ as APP_VERSION
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import urlsplit
 
 DIRECTORY = str(C.get().reports_dir)
 
