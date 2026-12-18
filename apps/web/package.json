@@ -23,14 +23,14 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.7",
-    "@playwright/test": "1.65.0",
+    "@playwright/test": "1.66.0",
     "@types/node": "26.6.12",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "15.5.29",
-    "jsdom": "31.0.1",
+    "jsdom": "31.3.0",
     "typescript": "7.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   }
 }

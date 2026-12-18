@@ -19,8 +19,8 @@
     "@types/pg": "^8.23.1",
     "eslint": "9.39.5",
     "typescript": "7.0.2",
-    "typescript-eslint": "8.72.2",
-    "vitest": "5.1.0"
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "pg": "^8.23.1",
