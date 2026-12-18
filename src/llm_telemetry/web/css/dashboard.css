@@ -843,15 +843,19 @@ body.navcollapsed #navdrawer .navitem:focus-visible::after{ opacity:1; }
 .fl-legend .lg-ico{margin-left:auto}
 .fl-legend .qt-sw{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:var(--r-full);background:var(--w88);border:1px solid var(--border)}
 .fl-legend .qt-sw .qt-gl{position:relative;inset:auto;width:14px;height:14px}
-/* Running spans the full top row; Queue and Completed share the row below (>640px). */
-.qtrain{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-3);min-width:0}
-.qtrain.fl-stage>.fl-work{grid-column:1/-1;grid-row:1}
-.qtrain.fl-stage>.fl-queue,.qtrain.fl-stage>#fl-traysec{min-width:0;grid-row:2}
-.qtrain.fl-stage>.fl-queue{grid-column:1}
-.qtrain.fl-stage>#fl-traysec{grid-column:2}
+/* Desktop (>1024px): Queue | Running | Completed share one row, left to right.
+   Lanes keep their own height (align-items:start) so an empty Queue leaves no tall void. */
+.qtrain{position:relative;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:var(--sp-3);min-width:0;align-items:start}
+.qtrain.fl-stage>.fl-queue,.qtrain.fl-stage>.fl-work,.qtrain.fl-stage>#fl-traysec{min-width:0}
+/* Tablet (641-1024px): Queue | Running side by side, Completed full width below. */
+@media (max-width:1024px){
+  .qtrain{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .qtrain.fl-stage>#fl-traysec{grid-column:1/-1}
+}
+/* Phones (<=640px): one lane per row, Queue, Running, Completed. */
 @media (max-width:640px){
   .qtrain{grid-template-columns:minmax(0,1fr)}
-  .qtrain.fl-stage>.fl-queue,.qtrain.fl-stage>.fl-work,.qtrain.fl-stage>#fl-traysec{grid-column:1;grid-row:auto}
+  .qtrain.fl-stage>#fl-traysec{grid-column:1}
 }
 .qt-sec{position:relative;min-width:0;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-3);background:color-mix(in srgb,var(--card) 92%,var(--bg))}
 .qt-yard.fl-traysec{border-style:dashed;background:color-mix(in srgb,var(--muted) 3%,var(--card))}
@@ -982,6 +986,22 @@ body.navcollapsed #navdrawer .navitem:focus-visible::after{ opacity:1; }
 .qtip[data-side=left]::before,.qtip[data-side=right]::before{left:auto;top:var(--ay,50%);margin:-5px 0 0}
 .qtip[data-side=right]::before{left:-6px;transform:rotate(315deg)}
 .qtip[data-side=left]::before{right:-6px;transform:rotate(135deg)}
+/* Compact 3D bricks on tablet/desktop (>640px): smaller depth, padding and title/model
+   widths so several bricks pack per lane row. Full details stay in the hover tooltip
+   (#qtip) and the click popover (#qpop). */
+@media (min-width:641px){
+  #qcard .qt-sec{padding:var(--sp-2)}
+  #qcard .fl-shelf{padding:var(--sp-1) var(--sp-2);min-height:36px}
+  #qcard .qt-cars{gap:2px var(--sp-1)}
+  #qcard .qt-cars > .qt-ball.bk{--d:4px;min-height:22px;padding:2px var(--sp-1);gap:var(--sp-1);margin:var(--d) calc(var(--d) + 2px) 2px 0}
+  #qcard .bk .qt-gl{width:13px;height:13px}
+  #qcard .bk .qt-gl svg{width:9px;height:9px}
+  #qcard .bk-n{max-width:11ch}
+  /* Model pill moves into the hover tooltip / click popover so two compact bricks fit per lane row. */
+  #qcard .qt-cars > .qt-ball.bk .bk-model{display:none}
+  /* Completed: cap the lane and scroll inside it so ~40 bricks never stretch the page. */
+  #qcard #qt-done{max-height:min(60vh,520px);overflow-y:auto;overflow-x:hidden;align-content:flex-start;padding:var(--sp-2) var(--sp-2) var(--sp-1);scrollbar-width:thin}
+}
 @media (max-width:640px){.bk-n{max-width:16ch}.bk-model{max-width:10ch}.fl-legend .lg-ico{margin-left:0}}
 @media (max-width:640px){
   #qcard .qt-cars > .qt-ball.bk{width:calc(100% - var(--d) - 2px);min-height:40px}
