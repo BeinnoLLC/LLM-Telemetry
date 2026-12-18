@@ -9,7 +9,7 @@ import { presets } from './router.js';
 import { DATA, css } from './main.js';
 
 export let AC, MU, BD, FG;
-export function readTheme(){ AC=css('--accent'); MU=css('--muted'); BD=css('--border'); FG=css('--fg');
+export function readTheme(){ AC=css('--accent'); MU=css('--muted-dim'); BD=css('--chart-grid'); FG=css('--fg');
   Chart.defaults.color=MU; Chart.defaults.borderColor=BD; }
 // Chart category palette: the Grafana classic set, saturated enough to read on dark and
 // light panels. Read from --chart-N at access time so a
@@ -188,7 +188,7 @@ export function labelColor(raw){
 // Applied to every chart: bigger, model-coloured category labels and legend
 // text. Chart.js has no per-tick colour callback for legends, so the legend
 // gets generateLabels() and the axis gets a tick colour function.
-export const LABEL_FONT = {size:13, weight:'600'};
+export const LABEL_FONT = {size:11, weight:'600'};
 export function ic(sm){ return provIcon(sm) + ' ' + sm; }
 
 // ---- Bandwidth panel (P8-05, #72) ------------------------------------------

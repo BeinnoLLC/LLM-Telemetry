@@ -43,11 +43,9 @@ export function mk(id,type,labels,datasets,opts={}){const el=$(id); if(!el)retur
     }
     return null;
   }
-  // Chart.js refuses to bind a second chart to a canvas that still has one
-  // ("Canvas is already in use"). charts[] is emptied on every render, but a
-  // chart created outside that cycle — the live poll repaints a chart every
-  // few seconds — is not in the array and survives, so the next render throws
-  // and the whole live feed stalls. Ask Chart.js itself what owns the canvas.
+  // Chart.js refuses to bind a second chart to a canvas still in use. charts[]
+  // is emptied each render, but live-poll charts survive; ask Chart.js who owns
+  // the canvas so the next render cannot stall the live feed.
   const prev = (typeof Chart.getChart === 'function') ? Chart.getChart(el) : null;
   if (prev) { try { prev.destroy(); } catch(_){} }
   // Don't skip hidden views — Chart.js handles zero-size canvases fine, and
@@ -56,11 +54,8 @@ export function mk(id,type,labels,datasets,opts={}){const el=$(id); if(!el)retur
   const {lgt, ...copts} = opts;
   const o = {responsive:true,maintainAspectRatio:false,...copts};
   if (lgt) o.plugins = {...(o.plugins||{}), legend:{display:false}};
-  // After the first paint, every chart (re)build is a data refresh, not a
-  // first impression — snap instead of replaying the entrance animation.
-  // An explicit `opts.animation` from a caller still wins (none of the
-  // current callers set one, but this keeps mk() from ever overriding a
-  // future per-chart choice).
+  // After the first paint, chart rebuilds are data refreshes: snap instead of
+  // replaying entrance animation. An explicit opts.animation still wins.
   if (CHART_ANIM_DONE && !('animation' in opts)) o.animation = false;
 
   // Doughnut/pie/radar have no cartesian axes. Injecting `scales` into them
@@ -71,13 +66,18 @@ export function mk(id,type,labels,datasets,opts={}){const el=$(id); if(!el)retur
     const catAxis = (o.indexAxis === 'y') ? 'y' : 'x';
     o.scales = o.scales || {};
     o.scales[catAxis] = tintTicks(o.scales[catAxis] || {});
+    for (const scale of Object.values(o.scales)) {
+      if (scale.grid && scale.grid.display !== false) scale.grid.borderDash = [4, 4];
+    }
   }
 
   // Tint legend entries to match their dataset, and enlarge them.
   const leg = (o.plugins && o.plugins.legend) || {};
+  if (leg.position !== 'right') leg.position = leg.position || 'bottom';
   if (leg.display !== false){
     o.plugins = {...(o.plugins||{}), legend:{...leg,
-      labels:{...(leg.labels||{}), font:LABEL_FONT,
+      labels:{...(leg.labels||{}), font:LABEL_FONT, usePointStyle:true,
+        pointStyle:'circle', boxWidth:8, boxHeight:8,
         generateLabels(chart){
           // Each chart TYPE supplies its own generator: the doughnut/pie one
           // emits a label per slice, while Chart.defaults' generic version
@@ -97,6 +97,9 @@ export function mk(id,type,labels,datasets,opts={}){const el=$(id); if(!el)retur
           return base;
         }}}};
   }
+  if (type === 'bar') datasets.forEach(dataset => {
+    dataset.borderRadius = {topLeft:2, topRight:2};
+  });
   const ch = new Chart(el,{type,data:{labels,datasets},options:o});
   charts.push(ch);
   // Parity hook: expose the provider-distribution categories and counts that

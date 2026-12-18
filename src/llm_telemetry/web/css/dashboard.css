@@ -2306,6 +2306,40 @@ canvas, img {
    (tokens.css dark block), so dark marbles are unchanged; light gets its deeper AA marbles. */
 #qcard{--kind-hermes:var(--jar-hermes);--kind-pi:var(--jar-pi);--kind-claude:var(--jar-claude);--kind-codex:var(--jar-codex);--qk-wait:var(--jar-wait)}
 
+/* OpenRouter restyle: flat obsidian surfaces, lime accents and compact data rows.
+   These are final-layer role assignments only; layout and task-queue geometry above
+   remain untouched. */
+:root body{background:var(--bg)}
+body #navdrawer{background:var(--rail-bg);border-right-color:var(--rail-border)}
+body #navdrawer .navitem{border-radius:var(--r-ctl-sm)}
+body #appbar{background:var(--rail-bg);border-bottom-color:var(--rail-border)}
+body #navdrawer .navitem[aria-current="page"]{
+  background:var(--accent-wash);border-left-color:transparent;color:var(--accent)}
+body .card,body .stat,body .xcard,body .rt-compact,body .fb-pop{
+  background:var(--card);border-color:var(--border);border-radius:var(--radius-ctl)}
+body .chip,body select.chip,body input[type=date],body .rt-find,body .rt-tbtn,
+body .setnav button,body .combo-btn,body .fb-more,body .fb-pbtn{
+  background:var(--ctl-bg);border-color:var(--ctl-border);border-radius:var(--r-ctl-sm)}
+body .seg{background:var(--ctl-bg);border-color:var(--ctl-border);border-radius:var(--r-ctl-sm)}
+body .seg-btn{border-right-color:var(--ctl-border);border-radius:0}
+body .seg-btn.on{background:var(--accent-wash);color:var(--accent);box-shadow:none}
+body #priceTabs .pt-tab{background:var(--ctl-bg);border-color:var(--ctl-border);
+  border-radius:var(--r-ctl-sm);color:var(--muted)}
+body #priceTabs .pt-tab.on,body .fb-tab.on{background:transparent;border-bottom-color:var(--accent-tab);box-shadow:inset 0 -2px 0 var(--accent-tab);color:var(--accent)}
+body .setnav button.is-active{background:var(--accent-wash);color:var(--accent);
+  border-color:var(--ctl-border);box-shadow:none}
+body table th{font-size:var(--fs-xs);font-weight:600;color:var(--muted-dim)}
+body table :is(th,td){border-bottom-color:var(--hairline)}
+body table tbody tr:hover{background:var(--row-hover)}
+body table td.text-right,body table th.text-right{text-align:right;font-variant-numeric:tabular-nums}
+body .rt-ok{background:var(--badge-ok-bg);color:var(--badge-ok-fg);border-color:transparent}
+body .rt-warn{background:var(--badge-warn-bg);color:var(--badge-warn-fg);border-color:transparent}
+body .rt-bad{background:var(--badge-bad-bg);color:var(--badge-bad-fg);border-color:transparent}
+body .stat-value{font-size:var(--fs-xl)}
+body .stat-label{color:var(--muted-dim)}
+body .stat-sub[data-state=ok]{color:var(--c-ok)}
+body .stat-sub[data-state=bad]{color:var(--c-red)}
+
 /* ---- task queue, LIGHT theme material. The shared jar rules above read the --jar-* tokens in
    both themes (dark values in the tokens.css dark block reproduce the white rim, translucent
    glass and chrome lid). On the light card that glass anatomy reads as faded smudges, so the
@@ -2319,7 +2353,5 @@ canvas, img {
    (the .qv-astat.qv-bad pattern). Dark keeps --z-bad-fg on the fill, unchanged.
    Lives at EOF so tests/fixtures/design-token-baseline.json line numbers hold. */
 :root:not([data-theme="dark"]) .navbadge.alert{color:var(--card)}
-
-
 
 
