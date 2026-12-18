@@ -19,11 +19,22 @@ export function renderQueue(){
   const hosts = (DATA.ollama && DATA.ollama.hosts) || [];
   const titleOf = (title, model) => (title && title !== '(untitled)') ? title : (short(model) || 'session');
 
+  // Queue lane = the fleet hub's own admission queue (probe reads :11434/status
+  // every 5s and stores it as ollama.fleet). One brick per request WAITING at a
+  // fleet host. Falls back to the per-host estimate only when the hub is down.
+  const fleet = DATA.ollama && DATA.ollama.fleet;
+  const fleetOk = !!(fleet && fleet.ok && Array.isArray(fleet.hosts));
+  const qhosts = fleetOk
+    ? fleet.hosts.map(h => ({ label: h.name, queue: h.queued, oldest_wait_s: h.oldest_wait_s,
+        inflight: h.inflight, slots: h.slots, state: h.state, by_priority: h.by_priority }))
+    : hosts;
+
   const queuedAll = [];
-  hosts.forEach(h => {
+  qhosts.forEach(h => {
     const depth = Math.max(0, (+h.queue || 0));
     for (let i = 0; i < depth; i++) {
-      queuedAll.push({ key: `q:${h.label}:${i}`, kind: 'q', label: h.label, host: h.label, pos: i + 1, depth });
+      queuedAll.push({ key: `q:${h.label}:${i}`, kind: 'q', label: h.label, host: h.label, pos: i + 1, depth,
+        wait_s: h.oldest_wait_s, inflight: h.inflight, slots: h.slots, hub: fleetOk });
     }
   });
 
@@ -55,10 +66,12 @@ export function renderQueue(){
 
   const sub = $('qsub');
   if (sub){
-    const busy = hosts.filter(h => (+h.queue || 0) > 0).map(h => h.label);
+    const busy = qhosts.filter(h => (+h.queue || 0) > 0).map(h => h.label);
+    const nh = fleetOk ? (fleet.hosts_total || qhosts.length) : hosts.length;
+    const down = fleetOk && fleet.hosts_up != null && fleet.hosts_up < nh ? ` · ${nh - fleet.hosts_up} down` : '';
     sub.textContent = busy.length
-      ? `backed up on ${busy.join(', ')}`
-      : (hosts.length ? `fleet clear · ${hosts.length} host${hosts.length===1?'':'s'}` : '');
+      ? `backed up on ${busy.join(', ')} · ${nh} host${nh===1?'':'s'}${down}`
+      : (nh ? `fleet clear · ${nh} host${nh===1?'':'s'}${down}` : (fleet && !fleet.ok ? 'fleet hub unreachable' : ''));
   }
 }
 
@@ -307,7 +320,10 @@ export function carTip(it){
   const tk = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
   if (it.kind === 'q'){
     return `<div class="ft-h">Waiting on ${esc(it.host)}</div>`
-      + row('position', `${it.pos} of ${it.depth}`) + row('state', 'queued at the Ollama host');
+      + row('position', `${it.pos} of ${it.depth}`)
+      + row('oldest wait', it.wait_s != null ? ago(Math.max(0, Math.round(+it.wait_s))) : '')
+      + row('slots busy', it.slots != null && it.inflight != null ? `${it.inflight} of ${it.slots}` : '')
+      + row('state', it.hub ? 'queued at the fleet hub' : 'queued at the Ollama host');
   }
   const head = `<div class="ft-h">${esc(it.label)}</div>`;
   if (it.kind === 'r'){

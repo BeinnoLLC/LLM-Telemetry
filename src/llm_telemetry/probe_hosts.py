@@ -33,6 +33,7 @@ import urllib.error
 import urllib.request
 
 from .config import get as _cfg
+from . import hermes_store as _hs
 from .schema import stamp
 from .schema_check import check
 
@@ -266,18 +267,33 @@ def _primary_ips():
         return []
 
 
+def _open_store(db):
+    """PostgreSQL-first read of a Hermes profile store, SQLite for fixtures.
+
+    hermes_store.schema_for() maps ANY path outside ~/.hermes named state.db to
+    the default profile's h_state schema, so a test fixture would silently read
+    the live default profile. Stores outside HERMES_HOME therefore stay SQLite.
+    """
+    import sqlite3
+    try:
+        from pathlib import Path
+        Path(db).expanduser().resolve(strict=False).relative_to(_hs.HERMES_HOME.resolve(strict=False))
+    except ValueError:
+        return sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=4)
+    return _hs.open_ro(db)
+
+
 def local_work():
     """Recent local task volume per base URL, straight from the usage tables.
 
     Answers "what has actually been done locally", which /api/ps cannot: Ollama
     keeps no history once a model unloads.
     """
-    import sqlite3
     out = {}
     dbs = [(str(p.db), p.name) for p in CFG.live_profiles()]
     for db, prof in dbs:
         try:
-            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=4)
+            con = _open_store(db)
             for url, task, model, calls, toks, last in con.execute(LOCAL_WORK_SQL):
                 host = re.sub(r"/v1/?$", "", (url or "").rstrip("/"))
                 if ":11434" not in host and not _named_local(host):
@@ -306,12 +322,11 @@ def inflight():
     to zero forever. Hermes knows what it dispatched and has not finished, so
     the depth is derived here instead of invented.
     """
-    import sqlite3
     out = {}
     dbs = [str(p.db) for p in CFG.live_profiles()]
     for db in dbs:
         try:
-            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=4)
+            con = _open_store(db)
             for url, n in con.execute(INFLIGHT_SQL):
                 host = re.sub(r"/v1/?$", "", (url or "").rstrip("/"))
                 out[host] = out.get(host, 0) + (n or 0)
@@ -319,6 +334,68 @@ def inflight():
         except Exception:
             continue
     return out
+
+
+FLEET_STATUS_URL = os.environ.get("LLM_TELEMETRY_FLEET_STATUS_URL", "http://127.0.0.1:11434/status")
+
+
+def fleet_queue():
+    """The fleet hub's own admission queue (openjev-ollama :11434 /status).
+
+    This is the background queue list: requests the hub holds while every
+    eligible GPU slot is busy, per host. Ollama itself exposes no queue, and
+    the old Hermes-session estimate counted requests already RUNNING, not
+    waiting. Returns None when the hub is unreachable so the UI can fall back.
+    """
+    st = None
+    err = None
+    # The hub is sometimes busy for several seconds (single event loop serving
+    # streaming generations); retry, then reuse the last good snapshot briefly
+    # so the Queue lane does not flap to the old estimate.
+    for timeout in (4, 8):
+        try:
+            st, _ = jget(FLEET_STATUS_URL, timeout=timeout)
+            break
+        except Exception as ex:
+            err = str(ex)[:80]
+    if st is None:
+        try:
+            prev = json.load(open(OUT))
+            pf = prev.get("fleet") or {}
+            age = int(time.time()) - int(pf.get("fetched_ts") or prev.get("ts") or 0)
+            if pf.get("ok") and age <= 120:
+                pf = dict(pf, stale_s=age, err=err)
+                return pf
+        except Exception:
+            pass
+        return {"ok": False, "err": err, "hosts": []}
+    q = st.get("queue") or {}
+    by_host = q.get("by_host") or {}
+    hosts = []
+    for h in st.get("hosts") or []:
+        url = h.get("url") or ""
+        bq = by_host.get(url) or {}
+        hosts.append({
+            "name": h.get("name") or url,
+            "url": url,
+            "state": h.get("state"),
+            "queued": int(h.get("queued") or bq.get("depth") or 0),
+            "inflight": int(h.get("inflight") or 0),
+            "slots": h.get("slots"),
+            "oldest_wait_s": bq.get("oldest_wait_s"),
+            "by_priority": bq.get("by_priority") or {},
+            "secondary": bool(h.get("secondary")),
+        })
+    return {
+        "ok": True,
+        "fetched_ts": int(time.time()),
+        "source": FLEET_STATUS_URL,
+        "depth": int(q.get("depth") or sum(h["queued"] for h in hosts)),
+        "hosts_total": st.get("hosts_total", len(hosts)),
+        "hosts_up": st.get("hosts_up"),
+        "clients_waiting": q.get("clients_waiting") or [],
+        "hosts": hosts,
+    }
 
 
 def local_ips():
@@ -453,7 +530,8 @@ def main():
             h["load"] = load
 
     data = stamp({"ts": int(time.time()), "hosts": hosts,
-                  "endpoints": len(eps), "physical": len(hosts)})
+                  "endpoints": len(eps), "physical": len(hosts),
+                  "fleet": fleet_queue()})
     check("ollama", data)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     tmp = OUT + ".tmp"
