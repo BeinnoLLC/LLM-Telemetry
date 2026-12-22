@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["test"]') }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -128,7 +128,7 @@ jobs:
   # `test` job above, which keeps the Python-stack-only gates
   # (docs/plans/node-nextjs-migration.md §8: "Keep: Python job during overlap").
   web:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["test"]') }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
