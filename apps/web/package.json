@@ -30,7 +30,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "15.5.29",
     "jsdom": "31.3.0",
-    "typescript": "7.0.2",
+    "typescript": "5.0.2",
     "vitest": "5.1.2"
   }
 }
