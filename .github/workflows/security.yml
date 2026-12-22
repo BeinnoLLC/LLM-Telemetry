@@ -33,7 +33,7 @@ env:
 jobs:
   security:
     name: security (gitleaks + trivy)
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ${{ fromJSON(vars.SCAN_RUNS_ON || '["scan"]') }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
