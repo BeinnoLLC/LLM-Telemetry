@@ -48,9 +48,17 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
+          CACHE_DIR="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/sec-bin/gitleaks-${GITLEAKS_VERSION}"
+          if [ ! -x "$CACHE_DIR/gitleaks" ]; then
+            # Download into a temp folder first: an interrupted download must not leave a broken binary cached.
+            TMP="$(mktemp -d)"
+            curl -sSfL --connect-timeout 15 --max-time 600 \
+              "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+              | tar -xz -C "$TMP" gitleaks
+            mkdir -p "$CACHE_DIR" && mv "$TMP/gitleaks" "$CACHE_DIR/gitleaks"
+          fi
           mkdir -p "$RUNNER_TEMP/sec-bin"
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-            | tar -xz -C "$RUNNER_TEMP/sec-bin" gitleaks
+          ln -sf "$CACHE_DIR/gitleaks" "$RUNNER_TEMP/sec-bin/gitleaks"
 
       - name: Secret scan (gitleaks, full history)
         continue-on-error: true
@@ -72,9 +80,17 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
+          CACHE_DIR="${RUNNER_TOOL_CACHE:-$RUNNER_TEMP}/sec-bin/trivy-${TRIVY_VERSION}"
+          if [ ! -x "$CACHE_DIR/trivy" ]; then
+            # Download into a temp folder first: an interrupted download must not leave a broken binary cached.
+            TMP="$(mktemp -d)"
+            curl -sSfL --connect-timeout 15 --max-time 600 \
+              "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
+              | tar -xz -C "$TMP" trivy
+            mkdir -p "$CACHE_DIR" && mv "$TMP/trivy" "$CACHE_DIR/trivy"
+          fi
           mkdir -p "$RUNNER_TEMP/sec-bin"
-          curl -sSfL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
-            | tar -xz -C "$RUNNER_TEMP/sec-bin" trivy
+          ln -sf "$CACHE_DIR/trivy" "$RUNNER_TEMP/sec-bin/trivy"
 
       - name: "Dependency and filesystem scan (Trivy: vuln, secret, misconfig)"
         continue-on-error: true
