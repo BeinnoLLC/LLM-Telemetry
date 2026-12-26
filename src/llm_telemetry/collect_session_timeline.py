@@ -14,7 +14,6 @@ independently unit tested); this module owns only the SQL + file I/O.
 """
 import json
 import os
-import sqlite3
 from . import hermes_store as _hs
 import sys
 

@@ -5,5 +5,14 @@ const handler = createQaHandler();
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = handler.GET;
-export const POST = handler.POST;
+interface RouteContext {
+  params: Promise<{ action: string }>;
+}
+
+export async function GET(request: Request, context: RouteContext): Promise<Response> {
+  return handler.GET(request, context);
+}
+
+export async function POST(request: Request, context: RouteContext): Promise<Response> {
+  return handler.POST(request, context);
+}

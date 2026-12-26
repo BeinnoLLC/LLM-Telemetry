@@ -91,6 +91,7 @@ class AnalyticsStore:
     def _get_conn(self) -> sqlite3.Connection:
         """Get a thread-local database connection."""
         if not hasattr(self._local, 'conn') or self._local.conn is None:
+            conn: Any
             if self._backend == "postgres":
                 from .analytics_postgres import Connection
                 conn = Connection()

@@ -8,6 +8,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PY = sys.executable
@@ -30,7 +31,7 @@ with tempfile.TemporaryDirectory() as root:
     con = sqlite3.connect(os.path.join(home, "state.db"))
     con.executescript(open(os.path.join(ROOT, "tests", "fixtures", "state_schema.sql")).read())
 
-    now = 1790000000
+    now = int(time.time()) - 3600
     con.execute("""insert into sessions(id, source, started_at, ended_at, title, model,
         git_branch, cwd, end_reason, actual_cost_usd)
         values('s_opus_patch', 'desktop', ?, ?, 'Refactor the router', 'claude-opus-5',

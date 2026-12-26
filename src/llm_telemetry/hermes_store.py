@@ -29,7 +29,8 @@ try:
     import psycopg
     from psycopg import sql as _pg_sql
 except ImportError:  # pragma: no cover - SQLite-only installs
-    psycopg = None
+    psycopg = None  # type: ignore[assignment,unused-ignore]
+    _pg_sql = None  # type: ignore[assignment,unused-ignore]
 
 _SCHEMAS: tuple[float, set[str]] | None = None
 _DISABLED = os.environ.get("LLM_TELEMETRY_HERMES_SQLITE_ONLY") == "1"
@@ -123,11 +124,13 @@ def _placeholders(sql: str) -> str:
             out.append("%%" if ch == "%" else ch)
             if ch == quote:
                 if i + 1 < len(sql) and sql[i + 1] == quote:
-                    out.append(sql[i + 1]); i += 1
+                    out.append(sql[i + 1])
+                    i += 1
                 else:
                     quote = None
         elif ch in ("'", '"'):
-            quote = ch; out.append(ch)
+            quote = ch
+            out.append(ch)
         elif ch == "?":
             out.append("%s")
         elif ch == "%":
@@ -135,7 +138,9 @@ def _placeholders(sql: str) -> str:
         elif ch == "-" and sql[i:i + 2] == "--":  # line comment: copy through, escaping %
             j = sql.find("\n", i)
             j = len(sql) if j < 0 else j
-            out.append(sql[i:j].replace("%", "%%").replace("?", "")); i = j; continue
+            out.append(sql[i:j].replace("%", "%%").replace("?", ""))
+            i = j
+            continue
         else:
             out.append(ch)
         i += 1
