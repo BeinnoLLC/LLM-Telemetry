@@ -67,6 +67,16 @@ Growth beyond a budget is a decision: trim it, or raise the constant **and**
 this table in the same commit. The test skips (with a visible skip) only when
 `.next` is absent — never when a build exists.
 
+## QA bug-report widget
+
+The shared `@beinno/qa-widget` is mounted in the root layout and served at
+`/api/qa-report/[action]` (`config`, `format`, `submit`, `transcribe`). It is off
+unless `QA_WIDGET_ENABLED=1`. This app has no user sessions: on dev/test sites run
+it with `QA_ALLOW_ANONYMOUS=1` and a `QA_ANON_SECRET`, or configure
+`QA_REPORTER_EMAIL_HEADER` / `QA_REPORTER_ID_HEADER` for a trusted proxy identity
+and use `QA_ALLOWED_EMAILS`. See `apps/web/.env.example` for the Plane and
+LLM/STT variables.
+
 ## Report-data endpoints
 
 `GET /api/sessions/[profile]/[id]` serves the raw bytes of

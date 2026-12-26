@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import AppShell from "@/components/AppShell";
 import LegacyHashRedirect from "@/components/LegacyHashRedirect";
+import QaReport from "@/components/QaReport";
 import "./globals.css";
 import "../styles/home-base.css";
 import "../styles/home-kpis.css";
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <AppShell>{children}</AppShell>
         <LegacyHashRedirect />
+        <QaReport />
       </body>
     </html>
   );

@@ -17,6 +17,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@beinno/qa-widget": "file:../../vendor/beinno-qa-widget-0.1.4.tgz",
     "next": "15.5.29",
     "react": "19.3.1",
     "react-dom": "19.3.1"
