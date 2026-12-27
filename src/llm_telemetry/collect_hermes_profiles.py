@@ -44,8 +44,8 @@ try:  # psycopg is optional: without it every profile falls back to SQLite
 
     _SQLITE_ERRORS = (sqlite3.Error, psycopg.Error)
 except ImportError:  # pragma: no cover
-    psycopg = None  # type: ignore[assignment]
-    dict_row = None  # type: ignore[assignment]
+    psycopg = None  # type: ignore[assignment,unused-ignore]
+    dict_row = None  # type: ignore[assignment,unused-ignore]
 
 
 @dataclass
@@ -212,10 +212,10 @@ def ingest_hermes_profiles(store: AnalyticsStore | None = None) -> int:
     total_events = 0
     try:
         for profile_name in sorted(set(pg_profiles) | set(sqlite_profiles)):
-            schema = pg_profiles.get(profile_name)
+            pg_schema = pg_profiles.get(profile_name)
             try:
-                if schema is not None:
-                    total_events += _ingest_one(store, profile_name, _PgCursor(pg, schema), _pg_rows(pg, schema), f"postgres:{schema}")
+                if pg_schema is not None:
+                    total_events += _ingest_one(store, profile_name, _PgCursor(pg, pg_schema), _pg_rows(pg, pg_schema), f"postgres:{pg_schema}")
                 else:
                     total_events += _ingest_sqlite_profile(store, profile_name, sqlite_profiles[profile_name])
             except _SQLITE_ERRORS + (OSError,) as e:

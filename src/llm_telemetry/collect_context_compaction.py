@@ -99,8 +99,6 @@ def build_context_payload(max_sessions=MAX_SESSIONS, now=None):
     now = now if now is not None else time.time()
     out = {}
     for name, db in EA.PROFILES.items():
-        import os
-        import sqlite3
         if not _hs.exists(db) or EA.unreadable(db):
             continue
         con = _hs.open_ro(db)

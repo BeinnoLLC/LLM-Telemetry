@@ -10,7 +10,6 @@ says so and points at the existing but unused `messages_fts`/
 `messages_fts_trigram` indexes as the real follow-up, never pretends to
 cover it).
 """
-import sqlite3
 from . import hermes_store as _hs
 
 
@@ -78,7 +77,6 @@ def build_session_index_by_profile(reports_dir=None):
     module use elsewhere, so the palette never disagrees with what the
     date-range picker can already select).
     """
-    import os
     import time
 
     from . import collect_analytics as EA
