@@ -76,6 +76,8 @@ class Connection:
         from psycopg.rows import dict_row
 
         password_file = Path(os.environ["LLM_TELEMETRY_PG_PASSWORD_FILE"])
+        if not password_file.exists():
+            raise ValueError("PostgreSQL password file missing")
         if password_file.stat().st_mode & 0o077:
             raise ValueError("PostgreSQL password file must have mode 600")
         try:
@@ -88,7 +90,7 @@ class Connection:
             )
         except Exception as e:
             self.conn = None
-            raise ValueError(f"PostgreSQL connection failed: {e}")
+            raise ValueError("PostgreSQL connection failed")
         schema = os.environ.get("LLM_TELEMETRY_PG_SCHEMA", "telemetry_analytics")
         self.conn.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
         self.conn.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
