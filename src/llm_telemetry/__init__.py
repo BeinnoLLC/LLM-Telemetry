@@ -2,4 +2,4 @@
 
 __version__ = "0.1.0"
 # Expose the HiveFeed implementation for Python tests
-from . import hive
+from . import hive as hive
