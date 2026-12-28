@@ -181,6 +181,28 @@ locally for development and parity checks:
   switch and must not be set before the cutover. The scheduler examples in
   `packages/collectors/scheduler/` are templates and are not installed.
 
+## Automatic deploy on a server (`beinno-ops`)
+
+`scripts/deploy-release.sh` deploys `origin/main` to a server that runs the Python dashboard from a git
+checkout. It does not build or deploy `apps/web/` or `packages/collectors/`.
+
+1. Fetches `main`; stops if that commit was already deployed or already failed.
+2. Runs the test suite on the new commit in `.worktrees/deploy-candidate`, with an empty `HOME`.
+3. Checks it out, restarts the web unit, runs `HEALTH_UNIT` if set and requests the dashboard.
+4. On failure it returns to the previous commit and reports in the journal.
+
+Install a copy outside the checkout (the script replaces the checkout's files) and run it from a user timer:
+
+```ini
+# deploy-llm-telemetry.service (Type=oneshot)
+Environment=APP=%h/workspace/beinno/LLM-Telemtry
+Environment=HEALTH_UNIT=llm-telemetry-live.service
+ExecStart=%h/bin/deploy-release.sh
+```
+
+`REQUIRE=<text>` holds a deploy until `src/` in the new commit contains that text, for a server running code
+that has not reached `main` yet. Log: `journalctl --user -u deploy-llm-telemetry`.
+
 ## Samples without touching real data
 
 ```bash
