@@ -32,11 +32,13 @@ main() {
 
   prev=$(git rev-parse HEAD)
   git diff HEAD >"$state/pre-deploy.patch"
+  git stash push -q -u -m "pre-deploy"
   switch_to "$sha" "$prev"
   if healthy; then echo "$sha" >"$state/deployed"; echo "deployed ${sha:0:9} (was ${prev:0:9})"; return 0; fi
   echo "health check failed for ${sha:0:9}, rolling back to ${prev:0:9}"
   echo "$sha" >"$state/failed"
   switch_to "$prev" "$sha"
+  git stash pop -q
   [ -s "$state/pre-deploy.patch" ] && git apply "$state/pre-deploy.patch"
   systemctl --user restart "$unit"
   return 1
