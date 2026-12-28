@@ -19,7 +19,8 @@ from pathlib import Path
 from .collect_pi_agents import ingest_pi_agents, discover_pi_agents
 from .collect_hermes_profiles import ingest_hermes_profiles, discover_hermes_profiles
 from .analytics_store import get_store
-from .detect_orchestration import resolve_orchestration_edges
+# Resolve orchestration edges may not be available in all environments.
+# Import lazily inside main() to avoid ImportError during module import.
 
 
 def main(argv=None):
