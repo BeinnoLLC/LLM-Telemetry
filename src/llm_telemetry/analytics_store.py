@@ -183,6 +183,7 @@ class AnalyticsStore:
                 INSERT INTO raw_events
                 (source, profile_or_agent, session_id, timestamp, event_type, payload, workspace_id, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
             """, (
                 event.source.value,
                 event.profile_or_agent,
@@ -194,6 +195,8 @@ class AnalyticsStore:
                 now,
             ))
             conn.commit()
+            if cursor.rowcount == 0:
+                return -1  # duplicate
             last_id = cursor.lastrowid
             return last_id if last_id is not None else -1
         except (sqlite3.IntegrityError, *_pg_integrity_errors()):
@@ -231,12 +234,27 @@ class AnalyticsStore:
         now = datetime.now().timestamp()
         payload_json = json.dumps(payload or {})
 
+        # S519: UNIQUE ignores NULL agent, so wildcard-target edges re-insert on every run.
+        # LLM_TELEMETRY_S519_EDGE_DEDUP=1 skips them when already stored (default off).
+        if triggered_agent_or_profile is None and os.environ.get("LLM_TELEMETRY_S519_EDGE_DEDUP") == "1":
+            cursor.execute("""
+                SELECT 1 FROM orchestration_edges
+                WHERE timestamp = ? AND trigger_source = ? AND trigger_profile_or_agent = ?
+                  AND trigger_session_id = ? AND triggered_target = ?
+                  AND triggered_agent_or_profile IS NULL
+                LIMIT 1
+            """, (timestamp, trigger_source.value, trigger_profile_or_agent,
+                  trigger_session_id, triggered_target))
+            if cursor.fetchone():
+                return -1
+
         try:
             cursor.execute("""
                 INSERT INTO orchestration_edges
                 (timestamp, trigger_source, trigger_profile_or_agent, trigger_session_id,
                  triggered_target, triggered_agent_or_profile, signal_type, payload, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
             """, (
                 timestamp,
                 trigger_source.value,
@@ -249,6 +267,8 @@ class AnalyticsStore:
                 now,
             ))
             conn.commit()
+            if cursor.rowcount == 0:
+                return -1  # duplicate
             return cursor.lastrowid if cursor.lastrowid is not None else -1
         except (sqlite3.IntegrityError, *_pg_integrity_errors()):
             return -1

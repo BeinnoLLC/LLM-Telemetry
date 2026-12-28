@@ -100,6 +100,15 @@ def hermes_schema_for_profile(profile_name: str) -> str:
 
 
 def _profile_name_for_schema(schema: str) -> str:
+    # S170: a profile's directory name (``sp-video``) maps to ``h_profiles_sp_video_state``; take the real
+    # name from disk so a profile whose state.db moved to PostgreSQL keeps the name its old rows carry.
+    profiles_dir = Path.home() / ".hermes" / "profiles"
+    try:
+        for entry in profiles_dir.iterdir():
+            if entry.is_dir() and hermes_schema_for_profile(entry.name) == schema:
+                return entry.name
+    except OSError:
+        pass
     name = schema[2:] if schema.startswith("h_") else schema
     if name == "state":
         return "default"

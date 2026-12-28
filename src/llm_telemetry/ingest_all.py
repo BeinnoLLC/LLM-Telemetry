@@ -91,14 +91,15 @@ def main(argv=None):
 
     # Ingest Hermes profiles
     if not args.pi_only:
+        # S170: profiles whose state.db moved to PostgreSQL have no file on disk; ingest_hermes_profiles
+        # discovers both (SQLite files and PostgreSQL schemas), so always run it.
         hermes_profiles = discover_hermes_profiles()
-        if hermes_profiles:
-            logger.info(f"Discovered {len(hermes_profiles)} Hermes profiles")
-            hermes_events = ingest_hermes_profiles(store)
-            total_events += hermes_events
+        hermes_events = ingest_hermes_profiles(store)
+        total_events += hermes_events
+        if hermes_events or hermes_profiles:
             logger.info(f"Ingested {hermes_events} Hermes session events")
         else:
-            logger.warning("No Hermes profiles found in ~/.hermes/")
+            logger.warning("No Hermes profiles found on disk or in PostgreSQL")
 
     # Resolve orchestration edges
     logger.info("Resolving orchestration edges...")
