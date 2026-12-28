@@ -167,8 +167,8 @@ class AnalyticsStore:
 
         conn.commit()
 
-    def write_event(self, event: RawEvent) -> int:
-        """Write a raw event to the store. Returns the row ID.
+    def write_event(self, event: RawEvent) -> Optional[int]:
+        """Write a raw event to the store. Returns the row ID or None if duplicate.
         
         Raises:
             sqlite3.IntegrityError if the event is a duplicate (same source,
@@ -196,12 +196,12 @@ class AnalyticsStore:
             ))
             conn.commit()
             if cursor.rowcount == 0:
-                return -1  # duplicate
+                return None  # duplicate
             last_id = cursor.lastrowid
-            return last_id if last_id is not None else -1
+            return last_id if last_id is not None else None
         except (sqlite3.IntegrityError, *_pg_integrity_errors()):
             # Duplicate event; silently skip
-            return -1
+            return None
 
     def write_orchestration_edge(
         self,
@@ -213,7 +213,7 @@ class AnalyticsStore:
         triggered_agent_or_profile: Optional[str] = None,
         signal_type: str = "unknown",
         payload: Optional[dict[str, Any]] = None,
-    ) -> int:
+    ) -> Optional[int]:
         """Record a detected orchestration signal (agent triggering another agent).
         
         Args:
@@ -227,7 +227,7 @@ class AnalyticsStore:
             payload: Optional extra data (cost, token count, etc.).
         
         Returns:
-            The row ID of the inserted edge, or -1 if it's a duplicate.
+            The row ID of the inserted edge, or None if it's a duplicate.
         """
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -246,7 +246,7 @@ class AnalyticsStore:
             """, (timestamp, trigger_source.value, trigger_profile_or_agent,
                   trigger_session_id, triggered_target))
             if cursor.fetchone():
-                return -1
+                return None
 
         try:
             cursor.execute("""
@@ -268,10 +268,10 @@ class AnalyticsStore:
             ))
             conn.commit()
             if cursor.rowcount == 0:
-                return -1  # duplicate
-            return cursor.lastrowid if cursor.lastrowid is not None else -1
+                return None
+            return cursor.lastrowid if cursor.lastrowid is not None else None
         except (sqlite3.IntegrityError, *_pg_integrity_errors()):
-            return -1
+            return None
 
     def get_raw_events(
         self,
