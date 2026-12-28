@@ -116,6 +116,7 @@ class Config:
         self.profiles = [
             p if isinstance(p, Profile) else Profile(**p) for p in self.profiles
         ]
+        # LLM_TELEMETRY_S190_PG may contain sensitive DB credentials; ensure it's never logged or exposed
 
     def profile(self, name: str) -> Profile | None:
         return next((p for p in self.profiles if p.name == name), None)

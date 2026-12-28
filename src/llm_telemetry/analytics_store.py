@@ -179,6 +179,7 @@ class AnalyticsStore:
         now = datetime.now().timestamp()
 
         try:
+            self._lock.acquire()
             cursor.execute("""
                 INSERT INTO raw_events
                 (source, profile_or_agent, session_id, timestamp, event_type, payload, workspace_id, created_at)
@@ -202,6 +203,8 @@ class AnalyticsStore:
         except (sqlite3.IntegrityError, *_pg_integrity_errors()):
             # Duplicate event; silently skip
             return None
+        finally:
+            self._lock.release()
 
     def write_orchestration_edge(
         self,
@@ -249,6 +252,7 @@ class AnalyticsStore:
                 return None
 
         try:
+            self._lock.acquire()
             cursor.execute("""
                 INSERT INTO orchestration_edges
                 (timestamp, trigger_source, trigger_profile_or_agent, trigger_session_id,
@@ -272,6 +276,8 @@ class AnalyticsStore:
             return cursor.lastrowid if cursor.lastrowid is not None else None
         except (sqlite3.IntegrityError, *_pg_integrity_errors()):
             return None
+        finally:
+            self._lock.release()
 
     def get_raw_events(
         self,
