@@ -287,7 +287,7 @@ def _ingest_one(store: AnalyticsStore, profile_name: str, cursor: Any, rows: lis
             workspace_id=session.workspace_id,
         )
         row_id = store.write_event(event)
-        if row_id > 0:
+        if row_id is not None:
             events_this_profile += 1
             logger.debug(f"Ingested Hermes session {profile_name}/{session.session_id}")
         _detect_hermes_orchestration_signals(session, store, cursor)
