@@ -12,6 +12,7 @@ two features share one mental model).
 All the actual span-building math lives in session_timeline.py (pure,
 independently unit tested); this module owns only the SQL + file I/O.
 """
+import bisect  # S155-MODELUSAGE-N1
 import json
 import os
 from . import hermes_store as _hs
@@ -63,6 +64,26 @@ order by u.last_seen desc limit 1
 """
 
 
+# S155-MODELUSAGE-N1: HERMES_S155=1 -> one usage query per session instead of one per assistant message (default off).
+USAGE_ROWS = """
+select last_seen, model from session_model_usage
+where session_id = ? and last_seen is not null
+order by last_seen
+"""
+
+
+def _s155_on():
+    return os.environ.get("HERMES_S155", "0").strip().lower() in ("1", "true", "on", "yes")
+
+
+def _s155_lookup(usage, ts):
+    """(found, model) == the old LAST_SEEN_MODEL row: greatest last_seen <= ts (SQL: NULL ts matches nothing)."""
+    if ts is None or not usage[0]:
+        return False, None
+    i = bisect.bisect_right(usage[0], ts) - 1
+    return (True, usage[1][i]) if i >= 0 else (False, None)
+
+
 def _annotated_messages(con, session_id):
     """Attach model (assistant rows) and outcome (tool-result rows) to
     each message so session_timeline.build_spans() has what it needs,
@@ -74,11 +95,19 @@ def _annotated_messages(con, session_id):
     run_start = None
     run_end = None
     compaction_runs = []
+    _s155 = None  # S155-MODELUSAGE-N1
+    if _s155_on():
+        _u = con.execute(USAGE_ROWS, (session_id,)).fetchall()
+        _s155 = ([r[0] for r in _u], [r[1] for r in _u])
     for role, ts, tool_name, disp, reason, content, compacted in con.execute(SESSION_MESSAGES, (session_id,)):
         entry = {"role": role, "timestamp": ts}
         if role == "assistant":
-            row = con.execute(LAST_SEEN_MODEL, (session_id, ts)).fetchone()
-            entry["model"] = row[0] if row else last_model
+            if _s155 is not None:  # S155-MODELUSAGE-N1
+                _found, _model = _s155_lookup(_s155, ts)
+                entry["model"] = _model if _found else last_model
+            else:
+                row = con.execute(LAST_SEEN_MODEL, (session_id, ts)).fetchone()
+                entry["model"] = row[0] if row else last_model
             if entry["model"]:
                 last_model = entry["model"]
         elif role == "tool" and tool_name:

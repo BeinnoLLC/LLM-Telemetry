@@ -401,6 +401,42 @@ where tool_name is not null and tool_name != ''
 """
 
 
+# HERMES_S132: per-schema TTL cache for the 30-day TOOL_TOKEN_ROWS scan (Q3), default ON, kill switch HERMES_S132=0.
+def _s132_tool_token_rows(con):
+    def _fetch(c):
+        return [{"tool_name": t, "session_id": sid, "tokens": tok}
+                for t, sid, tok in c.execute(TOOL_TOKEN_ROWS)]
+    if os.environ.get("HERMES_S132", "1").lower() in ("0", "false", "no", "off"):
+        return _fetch(con)
+    schema = getattr(con, "schema", None)
+    if not schema:
+        return _fetch(con)
+    try:
+        ttl = float(os.environ.get("HERMES_S132_TTL", "900"))
+        d = os.path.join(os.path.expanduser("~/.cache/llm-telemetry"), "s117")
+        path = os.path.join(d, "%s.tool_tok.json" % schema)
+        try:
+            if time.time() - os.path.getmtime(path) < ttl:
+                with open(path) as fh:
+                    return json.load(fh)
+        except (OSError, ValueError):
+            pass
+        agg = {}
+        for t, sid, tok in con.execute(TOOL_TOKEN_ROWS):
+            k = (t, sid)
+            agg[k] = agg.get(k, 0) + int(tok or 0)
+        val = [{"tool_name": t, "session_id": sid, "tokens": n} for (t, sid), n in agg.items()]
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        tmp = path + ".tmp%d" % os.getpid()
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(json.dumps(val))
+        os.replace(tmp, path)
+        return val
+    except Exception:
+        return _fetch(con)
+
+
 def _pXX(sorted_vals, pct):
     """Nearest-rank percentile over an already-sorted list. Returns 0 for an
     empty list rather than raising — a tool with zero results this period
@@ -409,6 +445,64 @@ def _pXX(sorted_vals, pct):
         return 0
     idx = min(len(sorted_vals) - 1, int(round(pct / 100.0 * (len(sorted_vals) - 1))))
     return sorted_vals[idx]
+
+
+# HERMES_S117: per-schema TTL cache for the 30/60-day tool_name content scans (default OFF, flag HERMES_S117=1).
+def _s117_cached(con, key, fn):
+    if os.environ.get("HERMES_S117", "1").lower() in ("0", "false", "no", "off"):  # S117b: default ON (cron refresh-dashboard.sh does not inherit the unit env); kill: HERMES_S117=0
+        return fn(con)
+    schema = getattr(con, "schema", None)
+    if not schema:
+        return fn(con)
+    try:
+        ttl = float(os.environ.get("HERMES_S117_TTL", "900"))
+        d = os.path.join(os.path.expanduser("~/.cache/llm-telemetry"), "s117")
+        path = os.path.join(d, "%s.%s.json" % (schema, key))
+        try:
+            if time.time() - os.path.getmtime(path) < ttl:
+                with open(path) as fh:
+                    return json.load(fh)
+        except (OSError, ValueError):
+            pass
+        val = fn(con)
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        tmp = path + ".tmp%d" % os.getpid()
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(json.dumps(val))
+        os.replace(tmp, path)
+        return val
+    except Exception:
+        return fn(con)
+
+
+# S325-LATCACHE: TTL cache for the 7-day latency scan (HERMES_S325=1, default off; HERMES_S325_TTL seconds, default 600).
+def _s325_cached(con, key, fn):
+    if os.environ.get("HERMES_S325", "").strip().lower() not in ("1", "true", "yes", "on"):
+        return fn(con)
+    schema = getattr(con, "schema", None)
+    if not schema:
+        return fn(con)
+    try:
+        ttl = float(os.environ.get("HERMES_S325_TTL", "600"))
+        d = os.path.join(os.path.expanduser("~/.cache/llm-telemetry"), "s117")
+        path = os.path.join(d, "%s.%s.json" % (schema, key))
+        try:
+            if time.time() - os.path.getmtime(path) < ttl:
+                with open(path) as fh:
+                    return json.load(fh)
+        except (OSError, ValueError):
+            pass
+        val = fn(con)
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        tmp = path + ".tmp%d" % os.getpid()
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(json.dumps(val))
+        os.replace(tmp, path)
+        return val
+    except Exception:
+        return fn(con)
 
 
 def build_tool_reliability(con):
@@ -839,15 +933,14 @@ def build():
             resend.sort(key=lambda x: -x["resend_usd"])
             end_reasons = [{"reason": r, "n": n} for r, n in con.execute(END_REASONS)]
             outcomes = build_outcomes(con)
-            tool_rel = build_tool_reliability(con)
-            latency = build_latency(con)
+            tool_rel = _s117_cached(con, "tool_rel", build_tool_reliability)
+            latency = _s325_cached(con, "latency", build_latency)  # S325-LATCACHE
             sessions_by_id = {
                 row[0]: {"title": row[1], "cwd": row[2], "parent_session_id": row[3],
                          "source": row[4], "display_name": row[5]}
                 for row in con.execute(SESSION_IDENTITY)
             }
-            tool_token_rows = [{"tool_name": t, "session_id": sid, "tokens": tok}
-                                for t, sid, tok in con.execute(TOOL_TOKEN_ROWS)]
+            tool_token_rows = _s132_tool_token_rows(con)
             attribution = cost_attribution.build_attribution(rows, sessions_by_id, tool_token_rows)
             sessions_tree = build_sessions_tree(con)
             compression_pressure = [

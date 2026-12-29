@@ -40,6 +40,7 @@ class Cursor:
         self.conn = conn
         self.result = None
         self.lastrowid = None
+        self.rowcount = -1
 
     def execute(self, sql, params=()):
         import psycopg
@@ -53,7 +54,9 @@ class Cursor:
             self.conn.rollback()
             raise
         if inserted:
-            self.lastrowid = self.result.fetchone()["id"]
+            row = self.result.fetchone()  # None when ON CONFLICT DO NOTHING skipped it
+            self.lastrowid = row["id"] if row else None
+            self.rowcount = 1 if row else 0
         return self
 
     def fetchone(self):

@@ -354,8 +354,8 @@ def resolve_orchestration_edges(store: AnalyticsStore, verbose: bool = False) ->
             payload = session_data.get("payload", {})
             
             # Extract tool calls from payload if present
-            tool_calls = payload.get("tool_calls", [])
-            if not tool_calls:
+            tool_calls = payload.get("tool_calls", []) if isinstance(payload, dict) else []
+            if not isinstance(tool_calls, list):  # S170: Hermes rows store a tool-call COUNT, not the calls
                 tool_calls = []
             
             # Detect various Hermes signals

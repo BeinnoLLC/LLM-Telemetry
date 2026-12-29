@@ -33,6 +33,27 @@ def _expand(p: str) -> str:
     return os.path.abspath(os.path.expanduser(os.path.expandvars(p)))
 
 
+def _s190_pg_enabled() -> bool:
+    """S190-TELPG: LLM_TELEMETRY_S190_PG=1 turns on PostgreSQL-backed profile discovery (default off)."""
+    return os.environ.get("LLM_TELEMETRY_S190_PG", "").lower() in ("1", "true", "yes", "on")
+
+
+def _s190_pg_schemas() -> set:
+    try:
+        from . import hermes_store as _hs
+        return _hs.pg_schemas()
+    except Exception:
+        return set()
+
+
+def _s190_has_schema(db: str) -> bool:
+    try:
+        from . import hermes_store as _hs
+        return _hs.schema_for(db) in _s190_pg_schemas()
+    except Exception:
+        return False
+
+
 @dataclass
 class Profile:
     """One agent profile: a display name plus the directory holding its state.
@@ -61,7 +82,10 @@ class Profile:
         return os.path.join(self.home, "logs", "errors.log")
 
     def exists(self) -> bool:
-        return os.path.exists(self.db)
+        if os.path.exists(self.db):
+            return True
+        # S190-TELPG: the state.db was archived but the profile's PostgreSQL schema is live
+        return _s190_pg_enabled() and _s190_has_schema(self.db)
 
 
 @dataclass
@@ -133,14 +157,19 @@ def autodiscover_profiles(agent_home: str = "~/.hermes") -> list[Profile]:
     """
     home = _expand(agent_home)
     found: list[Profile] = []
-    has_root_db = os.path.exists(os.path.join(home, "state.db"))
+    s190 = _s190_pg_enabled()  # S190-TELPG
+    has_root_db = os.path.exists(os.path.join(home, "state.db")) or (
+        s190 and _s190_has_schema(os.path.join(home, "state.db")))
     if has_root_db:
         found.append(Profile(name="default", home=home))
     pdir = os.path.join(home, "profiles")
     if os.path.isdir(pdir):
         for entry in sorted(os.listdir(pdir)):
             sub = os.path.join(pdir, entry)
-            if os.path.exists(os.path.join(sub, "state.db")):
+            if s190 and (entry.startswith(".") or not os.path.isdir(sub)):
+                continue  # S190-TELPG: .deleted/ and stray files are not profiles
+            if os.path.exists(os.path.join(sub, "state.db")) or (
+                    s190 and _s190_has_schema(os.path.join(sub, "state.db"))):
                 # profiles/default/ is a stale stub when the root home
                 # already holds the real state.db — the root IS the
                 # default profile. Shadowing it with an empty DB makes
