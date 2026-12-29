@@ -39,7 +39,9 @@ test.describe("check_responsive_grid.js", () => {
   test("no inline `1fr 1fr` grid remains in the built HTML", async ({ page }) => {
     for (const p of ["/", ...PAGES]) {
       await page.goto(p);
-      expect(/grid-template-columns:\s*1fr 1fr/.test(await page.content()), p).toBe(false);
+      // The vendored QA widget (@beinno/qa-widget) injects its own .bqa-* CSS.
+      const html = (await page.content()).replace(/\.bqa-[\w-]+\{[^}]*\}/g, "");
+      expect(/grid-template-columns:\s*1fr 1fr/.test(html), p).toBe(false);
     }
   });
 

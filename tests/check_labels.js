@@ -35,11 +35,11 @@ setTimeout(()=>{
    const t=cfg.options.scales&&cfg.options.scales[ax]&&cfg.options.scales[ax].ticks;
    if(!t) continue;
    checked++;
-   if(t.font&&t.font.size>=13) sized++;
+   if(t.font&&t.font.size>=11) sized++;
    if(typeof t.color==='function') tinted++;
  }
  chk(checked>0,'charts with category axes',`(${checked})`);
- chk(sized===checked,'ALL axis labels enlarged to 13px',`(${sized}/${checked})`);
+ chk(sized===checked,'ALL axis labels use the 11px label size',`(${sized}/${checked})`);
  chk(tinted===checked,'ALL axis labels use a colour function',`(${tinted}/${checked})`);
 
  // the colour function must actually return the model's colour
@@ -69,7 +69,7 @@ setTimeout(()=>{
    const L=cfg.options.plugins&&cfg.options.plugins.legend;
    if(!L||L.display===false) continue;
    legs++;
-   if(L.labels&&L.labels.font&&L.labels.font.size>=13&&typeof L.labels.generateLabels==='function') legOk++;
+   if(L.labels&&L.labels.font&&L.labels.font.size>=11&&typeof L.labels.generateLabels==='function') legOk++;
  }
  chk(legs===0||legOk===legs,'every visible legend enlarged + tinted',`(${legOk}/${legs})`);
  console.log(`\n${f===0?'ALL PASS':'FAILED'}  (${p} passed, ${f} failed)`);

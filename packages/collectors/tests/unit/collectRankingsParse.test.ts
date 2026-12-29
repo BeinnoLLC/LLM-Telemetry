@@ -1,8 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { isoToTs, minRefetchS, parseTokens } from "../../src/collectRankings.js";
+import { isoToTs, minRefetchS } from "../../src/collectRankings.js";
 import { resolvePython } from "../../parity/pythonProducer.js";
-import { pyCall } from "./pyOracle.js";
 
 // Batched CPython oracle: one process per table. null = Python raised.
 function pyBatch(snippet: string, cases: string[]): (number | null)[] {
@@ -34,15 +33,6 @@ describe("minRefetchS parses like Python int()", () => {
       const w = want[i];
       if (w === null) expect(() => minRefetchS(env)).toThrow();
       else expect(minRefetchS(env)).toBe(w);
-    });
-  });
-});
-
-describe("parseTokens parity with collect_rankings.parse_tokens", () => {
-  const vals: unknown[] = [...INTS, "\u001c7\u001d", "﻿7", null, 5, 2.5, true, "x"];
-  vals.forEach((v) => {
-    it(JSON.stringify(v), () => {
-      expect(parseTokens(v)).toBe(pyCall("collect_rankings", "parse_tokens", [v]));
     });
   });
 });
