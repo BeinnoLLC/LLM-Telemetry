@@ -72,15 +72,6 @@ function pyTypeName(v: unknown): string {
   return typeof v;
 }
 
-/** Python iteration over a truthy `payload.get("tool_calls", [])`: lists and
- * strings yield items, dicts yield keys; anything else raises TypeError. */
-function pyIterate(v: unknown): unknown[] {
-  if (Array.isArray(v)) return v;
-  if (typeof v === "string") return Array.from(v);
-  if (v !== null && typeof v === "object") return Object.keys(v as object);
-  throw new TypeError(`'${pyTypeName(v)}' object is not iterable`);
-}
-
 /** Python's `tool_call.get(...)` raises AttributeError on a non-dict item. */
 function toolCallRow(v: unknown): Row {
   if (v === null || typeof v !== "object" || Array.isArray(v)) {
@@ -344,18 +335,17 @@ export function resolveOrchestrationEdges(
       const sessionId = event.session_id;
       let group = hermesBySession.get(sessionId);
       if (group === undefined) {
-        group = { profile: event.profile_or_agent, timestamp: event.timestamp, payload: {} };
+        group = { profile: event.profile_or_agent, timestamp: event.timestamp, payload: asRow(event.payload) };
         hermesBySession.set(sessionId, group);
       }
-      group.payload = asRow(event.payload);
+      // Python keeps the FIRST event's payload per session ("payload" is set only on creation).
     }
     for (const [sessionId, group] of hermesBySession) {
       const payload = group.payload;
+      // S170 (Python): Hermes rows store a tool-call COUNT, not the calls, so
+      // any non-list value is treated as no calls.
       const rawCalls = payload["tool_calls"];
-      // `if not tool_calls: tool_calls = []` in Python, then the detector
-      // iterates whatever is left; a non-iterable value raises and is logged
-      // as a warning by resolve_orchestration_edges (as in Python).
-      const toolCalls: unknown[] = pyTruthy(rawCalls) ? pyIterate(rawCalls) : [];
+      const toolCalls: unknown[] = Array.isArray(rawCalls) ? rawCalls : [];
       const hermesSignals = [
         ...detectHermesPiHandoffs(toolCalls, group.profile, sessionId, group.timestamp),
         ...detectHermesSubagentSpawns(toolCalls, group.profile, sessionId, group.timestamp),
@@ -547,20 +537,20 @@ export function main(argv: string[] = [], io: IngestAllIo = stdIo): number {
   }
 
   if (!args.piOnly) {
+    // S170 (Python): always ingest; discovery is only used for the summary below.
     hermesProfiles = discoverHermesProfiles();
-    if (hermesProfiles.length > 0) {
-      say("INFO", NAME, `Discovered ${hermesProfiles.length} Hermes profiles`);
-      const hermesEvents = ingestHermesProfiles(store, {
-        debug: args.verbose
-          ? (message: string) => say("DEBUG", "llm_telemetry.collect_hermes_profiles", message)
-          : undefined,
-        info: (message: string) => say("INFO", "llm_telemetry.collect_hermes_profiles", message),
-        warning: (message: string) => say("WARNING", "llm_telemetry.collect_hermes_profiles", message),
-      });
-      totalEvents += hermesEvents;
+    const hermesEvents = ingestHermesProfiles(store, {
+      debug: args.verbose
+        ? (message: string) => say("DEBUG", "llm_telemetry.collect_hermes_profiles", message)
+        : undefined,
+      info: (message: string) => say("INFO", "llm_telemetry.collect_hermes_profiles", message),
+      warning: (message: string) => say("WARNING", "llm_telemetry.collect_hermes_profiles", message),
+    });
+    totalEvents += hermesEvents;
+    if (hermesEvents > 0 || hermesProfiles.length > 0) {
       say("INFO", NAME, `Ingested ${hermesEvents} Hermes session events`);
     } else {
-      say("WARNING", NAME, "No Hermes profiles found in ~/.hermes/");
+      say("WARNING", NAME, "No Hermes profiles found on disk or in PostgreSQL");
     }
   }
 

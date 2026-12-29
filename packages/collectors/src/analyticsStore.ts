@@ -147,10 +147,14 @@ const CREATE_IDX_EDGE_TRIGGER = `
             ON orchestration_edges (trigger_source, trigger_profile_or_agent)
         `;
 
+// Python (analytics_store.py) uses ON CONFLICT DO NOTHING on both backends. On
+// SQLite AUTOINCREMENT still consumes an id for a skipped row, so the port must
+// use the same statement to keep raw_events/orchestration_edges ids identical.
 const INSERT_EVENT = `
                 INSERT INTO raw_events
                 (source, profile_or_agent, session_id, timestamp, event_type, payload, workspace_id, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
             `;
 
 const INSERT_EDGE = `
@@ -158,6 +162,17 @@ const INSERT_EDGE = `
                 (timestamp, trigger_source, trigger_profile_or_agent, trigger_session_id,
                  triggered_target, triggered_agent_or_profile, signal_type, payload, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING
+            `;
+
+/** S519 (flag LLM_TELEMETRY_S519_EDGE_DEDUP=1, default off): skip a NULL-target
+ * edge already stored, since UNIQUE treats NULLs as distinct. */
+const SELECT_NULL_EDGE = `
+                SELECT 1 FROM orchestration_edges
+                WHERE timestamp = ? AND trigger_source = ? AND trigger_profile_or_agent = ?
+                  AND trigger_session_id = ? AND triggered_target = ?
+                  AND triggered_agent_or_profile IS NULL
+                LIMIT 1
             `;
 
 /** `Path(db_path).expanduser()` — only `~` and `~/…` (the Python docstring's
@@ -258,6 +273,7 @@ export class AnalyticsStore {
         event.workspace_id ?? null,
         now,
       );
+      if (r.changes === 0) return -1; // duplicate (ON CONFLICT DO NOTHING)
       return rowId(r);
     } catch (err) {
       if (isConstraintError(err)) return -1;
@@ -279,6 +295,12 @@ export class AnalyticsStore {
     payload: Record<string, unknown> | null = null,
   ): number {
     const now = nowSeconds();
+    if (triggeredAgentOrProfile === null && process.env["LLM_TELEMETRY_S519_EDGE_DEDUP"] === "1") {
+      const seen = this.connection().prepare(SELECT_NULL_EDGE).get(
+        timestamp, triggerSource, triggerProfileOrAgent, triggerSessionId, triggeredTarget,
+      );
+      if (seen !== undefined) return -1;
+    }
     try {
       const r = this.connection().prepare(INSERT_EDGE).run(
         timestamp,
@@ -291,6 +313,7 @@ export class AnalyticsStore {
         pyDumps(payload ?? {}),
         now,
       );
+      if (r.changes === 0) return -1; // duplicate (ON CONFLICT DO NOTHING)
       return rowId(r);
     } catch (err) {
       if (isConstraintError(err)) return -1;
