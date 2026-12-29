@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { inputsConfig } from "../../parity/cases.js";
 import { resolvePython } from "../../parity/pythonProducer.js";
 import {
-  collectProbe, collectProbeAsync, discover, probe, ProbeError, shortLabel,
+  collectProbe, collectProbeAsync, discover, fleetQueue, probe, ProbeError, shortLabel,
   type CapsCache, type HostEnv, type Transport,
 } from "../../src/collectProbe.js";
 import { makeTmpDir } from "./helpers.js";
@@ -130,5 +130,34 @@ describe("grouping", () => {
       transport: { get: async (u) => transport.get(u), caps: async (bs, m) => transport.caps(bs, m) },
     });
     expect(b).toEqual(a);
+  });
+});
+
+describe("fleet queue", () => {
+  const drain = (answer: () => string, previousPath?: string) => {
+    const gen = fleetQueue(1000, previousPath);
+    let step = gen.next();
+    while (!step.done) {
+      try {
+        step = gen.next({ body: answer(), ms: 1 });
+      } catch (e) {
+        step = gen.throw(e);
+      }
+    }
+    return step.value;
+  };
+  it("maps the hub /status into per-host queue rows", () => {
+    const out = drain(() => JSON.stringify({
+      queue: { by_host: { "http://a": { depth: 2, oldest_wait_s: 5 } } },
+      hosts: [{ url: "http://a", name: "gpu-a", state: "up", inflight: 1, slots: 4 }],
+      hosts_up: 1,
+    }));
+    expect(out).toMatchObject({
+      ok: true, fetched_ts: 1000, depth: 2, hosts_total: 1, hosts_up: 1,
+      hosts: [{ name: "gpu-a", queued: 2, inflight: 1, slots: 4, oldest_wait_s: 5, secondary: false }],
+    });
+  });
+  it("is ok:false with no hub and no previous snapshot", () => {
+    expect(drain(() => { throw new ProbeError("timed out"); })).toEqual({ ok: false, err: "<urlopen error timed out>", hosts: [] });
   });
 });

@@ -189,7 +189,7 @@ describe("build_costs port parity", () => {
     expect([override.source, override.rate_origin]).toEqual(["vendor", "override"]);
 
     const builtin = row(got, "minimax-m3");
-    expect([builtin.in_1m, builtin.out_1m, builtin.cache_1m]).toEqual([0.6, 2.4, 0.12]);
+    expect([builtin.in_1m, builtin.out_1m, builtin.cache_1m]).toEqual([0.3, 1.2, 0.06]);
     expect([builtin.source, builtin.rate_origin, builtin.used]).toEqual(["vendor", "builtin", false]);
 
     const local = row(got, "qwen3-coder:30b");

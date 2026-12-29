@@ -688,7 +688,7 @@ const BW_ROWS = [
 {
   eq(D.ALERT_ICON, { critical: '&#9888;', warning: '&#9679;', info: '&#8505;' },
     'ALERT_ICON: three severities, decorative entities');
-  eq(D.ALERT_COLOR, { critical: '#c66a6a', warning: '#c2a15c', info: 'var(--accent)' },
+  eq(D.ALERT_COLOR, { critical: '#f43f5e', warning: '#c2a15c', info: 'var(--accent)' },
     'ALERT_COLOR: red / amber / theme accent (calmed)');
 
   const e = dom('alertscard', 'alertscount', 'alertslist');
@@ -707,7 +707,7 @@ const BW_ROWS = [
   eq(e.alertscard.hidden, false, 'renderAlerts: alerts show the card');
   eq(e.alertscount.textContent, '2 items need attention', 'renderAlerts: count line');
   eq(count(e.alertslist.innerHTML, 'class="flex items-start gap-2'), 2, 'renderAlerts: one block per alert');
-  has(e.alertslist.innerHTML, 'style="color:#c66a6a;flex:none" title="critical">&#9888;</span>',
+  has(e.alertslist.innerHTML, 'style="color:#f43f5e;flex:none" title="critical">&#9888;</span>',
     'renderAlerts: critical colour and glyph');
   has(e.alertslist.innerHTML, 'title="tmp "x"">Disk &lt;full&gt;</span>',
     'renderAlerts: message escaped, why kept in the title attribute (esc does not touch quotes)');
@@ -1048,7 +1048,7 @@ const liveClick = clickHandlers[clickHandlers.length - 1];
   eq(sets[2].label, 'queue depth (now)', 'renderConcurrency: queue is a reference series');
   eq(sets[2].data, [2, 2], 'renderConcurrency: queue depth is the current total, negative clamped to 0');
   eq(sets[2].type, 'line', 'renderConcurrency: drawn as a line');
-  eq(sets[2].borderColor, '#c66a6a', 'renderConcurrency: dashed red reference (calmed)');
+  eq(sets[2].borderColor, '#f43f5e', 'renderConcurrency: dashed red reference (calmed)');
   eq(sets[2].borderDash, [4, 3], 'renderConcurrency: dash pattern');
   eq(sets[2].fill, false, 'renderConcurrency: no fill under the reference line');
   eq(sets[2].pointRadius, 0, 'renderConcurrency: no points');

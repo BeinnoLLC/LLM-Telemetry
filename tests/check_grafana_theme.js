@@ -1,4 +1,4 @@
-// Grafana restyle G1: dark is the default theme, the accent is Grafana blue (not
+// Grafana restyle G1: dark is the default theme, the accent is lime (not
 // the old emerald), panels are 4px with 8px gutters, and the queue train shows
 // every running car at once. Loads the BUILT page (examples/reports/dashboard.html).
 const fs = require('fs');
@@ -60,9 +60,9 @@ setTimeout(() => {
   const darkBlock = html.slice(html.indexOf('[data-theme="dark"]{'));
   const darkAcc = tok(darkBlock, 'accent'), lightAcc = tok(html.slice(html.indexOf(':root,\n[data-theme="light"]{')), 'accent');
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const isBlue = h => /^#[0-9a-f]{6}$/i.test(h || '') && (([r, g, b]) => b > r + 40 && b > g)(hex(h));
-  chk(isBlue(darkAcc), 'dark --accent is blue', darkAcc);
-  chk(isBlue(lightAcc), 'light --accent is blue', lightAcc);
+  const isLime = h => /^#[0-9a-f]{6}$/i.test(h || '') && (([r, g, b]) => g > r && g > b + 40)(hex(h));
+  chk(isLime(darkAcc), 'dark --accent is lime', darkAcc);
+  chk(isLime(lightAcc), 'light --accent is lime', lightAcc);
   chk(!/#(3f8358|5aa276)/i.test(html.slice(html.indexOf('[data-theme="dark"]{'), html.indexOf('[data-theme="dark"]{') + 1200)) && lightAcc !== '#3f8358',
       'the emerald accent values are gone from the theme blocks');
 
@@ -71,7 +71,7 @@ setTimeout(() => {
   chk(/border-radius:var\(--radius-ctl\)/.test(card), 'panel (.card) radius is the --radius-ctl token (LST-278)', card);
   const w = light.window;
   const doc = w.document, el = doc.createElement('div'); el.className = 'card'; doc.body.appendChild(el);
-  chk(/^(10px|var\(--radius-ctl\))$/.test(w.getComputedStyle(el).borderRadius), 'computed .card border-radius is 10px (--radius-ctl, LST-278)', w.getComputedStyle(el).borderRadius);
+  chk(/^(8px|var\(--radius-ctl\))$/.test(w.getComputedStyle(el).borderRadius), 'computed .card border-radius is 8px (--radius-ctl)', w.getComputedStyle(el).borderRadius);
   chk(/:root\{[^}]*--gap:8px/.test(html), 'grid gap token --gap is 8px');
   chk(/\.page\{[^}]*gap:var\(--gap\)/.test(html), 'the page grid uses --gap');
   chk(/\.statgrid\{display:grid;grid-template-columns:repeat\(12,minmax\(0,1fr\)\);gap:8px/.test(html), 'KPI grids use an 8px gap');
@@ -90,7 +90,7 @@ setTimeout(() => {
   chk(moved.length === 0, 'no translate/animation/fade keeps any of the 8 cars off-screen', moved.length);
   chk(!/@keyframes qt-run\b/.test(html),
       'no CSS animation or transform moves the consist');
-  chk(/\.qt-cars\{[^}]*overflow:hidden/.test(html) && !/\.qt-cars\{[^}]*overflow-y:(auto|scroll)/.test(html), 'the jar never scrolls (balls shrink, then "+N")');
+  chk(/\.qt-cars\{[^}]*flex-wrap:wrap/.test(html) && !/\.qt-cars\{[^}]*overflow(-y)?:(auto|scroll)/.test(html), 'the jar never scrolls (balls wrap in flow)');
 
   console.log(`\ncheck_grafana_theme.js  ${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

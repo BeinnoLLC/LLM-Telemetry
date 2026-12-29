@@ -59,14 +59,14 @@ export class ProbeError extends Error {
   }
 }
 
-export type ProbeRequest = { op: "get"; url: string } | { op: "caps"; base: string; model: string };
+export type ProbeRequest = { op: "get"; url: string; timeoutS?: number } | { op: "caps"; base: string; model: string };
 export interface HttpResult { body: string; ms: number }
 export interface Transport {
-  get(url: string): HttpResult;
+  get(url: string, timeoutS?: number): HttpResult;
   caps(base: string, model: string): string[];
 }
 export interface AsyncTransport {
-  get(url: string): Promise<HttpResult>;
+  get(url: string, timeoutS?: number): Promise<HttpResult>;
   caps(base: string, model: string): Promise<string[]>;
 }
 /** Everything about THIS machine, injectable. */
@@ -174,8 +174,8 @@ function* capsFor(base: string, model: string, cache: CapsCache, nowS: number): 
 }
 
 /** `jget`: GET + json.loads, via the transport. */
-function* jget(url: string): Gen<[Obj, number]> {
-  const r = (yield { op: "get", url }) as HttpResult;
+function* jget(url: string, timeoutS?: number): Gen<[Obj, number]> {
+  const r = (yield { op: "get", url, timeoutS }) as HttpResult;
   return [JSON.parse(r.body) as Obj, r.ms];
 }
 
@@ -391,6 +391,63 @@ export function inflight(cfg: Config): Record<string, number> {
   return out;
 }
 
+export const FLEET_STATUS_URL = "http://127.0.0.1:11434/status";
+
+/** Port of `fleet_queue()`: the fleet hub's own admission queue (/status).
+ * Retries once with a longer timeout, then reuses the previous artifact's
+ * snapshot for up to 120s; `ok: false` when there is nothing to reuse. */
+export function* fleetQueue(nowS: number, previousPath?: string): Gen<Obj> {
+  const url = process.env["LLM_TELEMETRY_FLEET_STATUS_URL"] ?? FLEET_STATUS_URL;
+  let st: Obj | null = null;
+  let err: string | null = null;
+  for (const timeoutS of [4, 8]) {
+    try {
+      [st] = yield* jget(url, timeoutS);
+      break;
+    } catch (ex) {
+      err = exText(ex, 80);
+    }
+  }
+  if (st === null) {
+    try {
+      if (previousPath) {
+        const prev = JSON.parse(fs.readFileSync(previousPath, "utf8")) as Obj;
+        const pf = (prev["fleet"] ?? {}) as Obj;
+        const age = Math.trunc(nowS) - Math.trunc(Number(pf["fetched_ts"] || prev["ts"] || 0));
+        if (truthy(pf["ok"]) && age <= 120) return { ...pf, stale_s: age, err };
+      }
+    } catch { /* no usable previous snapshot */ }
+    return { ok: false, err, hosts: [] };
+  }
+  const q = (st["queue"] || {}) as Obj;
+  const byHost = (q["by_host"] || {}) as Record<string, Obj>;
+  const hosts = ((st["hosts"] || []) as Obj[]).map((h) => {
+    const u = (h["url"] || "") as string;
+    const bq = (byHost[u] || {}) as Obj;
+    return {
+      name: h["name"] || u,
+      url: u,
+      state: h["state"] ?? null,
+      queued: Math.trunc(Number(h["queued"] || bq["depth"] || 0)),
+      inflight: Math.trunc(Number(h["inflight"] || 0)),
+      slots: h["slots"] ?? null,
+      oldest_wait_s: bq["oldest_wait_s"] ?? null,
+      by_priority: bq["by_priority"] || {},
+      secondary: truthy(h["secondary"]),
+    };
+  });
+  return {
+    ok: true,
+    fetched_ts: Math.trunc(nowS),
+    source: url,
+    depth: Math.trunc(Number(q["depth"] || hosts.reduce((a, h) => a + h.queued, 0))),
+    hosts_total: "hosts_total" in st ? st["hosts_total"] : hosts.length,
+    hosts_up: st["hosts_up"] ?? null,
+    clients_waiting: q["clients_waiting"] || [],
+    hosts,
+  };
+}
+
 /** The real `hostname -I`-based environment. */
 export const realHostEnv: HostEnv = {
   localIps: () => {
@@ -445,11 +502,11 @@ const execFileP = promisify(execFile);
 /** The real network transport: fetch for /api/*, curl+jq for capabilities (the
  * /api/show body embeds raw newlines, which strict JSON parsers reject). */
 export const realTransport: AsyncTransport = {
-  async get(url) {
+  async get(url, timeoutS = TIMEOUT_S) {
     const t0 = performance.now();
     let res: Response;
     try {
-      res = await fetch(url, { headers: { "User-Agent": "hermes-dash" }, signal: AbortSignal.timeout(TIMEOUT_S * 1000) });
+      res = await fetch(url, { headers: { "User-Agent": "hermes-dash" }, signal: AbortSignal.timeout(timeoutS * 1000) });
     } catch (e) {
       const c = (e as { cause?: { code?: string; message?: string } }).cause;
       const timedOut = (e as Error).name === "TimeoutError";
@@ -475,10 +532,12 @@ export interface CollectProbeOptions {
   env?: HostEnv;
   cache?: CapsCache;
   now?: Date;
+  /** Last written ollama-data.json, for the fleet snapshot fallback. */
+  previousPath?: string;
 }
 
 function assemble(
-  cfg: Config, env: HostEnv, eps: Endpoint[], nowS: number,
+  cfg: Config, env: HostEnv, eps: Endpoint[], nowS: number, fleet: Obj,
 ): Obj {
   const hosts = collapseLoopbackTwins(group(eps, env), env);
   const work = localWork(cfg);
@@ -505,7 +564,7 @@ function assemble(
     h["is_self"] = isLocal;
     if (isLocal && Object.keys(load).length) h["load"] = load;
   }
-  return stamp({ ts: Math.trunc(nowS), hosts, endpoints: eps.length, physical: hosts.length });
+  return stamp({ ts: Math.trunc(nowS), hosts, endpoints: eps.length, physical: hosts.length, fleet });
 }
 
 /** Synchronous collect with an injected transport (parity harness, tests). */
@@ -513,9 +572,9 @@ export function collectProbe(opts: CollectProbeOptions & { transport: Transport;
   const cfg = opts.cfg ?? getConfig();
   const nowS = (opts.now ?? new Date()).getTime() / 1000;
   const cache = opts.cache ?? {};
-  const answer = (r: ProbeRequest): unknown => (r.op === "get" ? opts.transport.get(r.url) : opts.transport.caps(r.base, r.model));
+  const answer = (r: ProbeRequest): unknown => (r.op === "get" ? opts.transport.get(r.url, r.timeoutS) : opts.transport.caps(r.base, r.model));
   const eps = discover(cfg, opts.env).map((b) => drive(probe(b, cache, nowS), answer));
-  return assemble(cfg, opts.env, eps, nowS);
+  return assemble(cfg, opts.env, eps, nowS, drive(fleetQueue(nowS, opts.previousPath), answer));
 }
 
 /** Collect against the real network (probes run concurrently across hosts). */
@@ -527,8 +586,8 @@ export async function collectProbeAsync(
   const nowS = (opts.now ?? new Date()).getTime() / 1000;
   const cache = opts.cache ?? {};
   const t = opts.transport ?? realTransport;
-  const answer = (r: ProbeRequest): Promise<unknown> => (r.op === "get" ? t.get(r.url) : t.caps(r.base, r.model));
+  const answer = (r: ProbeRequest): Promise<unknown> => (r.op === "get" ? t.get(r.url, r.timeoutS) : t.caps(r.base, r.model));
   const eps: Endpoint[] = [];
   for (const b of discover(cfg, env)) eps.push(await driveAsync(probe(b, cache, nowS), answer));
-  return assemble(cfg, env, eps, nowS);
+  return assemble(cfg, env, eps, nowS, await driveAsync(fleetQueue(nowS, opts.previousPath), answer));
 }
