@@ -122,7 +122,7 @@ const RULES: Rule[] = [
     message: (v: A) => `${v[0] as number} unpriced cloud model${plural(v[0] as number)} counted as $0: ${v[1] as string}`,
   },
   {
-    name: "delegation_failure_rate", severity: "critical", target_view: "Health",
+    name: "delegation_failure_rate", severity: "critical", target_view: "Detail",
     why: "25% is roughly the point where a delegation run stops being a normal tail and starts wasting real wall-clock time.",
     predicate: delegationFailure, threshold: 25.0, value: (v: A) => v[0],
     message: (v: A) => `Delegation failure rate ${fl(v[0] as number)}% over the last 7 days (${v[1] as number}/${v[2] as number} children)`,
@@ -146,7 +146,7 @@ const RULES: Rule[] = [
     message: (v: A) => `${v[0] as number} session${plural(v[0] as number)} running over 3h, longest: ${String(v[1])} (${fl(v[2] as number)}h)`,
   },
   {
-    name: "tool_failure_high", severity: "warning", target_view: "Health",
+    name: "tool_failure_high", severity: "warning", target_view: "Detail",
     why: "20% failure over at least 5 calls is a real, measured problem, not noise from one bad call.",
     predicate: toolFailureHigh, threshold: 20.0, value: (v: A) => v[2],
     message: (v: A) => `${v[0] as number} tool${plural(v[0] as number)} with a measured failure rate above 20%, worst: ${String(v[1])} (${fl(v[2] as number)}% over ${String(v[3])} calls)`,

@@ -87,7 +87,8 @@ export function pythonDom(page: Page): Promise<HomeDom> {
         queued: t(q("#qt-n-queued")),
         running: t(q("#qt-n-running")),
         done: t(q("#qt-n-done")),
-        qsub: t(q("#qsub")),
+        // The slimmed Python page appends the fleet host count; Next does not.
+        qsub: t(q("#qsub")).replace(/ · \d+ hosts?$/, ""),
       },
     };
   }, [...KEYS]);
@@ -147,10 +148,15 @@ export function nextDom(page: Page): Promise<HomeDom> {
         };
       })
       .sort((a, b) => a.key.localeCompare(b.key));
+    // Cards for pages the slim-down removed from the Python oracle (#/router,
+    // #/quota, #/sessions, #/health) have nothing to be compared against.
+    const removed = ["/router", "/quota", "/sessions", "/health"];
     return {
       livekpis,
       kpis: [...document.querySelectorAll("#kpis .stat-value")].map(t),
-      homecards: [...document.querySelectorAll("#homecards .hc-stat")].map(t),
+      homecards: [...document.querySelectorAll("#homecards .homecard")]
+        .filter((card) => !removed.includes(card.getAttribute("href") ?? ""))
+        .map((card) => t(card.querySelector(".hc-stat"))),
       series,
       live,
       queue: {

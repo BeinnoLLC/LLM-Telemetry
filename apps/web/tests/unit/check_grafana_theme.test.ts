@@ -1,5 +1,5 @@
 // Legacy port: tests/check_grafana_theme.js (T-26 Run H, LLMTELEMET-297).
-// Grafana restyle G1: dark default, blue accent, --radius-ctl panels, 8px gutters,
+// Grafana restyle G1: dark default, lime accent, --radius-ctl panels, 8px gutters,
 // queue train shows every running car. Next imports the shared token sheet via
 // apps/web/styles/tokens.css (forwarding stub) from app/globals.css, so the token
 // assertions run against the real forwarded sheet. Legacy assertions: 17.
@@ -16,8 +16,8 @@ const target = /@import\s+"([^"]+)"/.exec(fwd)?.[1] ?? "";
 const tokens = readFileSync(join(web, "styles", target), "utf8");
 const tok = (block: string, name: string) => (new RegExp("--" + name + ":\\s*([^;}]+)").exec(block) || [])[1];
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const isBlue = (h?: string) =>
-  /^#[0-9a-f]{6}$/i.test(h || "") && (([r, g, b]) => b > r + 40 && b > g)(hex(h!));
+const isLime = (h?: string) =>
+  /^#[0-9a-f]{6}$/i.test(h || "") && (([r, g, b]) => g > r && g > b + 40)(hex(h!));
 
 describe("check_grafana_theme.js — tokens forwarding", () => {
   it("globals.css imports the forwarding tokens sheet, which forwards to the shared tokens.css", () => {
@@ -26,8 +26,8 @@ describe("check_grafana_theme.js — tokens forwarding", () => {
   });
   const dark = tokens.slice(tokens.indexOf('[data-theme="dark"]{'));
   const light = tokens.slice(tokens.indexOf(':root,\n[data-theme="light"]{'));
-  it("dark --accent is blue", () => expect(isBlue(tok(dark, "accent"))).toBe(true));
-  it("light --accent is blue", () => expect(isBlue(tok(light, "accent"))).toBe(true));
+  it("dark --accent is lime", () => expect(isLime(tok(dark, "accent"))).toBe(true));
+  it("light --accent is lime", () => expect(isLime(tok(light, "accent"))).toBe(true));
   it("the emerald accent values are gone from the theme blocks", () => {
     const i = tokens.indexOf('[data-theme="dark"]{');
     expect(/#(3f8358|5aa276)/i.test(tokens.slice(i, i + 1200))).toBe(false);
@@ -35,7 +35,7 @@ describe("check_grafana_theme.js — tokens forwarding", () => {
   });
   it("panel (.card) radius is the --radius-ctl token (LST-278)", () =>
     expect(/\.card\{[^}]*border-radius:var\(--radius-ctl\)/.test(read("styles/detail-view.css"))).toBe(true));
-  it("--radius-ctl resolves to 10px (LST-278)", () => expect(tok(tokens, "radius-ctl")).toBe("10px"));
+  it("--radius-ctl resolves to 8px", () => expect(tok(tokens, "radius-ctl")).toBe("8px"));
 
   // skip-reason: Next has no theme toggle or pre-paint data-theme script yet (layout.tsx sets none); tests/check_grafana_theme.js
   it.skip("(a) dark default: no saved theme -> dark, saved dark/light honoured, pre-paint script, toggle flips (5 assertions)", () => {});

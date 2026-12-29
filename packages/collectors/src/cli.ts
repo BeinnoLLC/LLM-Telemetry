@@ -240,7 +240,7 @@ export const COMMANDS: Record<string, Command> = {
       try {
         cache = JSON.parse(fs.readFileSync(capsPath, "utf8")) as CapsCache;
       } catch { /* no cache yet */ }
-      const payload = await collectProbeAsync({ cfg: c, cache });
+      const payload = await collectProbeAsync({ cfg: c, cache, previousPath: path.join(nodeReports, "ollama-data.json") });
       const res = writeArtifact("ollama-data.json", payload, { tag: "ollama", cfg: c });
       try {
         fs.writeFileSync(capsPath, JSON.stringify(cache), "utf8");
