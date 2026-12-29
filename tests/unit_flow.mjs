@@ -193,7 +193,7 @@ const lblOf = c => c._qt.label;
   eq(cars(qb).map(c => c.dataset.key), ['q:gpu-a:0', 'q:gpu-a:1', 'q:gpu-a:2'], 'depot: one car per waiting slot, keyed by host and index');
   eq(cars(qb).map(lblOf), ['gpu-a', 'gpu-a', 'gpu-a'], 'depot: car label is the host');
     eq(h.ids.get('qt-n-queued').textContent, '3', 'depot: count shows the real depth');
-  eq(h.ids.get('qsub').textContent, 'backed up on gpu-a', 'depot: subtitle names the busy host');
+  eq(h.ids.get('qsub').textContent, 'backed up on gpu-a · 2 hosts', 'depot: subtitle names the busy host');
   ok(h.ids.get('qtrain').classList.contains('backed'), 'depot: the train is flagged backed up');
   eq(D.carTip(cars(qb)[1]._qt), '<div class="ft-h">Waiting on gpu-a</div><div class="ft-r"><span>position</span><b>2 of 3</b></div><div class="ft-r"><span>state</span><b>queued at the Ollama host</b></div>',
     'depot: hover card gives host and position');
@@ -231,7 +231,7 @@ const lblOf = c => c._qt.label;
   ok(h.ids.get('qtrain').classList.contains('clear'), 'nothing waiting or running -> clear');
   h.DATA.ollama.hosts = [{ label: 'a', queue: 1 }, { label: 'b', queue: 2 }];
   D.renderQueue();
-  eq(h.ids.get('qsub').textContent, 'backed up on a, b', 'subtitle: every busy host is named');
+  eq(h.ids.get('qsub').textContent, 'backed up on a, b · 2 hosts', 'subtitle: every busy host is named');
 }
 
 // ═══ the line (running) and the yard (done) ═════════════════════════════════

@@ -260,7 +260,7 @@ select u.session_id, coalesce(nullif(s.title,''), '') title, u.model,
        sum(u.cache_read_tokens), max(u.last_seen)
 from session_model_usage u join sessions s on s.id = u.session_id
 where u.last_seen > strftime('%s','now') - 2592000
-group by u.session_id, u.model
+group by u.session_id, s.title, u.model
 having sum(u.api_call_count) >= ?
 order by sum(u.cache_read_tokens) desc
 limit 60

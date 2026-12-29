@@ -406,7 +406,7 @@ export function ingestHermesProfiles(
       }
 
       if (eventsThisProfile > 0) {
-        log.info?.(`Ingested ${eventsThisProfile} sessions from ${profileName} profile`);
+        log.info?.(`Ingested ${eventsThisProfile} sessions from ${profileName} profile (sqlite:${stateDbPath})`);
       }
       con.close();
       con = null;
