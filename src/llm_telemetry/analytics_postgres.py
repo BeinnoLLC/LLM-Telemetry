@@ -53,9 +53,6 @@ class Cursor:
         except psycopg.IntegrityError:
             self.conn.rollback()
             raise
-        except Exception as e:
-            self.conn.rollback()
-            raise ValueError(f"Query execution failed: {e}") from e
         if inserted:
             row = self.result.fetchone()  # None when ON CONFLICT DO NOTHING skipped it
             self.lastrowid = row["id"] if row else None
@@ -76,21 +73,15 @@ class Connection:
         from psycopg.rows import dict_row
 
         password_file = Path(os.environ["LLM_TELEMETRY_PG_PASSWORD_FILE"])
-        if not password_file.exists():
-            raise ValueError(f"PostgreSQL password file missing: {password_file}")
         if password_file.stat().st_mode & 0o077:
             raise ValueError("PostgreSQL password file must have mode 600")
-        try:
-            self.conn = psycopg.connect(
-                host=os.environ.get("LLM_TELEMETRY_PG_HOST", "127.0.0.1"),
-                port=int(os.environ.get("LLM_TELEMETRY_PG_PORT", "55440")),
-                dbname=os.environ["LLM_TELEMETRY_PG_DATABASE"],
-                user=os.environ["LLM_TELEMETRY_PG_USER"],
-                password=password_file.read_text().strip(), row_factory=dict_row,
-            )
-        except Exception as e:
-            self.conn = None
-            raise ValueError(f"PostgreSQL connection failed: {e}") from e
+        self.conn = psycopg.connect(
+            host=os.environ.get("LLM_TELEMETRY_PG_HOST", "127.0.0.1"),
+            port=int(os.environ.get("LLM_TELEMETRY_PG_PORT", "55440")),
+            dbname=os.environ["LLM_TELEMETRY_PG_DATABASE"],
+            user=os.environ["LLM_TELEMETRY_PG_USER"],
+            password=password_file.read_text().strip(), row_factory=dict_row,
+        )
         schema = os.environ.get("LLM_TELEMETRY_PG_SCHEMA", "telemetry_analytics")
         self.conn.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
         self.conn.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))

@@ -167,8 +167,8 @@ class AnalyticsStore:
 
         conn.commit()
 
-    def write_event(self, event: RawEvent) -> Optional[int]:
-        """Write a raw event to the store. Returns the row ID or None if duplicate.
+    def write_event(self, event: RawEvent) -> int:
+        """Write a raw event to the store. Returns the row ID.
         
         Raises:
             sqlite3.IntegrityError if the event is a duplicate (same source,
@@ -179,7 +179,6 @@ class AnalyticsStore:
         now = datetime.now().timestamp()
 
         try:
-            self._lock.acquire()
             cursor.execute("""
                 INSERT INTO raw_events
                 (source, profile_or_agent, session_id, timestamp, event_type, payload, workspace_id, created_at)
@@ -197,14 +196,12 @@ class AnalyticsStore:
             ))
             conn.commit()
             if cursor.rowcount == 0:
-                return None  # duplicate
+                return -1  # duplicate
             last_id = cursor.lastrowid
-            return last_id if last_id is not None else None
+            return last_id if last_id is not None else -1
         except (sqlite3.IntegrityError, *_pg_integrity_errors()):
             # Duplicate event; silently skip
-            return None
-        finally:
-            self._lock.release()
+            return -1
 
     def write_orchestration_edge(
         self,
@@ -216,7 +213,7 @@ class AnalyticsStore:
         triggered_agent_or_profile: Optional[str] = None,
         signal_type: str = "unknown",
         payload: Optional[dict[str, Any]] = None,
-    ) -> Optional[int]:
+    ) -> int:
         """Record a detected orchestration signal (agent triggering another agent).
         
         Args:
@@ -230,7 +227,7 @@ class AnalyticsStore:
             payload: Optional extra data (cost, token count, etc.).
         
         Returns:
-            The row ID of the inserted edge, or None if it's a duplicate.
+            The row ID of the inserted edge, or -1 if it's a duplicate.
         """
         conn = self._get_conn()
         cursor = conn.cursor()
@@ -249,10 +246,9 @@ class AnalyticsStore:
             """, (timestamp, trigger_source.value, trigger_profile_or_agent,
                   trigger_session_id, triggered_target))
             if cursor.fetchone():
-                return None
+                return -1
 
         try:
-            self._lock.acquire()
             cursor.execute("""
                 INSERT INTO orchestration_edges
                 (timestamp, trigger_source, trigger_profile_or_agent, trigger_session_id,
@@ -272,12 +268,10 @@ class AnalyticsStore:
             ))
             conn.commit()
             if cursor.rowcount == 0:
-                return None
-            return cursor.lastrowid if cursor.lastrowid is not None else None
+                return -1  # duplicate
+            return cursor.lastrowid if cursor.lastrowid is not None else -1
         except (sqlite3.IntegrityError, *_pg_integrity_errors()):
-            return None
-        finally:
-            self._lock.release()
+            return -1
 
     def get_raw_events(
         self,
