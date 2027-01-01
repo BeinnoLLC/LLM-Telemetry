@@ -26,6 +26,12 @@ def main():
     ap = argparse.ArgumentParser(
         prog="llm-telemetry",
         description="Observability for local and hosted LLM fleets.")
+    from . import __version__ as _v
+    try:
+        from . import BUILD as _b
+    except Exception:
+        _b = 0
+    ap.add_argument("--version", action="version", version=f"llm-telemetry {_v} (build {_b})")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("dashboard", help="build dashboard.html (runs the collectors)")

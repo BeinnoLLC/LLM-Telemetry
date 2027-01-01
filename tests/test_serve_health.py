@@ -39,16 +39,29 @@ def chk(ok, label, note=None):
 
 # ---- pure payload ---------------------------------------------------------
 v = llm_telemetry.__version__
-chk(S.health_payload({}) == {"status": "ok", "service": "llm-telemetry-dev", "version": v},
-    "no env var set -> llm-telemetry-dev, version from llm_telemetry.__version__", S.health_payload({}))
-chk(S.health_payload({"APP_ENV": "prod"})["service"] == "llm-telemetry-prod", "APP_ENV=prod -> -prod")
-chk(S.health_payload({"NODE_ENV": "production"})["service"] == "llm-telemetry-prod", "NODE_ENV=production -> -prod")
-chk(S.health_payload({"NODE_ENV": "development"})["service"] == "llm-telemetry-dev", "NODE_ENV=development -> -dev")
-chk(S.health_payload({"APP_ENV": "staging", "NODE_ENV": "production"})["service"] == "llm-telemetry-staging",
+build = llm_telemetry.BUILD
+# Deterministic lastUpdated: write a build stamp into the served reports dir (tmp).
+stamp = {"lastUpdated": "2026-12-31T00:00:00Z", "version": v, "build": build}
+with open(os.path.join(tmp, ".buildstamp.json"), "w") as fh:
+    json.dump(stamp, fh)
+
+payload = S.health_payload({}, reports_dir=tmp)
+chk(payload["status"] == "ok", "status ok")
+chk(payload["service"] == "llm-telemetry-dev", "no env var set -> llm-telemetry-dev", payload["service"])
+chk(payload["version"] == v, "version from llm_telemetry.__version__", payload["version"])
+chk(payload["build"] == build, "build from llm_telemetry.BUILD", payload["build"])
+chk(payload["lastUpdated"] == "2026-12-31T00:00:00Z", "lastUpdated from build stamp", payload["lastUpdated"])
+chk(set(payload) == {"status", "service", "version", "build", "lastUpdated"},
+    "exactly status/service/version/build/lastUpdated, nothing else", sorted(payload.keys()))
+chk(isinstance(payload["build"], int) and payload["build"] >= 1, "build is a positive int", payload["build"])
+
+chk(S.health_payload({"APP_ENV": "prod"}, reports_dir=tmp)["service"] == "llm-telemetry-prod", "APP_ENV=prod -> -prod")
+chk(S.health_payload({"NODE_ENV": "production"}, reports_dir=tmp)["service"] == "llm-telemetry-prod", "NODE_ENV=production -> -prod")
+chk(S.health_payload({"NODE_ENV": "development"}, reports_dir=tmp)["service"] == "llm-telemetry-dev", "NODE_ENV=development -> -dev")
+chk(S.health_payload({"APP_ENV": "staging", "NODE_ENV": "production"}, reports_dir=tmp)["service"] == "llm-telemetry-staging",
     "APP_ENV wins over NODE_ENV")
-chk(S.health_payload({"APP_ENV": "a/b c\n"})["service"] == "llm-telemetry-abc",
-    "env label is sanitised (no separators or whitespace)", S.health_payload({"APP_ENV": "a/b c\n"}))
-chk(set(S.health_payload({})) == {"status", "service", "version"}, "exactly status/service/version, nothing else")
+chk(S.health_payload({"APP_ENV": "a/b c\n"}, reports_dir=tmp)["service"] == "llm-telemetry-abc",
+    "env label is sanitised (no separators or whitespace)", S.health_payload({"APP_ENV": "a/b c\n"}, reports_dir=tmp))
 
 # ---- real HTTP ------------------------------------------------------------
 os.environ["APP_ENV"] = "prod"
@@ -63,7 +76,8 @@ try:
         chk(r.headers.get("Cache-Control") == "no-store", "Cache-Control: no-store", r.headers.get("Cache-Control"))
         chk(r.headers.get("Set-Cookie") is None, "no cookies set")
         print("  body:", body)
-        chk(json.loads(body) == {"status": "ok", "service": "llm-telemetry-prod", "version": v}, "body matches spec")
+        expected = {"status": "ok", "service": "llm-telemetry-prod", "version": v, "build": build, "lastUpdated": "2026-12-31T00:00:00Z"}
+        chk(json.loads(body) == expected, "body matches spec", body)
     with urllib.request.urlopen(base + "/api/health?x=1", timeout=5) as r:
         chk(r.status == 200 and json.loads(r.read())["status"] == "ok", "a query string still reaches the route")
 finally:

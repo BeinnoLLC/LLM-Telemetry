@@ -40,6 +40,7 @@ import json
 import os
 import sys
 import tempfile
+from pathlib import Path
 import webbrowser
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -60,23 +61,85 @@ SETTINGS = {
 HEADER = "X-LLM-Telemetry"
 
 # GET /api/health -- public liveness + version probe (Hazem, 2026-12-05).
-# {"status":"ok","service":"llm-telemetry-<env>","version":"<__version__>"}.
+# {"status":"ok","service":"llm-telemetry-<env>","version":"<semver>",
+#  "build":<int>,"lastUpdated":"<iso8601>"}.
 # No DB, no secrets, no hostnames, no loopback/header guard (it is read-only
 # and carries nothing private), and Cache-Control: no-store. <env> comes from
 # the existing deploy env vars APP_ENV then NODE_ENV (production/development
 # are shortened to prod/dev); with neither set it reads "dev" so an
-# unconfigured box never claims to be production. The version has one source:
-# llm_telemetry.__version__.
+# unconfigured box never claims to be production. Version + build come from the
+# package single source of truth (version.json, synced into __init__).
+# lastUpdated is the build/commit time injected at build time: prefer the
+# .buildstamp.json written next to the dashboard by build_dashboard.py, then
+# the dashboard mtime, then the source commit time; never a live clock.
 HEALTH_SERVICE = "llm-telemetry"
 _ENV_ALIASES = {"production": "prod", "development": "dev"}
 
 
-def health_payload(environ=None):
+def _build_number() -> int:
+    try:
+        from . import BUILD as b
+        return int(b)
+    except Exception:
+        return 0
+
+
+def _iso_utc(ts: float) -> str:
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _last_updated(reports_dir=None) -> str:
+    # 1) explicit build stamp (written by build_dashboard.py)
+    base = Path(reports_dir) if reports_dir else C.get().reports_dir
+    stamp = base / ".buildstamp.json"
+    try:
+        if stamp.is_file():
+            v = json.loads(stamp.read_text()).get("lastUpdated")
+            if isinstance(v, str) and v.strip():
+                return v.strip()
+    except Exception:
+        pass
+    # 2) dashboard mtime = last build time
+    dash = base / "dashboard.html"
+    try:
+        if dash.is_file():
+            return _iso_utc(dash.stat().st_mtime)
+    except Exception:
+        pass
+    # 3) source commit time (works in a git checkout)
+    try:
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        r = subprocess.run(["git", "-C", str(root), "log", "-1", "--format=%cI"],
+                           capture_output=True, text=True, timeout=2)
+        if r.returncode == 0 and r.stdout.strip():
+            # normalise to Z
+            from datetime import datetime
+            raw = r.stdout.strip()
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return dt.astimezone(__import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception:
+        pass
+    # 4) package file mtime as a stable fallback (never "now")
+    try:
+        return _iso_utc(Path(__file__).stat().st_mtime)
+    except Exception:
+        return "1970-01-01T00:00:00Z"
+
+
+def health_payload(environ=None, *, reports_dir=None):
     env = os.environ if environ is None else environ
     raw = (env.get("APP_ENV") or env.get("NODE_ENV") or "dev").strip().lower()
     label = _ENV_ALIASES.get(raw, raw)
     label = "".join(ch for ch in label if ch.isalnum() or ch in "-_")[:16] or "dev"
-    return {"status": "ok", "service": f"{HEALTH_SERVICE}-{label}", "version": APP_VERSION}
+    return {
+        "status": "ok",
+        "service": f"{HEALTH_SERVICE}-{label}",
+        "version": APP_VERSION,
+        "build": _build_number(),
+        "lastUpdated": _last_updated(reports_dir),
+    }
 
 # LST-200: POST /api/refresh — the manual "rebuild now" button.
 #
@@ -277,7 +340,7 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
         return self._json(202, payload)
 
     def _health(self):
-        data = json.dumps(health_payload(), separators=(",", ":")).encode()
+        data = json.dumps(health_payload(reports_dir=self.directory), separators=(",", ":")).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")

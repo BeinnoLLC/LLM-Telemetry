@@ -27,13 +27,15 @@ export interface SettingsProps {
   values: Record<string, number>;
   configFile: string;
   profiles: string[];
+  appVersion?: string;
+  appBuild?: number;
 }
 
 const pvHueKey = (n: string) => `llmtelemetry.profileHue.${n}`;
 const pvLogoKey = (n: string) => `llmtelemetry.profileLogo.${n}`;
 const LOGO_MAX_BYTES = 200 * 1024;
 
-export default function SettingsView({ values, configFile, profiles }: SettingsProps) {
+export default function SettingsView({ values, configFile, profiles, appVersion, appBuild }: SettingsProps) {
   const [v, setV] = useState<Record<string, string>>(() => {
     const seed: Record<string, string> = {};
     for (const k of [...POWER_KEYS, ...INTERVAL_KEYS]) seed[k] = String(values[k] ?? SETTINGS_DEFAULTS[k]);
@@ -192,6 +194,12 @@ export default function SettingsView({ values, configFile, profiles }: SettingsP
       <p className="muted">
         Explains each number, recomputes live, and saves to the SAME config file the collectors read.
       </p>
+      {appVersion ? (
+        <p className="muted" data-testid="app-version" aria-label="Application version">
+          Version <code>v{appVersion}</code>
+          {typeof appBuild === "number" ? <span className="muted"> (build {appBuild})</span> : null}
+        </p>
+      ) : null}
 
       <nav className="setnav" aria-label="Settings sections">
         <button type="button" data-setgo="setcard" onClick={() => document.getElementById("setcard")?.scrollIntoView()}>

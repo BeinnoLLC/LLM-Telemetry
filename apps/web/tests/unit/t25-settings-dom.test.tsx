@@ -24,6 +24,13 @@ describe("settings view", () => {
     expect(html).toContain("Electricity &amp; hardware");
   });
 
+  it("shows the app version and build number when provided", () => {
+    const html = renderToStaticMarkup(<SettingsView {...props} appVersion="0.2.0" appBuild={7} />);
+    expect(html).toContain('data-testid="app-version"');
+    expect(html).toContain("v0.2.0");
+    expect(html).toContain("build 7");
+  });
+
   it("prefills the power inputs from the config values (serve.py current())", () => {
     const html = renderToStaticMarkup(<SettingsView {...props} />);
     expect(html).toContain(`value="${SETTINGS_DEFAULTS.electricity_rate_kwh}"`);

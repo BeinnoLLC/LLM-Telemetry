@@ -20,6 +20,8 @@ from .webassets import inline_js, read_css, read_shell, read_tokens, read_utilit
 from . import energy as _E
 from . import stale as _stale
 from .pricing import ttl_label as _ttl_label
+from . import __version__ as APP_VERSION
+from . import BUILD as APP_BUILD
 
 CFG = _cfg()
 DATA = str(CFG.reports_dir / "analytics-data.json")
@@ -126,4 +128,14 @@ html = (SHELL.replace("__PRICE_TTL__", _ttl_label())
              .replace("__SCHEMA_VERSION__", str(SCHEMA_VERSION)))
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 open(OUT, "w").write(html)
+# Build stamp consumed by GET /api/health (lastUpdated = this build's time).
+try:
+    from datetime import datetime, timezone as _tz
+    _stamp = {"lastUpdated": datetime.now(_tz.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "version": APP_VERSION, "build": APP_BUILD}
+    with open(os.path.join(os.path.dirname(OUT), ".buildstamp.json"), "w") as _sf:
+        json.dump(_stamp, _sf, indent=2)
+        _sf.write("\n")
+except Exception:
+    pass
 print(f"{OUT}  ({len(html):,} bytes)")

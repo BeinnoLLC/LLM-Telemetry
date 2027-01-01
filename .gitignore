@@ -37,6 +37,7 @@ apps/web/out/
 *.tsbuildinfo
 apps/web/test-results/
 apps/web/playwright-report/
+apps/web/.buildstamp.json
 
 .DS_Store
 *.png
