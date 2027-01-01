@@ -4,12 +4,20 @@ import { describe, expect, it } from "vitest";
 
 import { handleHealthGet, healthPayload } from "../../lib/api/health";
 import { GET } from "../../app/api/health/route";
-import pkg from "../../package.json";
+import { APP_BUILD, APP_VERSION } from "../../lib/version";
+
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 describe("healthPayload", () => {
-  it("is exactly status/service/version with the package.json version", () => {
-    expect(healthPayload({})).toEqual({ status: "ok", service: "llm-telemetry-dev", version: pkg.version });
-    expect(Object.keys(healthPayload({}))).toEqual(["status", "service", "version"]);
+  it("is exactly status/service/version/build/lastUpdated with the canonical version+build", () => {
+    const p = healthPayload({});
+    expect(p.status).toBe("ok");
+    expect(p.service).toBe("llm-telemetry-dev");
+    expect(p.version).toBe(APP_VERSION);
+    expect(p.build).toBe(APP_BUILD);
+    expect(typeof p.lastUpdated).toBe("string");
+    expect(p.lastUpdated).toMatch(ISO_RE);
+    expect(Object.keys(p)).toEqual(["status", "service", "version", "build", "lastUpdated"]);
   });
 
   it("maps NODE_ENV / APP_ENV to the env label, APP_ENV winning", () => {
@@ -31,7 +39,12 @@ describe("GET /api/health", () => {
     expect(res.headers.get("content-type")).toBe("application/json");
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("set-cookie")).toBeNull();
-    expect(await res.json()).toEqual({ status: "ok", service: "llm-telemetry-prod", version: pkg.version });
+    const body = await res.json();
+    expect(body.status).toBe("ok");
+    expect(body.service).toBe("llm-telemetry-prod");
+    expect(body.version).toBe(APP_VERSION);
+    expect(body.build).toBe(APP_BUILD);
+    expect(body.lastUpdated).toMatch(ISO_RE);
   });
 
   it("the App Router export is wired and dynamic", async () => {

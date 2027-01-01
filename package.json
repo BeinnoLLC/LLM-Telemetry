@@ -1,6 +1,6 @@
 {
   "name": "llm-telemetry-tooling",
-  "version": "0.0.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Frontend linting for the dashboard's web/ sources. Development-only: the shipped artifact is static files plus stdlib Python, and nothing here is imported at runtime. See P2-05 (#29).",
   "type": "module",

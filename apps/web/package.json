@@ -1,13 +1,14 @@
 {
   "name": "@llm-telemetry/web",
-  "version": "0.0.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Next.js 15 (App Router, TypeScript strict) dashboard app for LLM-Telemetry. Migration scaffold (T-0, LST-281) per docs/plans/node-nextjs-migration.md §4; the Python dashboard keeps serving :8477 until cutover (plan §12).",
+  "description": "Next.js 15 (App Router, TypeScript strict) dashboard app for LLM-Telemetry. Migration scaffold (T-0, LST-281) per docs/plans/node-nextjs-migration.md \u00a74; the Python dashboard keeps serving :8477 until cutover (plan \u00a712).",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "dev": "next dev -p 8480",
+    "prebuild": "node ../../scripts/write-buildstamp.mjs",
     "build": "next build",
     "start": "next start -p 8481",
     "typecheck": "tsc --noEmit",

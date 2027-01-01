@@ -1,6 +1,6 @@
 {
   "name": "@llm-telemetry/collectors",
-  "version": "0.0.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Node port of the LLM-Telemetry collectors: CLI skeleton, atomic artifact writer (schema_version + schema_check parity), config port and scheduler unit templates. T-4 (LST-283) of docs/plans/node-nextjs-migration.md; every collector command is a stub ('not yet ported') until its T-ticket lands.",
   "type": "module",

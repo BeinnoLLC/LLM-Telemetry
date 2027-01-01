@@ -6,6 +6,7 @@ import "../../styles/settings-view.css";
 
 import { loadAnalyticsData } from "@/lib/health/load";
 import { configPath, current, tilde } from "@/lib/api/settings";
+import { APP_BUILD, APP_VERSION } from "@/lib/version";
 import SettingsView from "@/components/settings/SettingsView";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,12 @@ export default async function SettingsPage() {
   const profiles = Object.keys(analytics?.profiles ?? {}).filter((n) => n !== "All");
 
   return (
-    <SettingsView values={values} configFile={configFile} profiles={profiles} />
+    <SettingsView
+      values={values}
+      configFile={configFile}
+      profiles={profiles}
+      appVersion={APP_VERSION}
+      appBuild={APP_BUILD}
+    />
   );
 }

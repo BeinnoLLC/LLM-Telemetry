@@ -161,6 +161,53 @@ Host probing runs on its own fast timer because GPU residency and queue depth
 change within a single request; the telemetry carries an `age` so a dead probe
 shows as stale instead of silently serving a confident old snapshot.
 
+## Versioning & Releases
+
+This project uses **Semantic Versioning** (`MAJOR.MINOR.PATCH`) plus a separate,
+monotonically increasing **build number**.
+
+- **Single source of truth:** `version.json` at the repo root
+  (`{"version": "MAJOR.MINOR.PATCH", "build": <int>}`). `scripts/bump-version.mjs`
+  syncs it into `pyproject.toml`, `src/llm_telemetry/__init__.py` (`__version__` +
+  `BUILD`), the three `package.json` files, and the generated
+  `apps/web/lib/version.ts`. CI enforces alignment (`node scripts/bump-version.mjs check`).
+- **SemVer rules:** `MAJOR` = breaking/contract change, `MINOR` = backwards-compatible
+  feature, `PATCH` = backwards-compatible fix. Pre-`1.0` (`0.y.z`) may still change.
+- **Build number:** an integer that increments on **every** bump (including `bump build`),
+  tracked separately from the SemVer string. It is exposed by `/api/health` and the
+  Settings page so a running instance can be identified precisely.
+- **`lastUpdated`:** `/api/health` returns the build/commit time (ISO-8601), injected at
+  build time (the Python build writes `reports/.buildstamp.json`; the Next build writes
+  `apps/web/.buildstamp.json` via `prebuild`). It is never a live clock.
+
+### Bump & release commands
+
+```bash
+node scripts/bump-version.mjs show          # print current version + build
+node scripts/bump-version.mjs check         # verify every file matches version.json
+node scripts/bump-version.mjs bump patch    # X.Y.Z -> X.Y.(Z+1), build +1
+node scripts/bump-version.mjs bump minor    # X.Y.Z -> X.(Y+1).0, build +1
+node scripts/bump-version.mjs bump major    # X.Y.Z -> (X+1).0.0, build +1
+node scripts/bump-version.mjs bump build    # version unchanged, build +1
+node scripts/bump-version.mjs set X.Y.Z     # set an explicit SemVer, build +1
+```
+
+Bumping does **not** create or push a git tag. After the release commit is merged,
+create the tag manually (never pushed automatically by this repo):
+
+```bash
+VERSION=$(node scripts/bump-version.mjs show --version-only)
+git tag -a "v${VERSION}" -m "v${VERSION}"
+# push the tag ONLY when Hazem approves:
+# git push origin "v${VERSION}"
+```
+
+`/api/health` (both the Python server and the Next app) is unauthenticated and returns:
+
+```json
+{"status":"ok","service":"llm-telemetry-<env>","version":"0.2.0","build":1,"lastUpdated":"2026-12-31T00:00:00Z"}
+```
+
 ## Development
 
 ```bash
